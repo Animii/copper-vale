@@ -10,6 +10,17 @@ Choose **Plus → Solo → Working mine** to take over an operating yard. **Star
 
 **Solo** starts with four miners. **Co-op** shares one screen, machines and coins. Both players can use the supplies at the post they can reach. Each player controls a separate pair of miners. **Versus** is a local two-player flag match. Reach the other team's base and return home with its flag. Defeat or recall returns the flag. Equipment is free and timed charges have a cooldown.
 
+## Play directly in the valley
+
+- **Inspect.** Tap or click a miner, a cart, a pile of goods or a building. If several overlap, pick a name at the top of the panel. The game pauses while you choose. Mark a distant target to find it again, then walk over to use it.
+- **Check supplies.** Open **Pack** or **Trade**, then **Stores**. Compare what you can use here with the stores on both banks and the goods still in transit. On desktop you can also click the resources along the top.
+- **Plan construction.** Select **Build** or press **L**. In co-op, open **Items → Build…** in your half of the screen or use **Shift+L** for player two. Choose a picture, then tap or drag over nearby ground. Use the small arrows for precise changes. On a keyboard use left and right, holding Shift for larger steps.
+- **Choose a helper.** In the preview, choose your miner alone or add an idle builder. Green marks show valid ground. A red cross means the site is blocked. Amber means you can **Order site** and supply it later. **Build here** or **Order site** commits the frame. Canceling a preview costs nothing. Select an existing site to deliver goods or send another builder.
+- **Send a delivery in Plus.** Select a free miner and **New delivery**. Pick a loose pile or a numbered stop, then the destination. Scroll the stop list sideways for faraway choices. Review the cargo and transport, then press **Start route**. A selected pile sets the area to search on repeat trips. A ground collector travels on foot. Use different miners above and below a lift.
+- **Read the ground.** On a phone, hold a spot to identify its material. Digging only starts with **Dig**. When the pick hits gold, copper or stone, the **Equip** shortcut selects a charge. Aim down and press **Charge** separately to plant it. Climb beyond the dotted ring before the two-second fuse expires.
+
+Open **Menu → Milestones** for optional hints in any order. Older saves keep their buildings and goods. Actions the older game did not record, such as a first sale, count the next time you do them.
+
 ## Try the working mine
 
 In the optional Plus solo start, Ivy gathers loose copper on the second level and loads the lift. Moss tows a cart between the top gate and the kiln. Pip takes the bars from the west mill to the east lodge. Open **Work → Routes** to see loads, trips and what each worker is waiting for. All three are normal jobs you can stop or reassign.
@@ -51,7 +62,7 @@ In split screen, player one is on the left in landscape or on top in portrait. E
 | Recall to camp | R | L |
 | Toggle unlocked balloon | B | N |
 
-Tab opens equipment for both players. Player one can also use the numbers printed beside items. H opens the field guide, M opens the Plus map, and Esc pauses or closes a menu. Mouse actions use the left player's view in split screen.
+Tab opens equipment for both players. Player one can also use the numbers printed beside items. H opens the field guide, M opens the Plus map, and Esc pauses or closes a menu. Click an object to inspect it. Shift-click to dig past a selectable object. In split screen each player can inspect their own view. Mouse digging and right-click equipment use apply to the left player.
 
 Run before jumping for distance and hold Jump for a higher leap. Push into a wall to climb. Jump while gripping to kick away. Hold up under a ceiling to hang, move sideways to traverse and push down to drop. Ladders extend upward from your feet. Hold down while placing one to extend it below you.
 
@@ -59,7 +70,7 @@ Run before jumping for distance and hold Jump for a higher leap. Push into a wal
 
 - Face a trunk and hold Dig for four strokes. The tree falls and breaks into three logs worth two timber each. Logs and boards float. Blasts can also uproot trees.
 - Each trading post keeps its own inventory. The mill starts with 14 timber and 9 stone. The lodge has 12 timber and 2 stone. A site can use your pack, a parked cart within 23 pixels, a chest within 24 pixels and local stores within 55 pixels. Walls can block access. A cart on an active delivery keeps its load reserved.
-- The resource strip and beacon hint use the goods you can build with. In co-op, quantities read player one / player two. Work → Local shows the pack and local stock separately. Plus lists both posts in Work → Routes.
+- The desktop resource strip and beacon hint use the goods you can build with. In co-op, quantities read player one / player two. Work → Local shows the pack and local stock separately. Plus lists both posts in Work → Routes.
 - Choose Hold in Cargo to select a good. Aim a throw toward a teammate, container or unfinished site. A fast stone can hurt another miner. Aim straight down to drop an item at your feet. Step away before retrieving it. Cargo also offers individual transfers and preset throw angles.
 - Tow the starter cart by the windmill. Release it before climbing or crossing a deep gap. Work lets the cart collect loose goods. It carries 40 units. Chests and lift cages each hold 64. Use Send to camp to unload a container when camp is in reach.
 - At a coin sign, Trade lets you sell one unit from your pack first, then camp. Sell pack pays for only your carried goods. Store haul sends your pack to camp. Purchases go into the local post. Recall keeps the pack. Running out of health drops it at the rescue site.

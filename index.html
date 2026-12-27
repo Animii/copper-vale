@@ -1251,6 +1251,551 @@
         font-size: 12px;
       }
     }
+    /* Field actions keep the two thumb controls fixed as the task changes. */
+    .mobile main > canvas {
+      touch-action: none;
+    }
+    #touch .buildBtn,
+    #touch .promptBtn {
+      display: none;
+    }
+    #touch.single #supplies {
+      visibility: hidden;
+    }
+    #touch.single #topbar {
+      gap: 4px;
+      padding-right: 5px;
+    }
+    #touch.single #topbar button {
+      font: 700 14px Arial;
+      min-width: 44px;
+      padding: 4px 7px;
+    }
+    #touch.single .rail {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: absolute;
+      top: -46px;
+      left: 5px;
+      width: calc(100% - 119px);
+      max-width: 480px;
+      height: 42px;
+    }
+    #touch.single .rail button {
+      display: block;
+      position: static;
+      flex: auto;
+      min-width: 0;
+      min-height: 41px;
+      margin: 0;
+      padding: 4px 6px;
+      max-width: none;
+      white-space: nowrap;
+      font: bold 14px Arial;
+    }
+    #touch.single .rail .buildBtn {
+      background: linear-gradient(#3a7067, #183332);
+      box-shadow:
+        inset 0 0 0 1px #c79d61,
+        0 2px 2px #1e0f0b;
+    }
+    #touch.single .rail .member i {
+      margin: 3px auto 0;
+      max-width: 57px;
+    }
+    #touch.single .toast {
+      top: 7px;
+      left: 6px;
+      right: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      width: min(418px, calc(100% - 12px));
+      max-width: none;
+      padding: 7px 84px 7px 10px;
+      min-height: 58px;
+      color: #fff1d3;
+      background: linear-gradient(120deg, #30202af7, #20171ef7);
+      border: 1px solid #ba8651;
+      box-shadow: 0 2px 4px #25142062;
+      text-align: left;
+      border-radius: 9px;
+      font: 14px/1.26 Arial;
+      pointer-events: none;
+    }
+    #touch.single .toast strong {
+      font: bold 17px/1.1 Georgia;
+      color: #ffdd91;
+    }
+    #touch.single .promptBtn {
+      display: block;
+      position: absolute;
+      left: min(342px, calc(100% - 82px));
+      top: 14px;
+      min-height: 43px;
+      width: 69px;
+      padding: 3px 1px;
+      font: bold 14px Arial;
+      color: #281817;
+      text-shadow: 0 1px #fff3;
+      background: linear-gradient(#ffdc7f, #d18b3b);
+      box-shadow:
+        inset 0 0 0 1px #ffdb8d,
+        0 2px #63331a;
+    }
+    #touch .pair .rail + .toast {
+      max-width: calc(100% - 148px);
+      right: 60px;
+    }
+    @media (max-width: 370px) {
+      #touch.single .rail {
+        width: calc(100% - 103px);
+        gap: 2px;
+        left: 3px;
+      }
+      #touch.single .rail button,
+      #touch.single #topbar button {
+        font-size: 12px;
+        padding: 3px 2px;
+      }
+      #touch.single #topbar {
+        padding: 0 3px;
+        gap: 2px;
+      }
+      #touch.single .toast {
+        font-size: 13px;
+      }
+    }
+    @media (max-height: 460px) {
+      #touch.single .toast {
+        top: 3px;
+        font-size: 13px;
+        min-height: 49px;
+        gap: 0;
+        padding: 4px 84px 4px 9px;
+        width: min(410px, calc(100% - 12px));
+      }
+      #touch.single .toast strong {
+        font-size: 15px;
+      }
+      #touch.single .promptBtn {
+        top: 7px;
+        min-height: 40px;
+        left: min(338px, calc(100% - 82px));
+      }
+    }
+    #veil.targeting {
+      pointer-events: none;
+    }
+    #veil.targeting > * {
+      pointer-events: auto;
+    }
+    #veil .fieldSheet,
+    #veil .fieldStrip {
+      --accent: #ffdd93;
+      position: absolute;
+      box-sizing: border-box;
+      left: 50%;
+      width: min(96%, 480px);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      text-align: left;
+      color: #fff4d8;
+      font: 14px/1.32 Arial;
+      background: linear-gradient(160deg, #67422a, #36211d 60%, #281a18);
+      border: 1px solid #ce8a4d;
+      border-radius: 11px;
+      padding: 12px;
+      box-shadow:
+        0 0 0 2px #281714,
+        0 6px 15px #1f10145c;
+      text-shadow: 0 1px 1px #1f0c10;
+    }
+    #veil .fieldSheet {
+      top: 50%;
+      transform: translate(-50%, -50%);
+      max-height: 94%;
+    }
+    #veil .objectDrawer {
+      top: auto;
+      bottom: 2%;
+      transform: translateX(-50%);
+      max-height: 70%;
+    }
+    #veil .fieldStrip {
+      bottom: 2%;
+      transform: translateX(-50%);
+      width: min(97%, 575px);
+      padding: 9px 11px;
+      gap: 4px;
+      max-height: 49%;
+      overflow: auto;
+    }
+    #veil .fieldSheet header,
+    #veil .fieldStrip header,
+    .placementControls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #veil .fieldSheet header strong,
+    #veil .fieldStrip header strong {
+      font: bold 21px/1.07 Georgia;
+      flex: 1;
+      color: #ffe4a3;
+    }
+    #veil .fieldScroll {
+      overflow: auto;
+      overscroll-behavior: contain;
+      min-height: 0;
+      scrollbar-color: #b5753a #271512;
+      scrollbar-width: thin;
+    }
+    #veil .fieldScroll .taskCard {
+      margin: 0 0 7px;
+    }
+    #veil .fieldScroll .taskCard:last-child {
+      margin: 0;
+    }
+    #veil .fieldSheet button,
+    #veil .fieldStrip button {
+      margin: 2px;
+      min-height: 41px;
+      min-width: 42px;
+      padding: 6px 11px;
+      font: bold 14px Arial;
+      border-radius: 6px;
+      touch-action: manipulation;
+    }
+    #veil .fieldSheet button:disabled,
+    #veil .fieldStrip button:disabled {
+      opacity: 0.52;
+      cursor: default;
+    }
+    #veil .fieldSheet .resume {
+      color: #ffebbb;
+      margin: 0;
+    }
+    .choices {
+      display: flex;
+      flex: none;
+      gap: 3px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      white-space: nowrap;
+      overscroll-behavior: contain;
+    }
+    .choices button {
+      flex: none;
+    }
+    .choices {
+      scrollbar-color: #c69151 #2a1716;
+      scroll-padding: 5px;
+    }
+    .fieldSheet .notice,
+    .stripInfo {
+      color: #ffdf9a;
+      font-size: 14px;
+    }
+    .fieldSheet .short,
+    .fieldStrip .short {
+      color: #ffb89d;
+    }
+    .fieldSheet .enough {
+      color: #aeefc9;
+    }
+    #veil .fieldSheet .roster {
+      display: flex;
+      width: calc(100% - 4px);
+      align-items: center;
+      gap: 5px;
+      text-align: left;
+      min-height: 50px;
+    }
+    .roster b {
+      width: 27%;
+      color: #ffe7ab;
+    }
+    .roster span {
+      flex: 1;
+      font-weight: 400;
+    }
+    .routeEdit {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    .routeEdit label,
+    .placementControls label {
+      display: flex;
+      flex-direction: column;
+      color: #ffdf91;
+      flex: 1;
+      min-width: 0;
+    }
+    .fieldSheet select,
+    .fieldStrip select {
+      font: 15px Arial;
+      padding: 6px 3px;
+      color: #ffe6b4;
+      background: #291c19;
+      border: 1px solid #ae7244;
+      min-height: 39px;
+      border-radius: 6px;
+      width: 100%;
+    }
+    #veil .library {
+      width: min(96%, 685px);
+    }
+    .catalog {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      padding: 2px;
+    }
+    #veil .fieldSheet .blueprint {
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      gap: 5px;
+      margin: 0;
+      padding: 9px 5px 11px;
+      background: linear-gradient(160deg, #472d22, #261616);
+      text-align: center;
+      box-shadow: inset 0 0 0 1px #966039;
+    }
+    #veil .fieldSheet .blueprint:hover,
+    #veil .fieldSheet .blueprint:focus-visible {
+      background: linear-gradient(#365c54, #172e2e);
+    }
+    .blueprint img {
+      width: 54px;
+      height: 54px;
+      image-rendering: pixelated;
+    }
+    .blueprint strong {
+      font: bold 18px Georgia;
+      color: #ffdf99;
+      display: block;
+      margin-bottom: 3px;
+    }
+    .blueprint span span,
+    .blueprint small {
+      font: 14px/1.26 Arial;
+      text-transform: none;
+      letter-spacing: 0;
+      display: block;
+      margin: 0 0 3px;
+    }
+    .blueprint small {
+      font-weight: bold;
+      margin: 0;
+    }
+    #veil .fieldStrip button {
+      margin: 0;
+      padding: 4px 9px;
+    }
+    #veil .placementControls label {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+    }
+    #veil .placementControls select {
+      min-width: 0;
+    }
+    #veil .fieldStrip .cost {
+      color: #ffdb97;
+    }
+    #veil .fieldStrip header button {
+      min-height: 36px;
+    }
+    @media (max-width: 560px) {
+      #veil .fieldSheet {
+        padding: 9px;
+        gap: 6px;
+      }
+      #veil .fieldStrip {
+        padding: 7px;
+        gap: 5px;
+      }
+      #veil .fieldStrip header strong,
+      #veil .fieldSheet header strong {
+        font-size: 18px;
+      }
+      #veil .fieldStrip header {
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      #veil .fieldStrip .cost {
+        font-size: 13px;
+      }
+      #veil .fieldStrip button {
+        padding: 4px 6px;
+        min-width: 39px;
+      }
+      #veil .placementControls label {
+        font-size: 0;
+        gap: 0;
+      }
+      .placementControls {
+        gap: 4px;
+      }
+      #veil .fieldStrip select {
+        font-size: 14px;
+      }
+      .catalog {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #veil .objectDrawer {
+        max-height: 58%;
+      }
+    }
+    @media (max-width: 385px) {
+      #veil .placement header .cost {
+        order: 5;
+        width: 100%;
+      }
+      #veil .fieldSheet .blueprint {
+        padding: 7px 3px;
+      }
+      .blueprint img {
+        width: 44px;
+        height: 44px;
+      }
+      .blueprint span span,
+      .blueprint small {
+        font-size: 13px;
+      }
+    }
+    @media (max-height: 465px) {
+      #veil .fieldSheet {
+        padding: 7px;
+        gap: 4px;
+      }
+      #veil .fieldStrip {
+        padding: 5px 8px;
+        gap: 3px;
+        bottom: 1.2%;
+      }
+      #veil .fieldStrip header strong {
+        font-size: 17px;
+      }
+      #veil .fieldStrip header button {
+        min-height: 31px;
+      }
+      #veil .fieldStrip button,
+      #veil .fieldStrip select {
+        min-height: 35px;
+      }
+      #veil .fieldSheet .blueprint {
+        flex-direction: row;
+        text-align: left;
+      }
+      .blueprint img {
+        width: 41px;
+        height: 41px;
+      }
+      .blueprint strong {
+        font-size: 16px;
+      }
+      .blueprint span span,
+      .blueprint small {
+        font-size: 13px;
+      }
+    }
+    @media (min-width: 561px) {
+      #veil .objectDrawer {
+        max-height: 78%;
+      }
+    }
+    @media (max-width: 455px) {
+      #veil .items header {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      #veil .items header .planTabs {
+        flex: 1;
+        justify-content: center;
+      }
+      #veil .items header h2 {
+        font-size: 18px;
+        margin: 2px;
+      }
+      #veil .items header button {
+        min-width: 40px;
+        padding: 4px 6px;
+      }
+    }
+    .milestone {
+      margin: 5px 0;
+      background: #211617a6;
+      color: #ffefd2;
+      border: 1px solid #ffc96e55;
+      border-radius: 6px;
+    }
+    .milestone summary {
+      cursor: pointer;
+      padding: 12px 10px 12px 12px;
+      color: #ffda90;
+      font-size: 15px;
+    }
+    .milestone span {
+      float: right;
+      color: #a6efdb;
+      font-size: 14px;
+    }
+    .milestone div {
+      padding: 0 12px 12px;
+      line-height: 1.45;
+    }
+    #veil select {
+      -webkit-appearance: none;
+      appearance: none;
+      color-scheme: dark;
+      color: #fff0c8;
+      background-color: #291b17;
+      background-image:
+        linear-gradient(45deg, transparent 50%, #f3bf73 50%),
+        linear-gradient(135deg, #f3bf73 50%, transparent 50%);
+      background-position:
+        calc(100% - 13px) 52%,
+        calc(100% - 8px) 52%;
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+      padding-inline: 7px 25px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #veil select:focus-visible {
+      outline: 2px solid #ffdc80;
+      outline-offset: 1px;
+    }
+    @media (max-width: 370px) {
+      #veil .placementControls select {
+        padding-inline: 5px 20px;
+        font-size: 15px;
+      }
+    }
+    @media (min-width: 730px) {
+      #veil .objectDrawer {
+        width: min(43%, 455px);
+        top: 50%;
+        bottom: auto;
+        left: auto;
+        right: 2%;
+        transform: translateY(-50%);
+        max-height: 92%;
+      }
+      #veil .objectDrawer.leftSide {
+        right: auto;
+        left: 2%;
+      }
+    }
   </style>
   <main>
     <canvas width="640" height="360" aria-label="Copper Vale game"></canvas>
@@ -2082,7 +2627,15 @@
     function buildCamp(p, walkTo) {
       const camp = nearest(
         p,
-        buildings.slice(0, 2).filter((o) => o.improving && !o.ruin && !o.fire),
+        buildings
+          .slice(0, 2)
+          .filter(
+            (o) =>
+              (!p.contract || p.contract === o.uid) &&
+              o.improving &&
+              !o.ruin &&
+              !o.fire,
+          ),
         160,
       );
       if (!camp || (p.build && p.build !== camp.uid)) return false;
@@ -2381,6 +2934,7 @@
         return "Free some space in the " + (c ? "cart" : "pack");
       m.cart = m.build = m.tendTarget = m.wait = 0;
       m.flying = false;
+      delete m.contract;
       m.job = "Freight";
       m.task = "Starting route";
       m.ship = {
@@ -2392,7 +2946,8 @@
         trips: 0,
         moved: 0,
         rest: 0,
-        origin: from?.x ?? to.x,
+        origin: from?.x ?? d.area?.x ?? to.x,
+        area: !from && d.area ? { x: d.area.x, y: d.area.y } : null,
       };
       courses.delete(m);
       return "";
@@ -2495,8 +3050,8 @@
             !q.taken &&
             q.age >= 24 &&
             kinds.includes(q.kind) &&
-            distance(q, to) < 96 &&
-            abs(q.y - to.y) < 23 &&
+            distance(q, r.area || to) < (r.area ? 36 : 96) &&
+            abs(q.y - (r.area || to).y) < 23 &&
             at(q.x, q.y) !== LAVA,
         );
         const item =
@@ -2578,6 +3133,7 @@
         }
         p.xp += n;
         r.moved += n;
+        valley.firstDelivery = true;
         if (!countBag(r.load)) r.trips++;
         r.action = "Unloading " + n + " goods";
         r.rest = 24;
@@ -3777,6 +4333,7 @@
       p.bag.impact ??= 0;
     }
     function restoreValley(d) {
+      clearFieldUI();
       if (d.valley) valley = d.valley;
       restoreWorks(d);
       stock.board ??= 0;
@@ -3894,13 +4451,13 @@
       if (!o.site || !nearbyObject(p, o, 25)) return;
       collect(stores(p), siteNeed(o), o.bin);
     }
-    function setupSite(p, id, t, c) {
-      let x = round(p.x),
-        y = floor(p.y),
+    function setupSite(p, id, t, c, target = p) {
+      let x = round(target.x),
+        y = floor(target.y),
         report = (m) => say(m, id);
-      const existing = buildings.find(
-        (o) => o.site && o.type === t && distance(p, o) < 25,
-      );
+      const existing =
+        target === p &&
+        buildings.find((o) => o.site && o.type === t && distance(p, o) < 25);
       if (existing) {
         supplySite(p, existing);
         p.build = existing.uid;
@@ -3910,7 +4467,7 @@
             : "Construction resumed",
         );
       }
-      let reason = siteProblem(p, t);
+      let reason = siteProblem(target, t);
       if (reason) return report(reason);
       let o = {
         x,
@@ -3935,6 +4492,7 @@
           ? "Site needs " + costText(siteNeed(o))
           : "Building " + t + " • stay nearby",
       );
+      return o;
     }
     function commission(o) {
       o.site = false;
@@ -4298,6 +4856,7 @@
           return;
         }
         for (let [k, n] of Object.entries(spec.out)) to[k] += n;
+        if (o.type === "Kiln") valley.firstBar = true;
         o.queue--;
         o.work = 0;
         o.toCamp = false;
@@ -4434,9 +4993,25 @@
       const home = nearest(p, buildings.slice(0, 2));
       const stock = stockAt(home);
       if (p.job === "Freight") return runDelivery(p, walkTo);
+      if (
+        p.contract &&
+        (p.job !== "Build" ||
+          !buildings.some(
+            (o) => o.uid === p.contract && (o.site || o.improving),
+          ))
+      ) {
+        delete p.contract;
+        if (p.job === "Build") {
+          p.job = "Idle";
+          p.build = 0;
+          return;
+        }
+      }
       if (p.job === "Build" && buildCamp(p, walkTo)) return;
       if (p.job === "Build") {
-        let candidates = orderedSites().filter((o) => !o.ruin && !o.fire);
+        let candidates = orderedSites().filter(
+          (o) => (!p.contract || p.contract === o.uid) && !o.ruin && !o.fire,
+        );
         let ready = candidates.filter(
           (o) =>
             !hasNeeds(o) ||
@@ -4818,6 +5393,93 @@
           : "Ready";
       return o.type === "Chest" ? stockLine(o.bin) : "In service";
     }
+    function machineCard(o, p) {
+      const b = workButton;
+      let body = "";
+      let controls = "",
+        spec = processFor(o),
+        text = machineStatus(o),
+        key = ":" + o.uid;
+      if (o.fire) controls = b("Extinguish", "water" + key, false, true);
+      else if (o.ruin || o.hp < 100)
+        controls = b("Repair · 1 wood", "fix" + key);
+      if (!o.fire && !o.ruin) {
+        if (o.site) {
+          controls =
+            b("Deliver & build", "work" + key, false, true) +
+            b("Cancel site", "cancel" + key);
+          text += " · Delivered " + stockLine(o.bin);
+        } else {
+          if (powered(o))
+            controls +=
+              b(o.wired ? "Unplug" : "Connect cable", "wire" + key) +
+              b(o.on ? "Stop" : "Start", "toggle" + key);
+          if (spec) {
+            text +=
+              "<br>" +
+              costText(spec.cost) +
+              " → " +
+              costText(spec.out) +
+              " · Bin " +
+              stockLine(o.bin);
+            if (o.type === "Kiln" && plus && auto) {
+              const source = depot(o);
+              text += !source
+                ? "<br>Outside camp range · supply batches by hand."
+                : "<br>Auto-smelt → " +
+                  campInReach(o).type +
+                  (o.queue
+                    ? ""
+                    : !cover([o.bin, source], { wood: 1 })
+                      ? " · waiting for timber"
+                      : !cover([o.bin, source], { ore: 2 })
+                        ? " · waiting for ore"
+                        : " · ready");
+            }
+            controls += b(spec.verb, "make" + key, false, true);
+            if (o.type === "Workshop")
+              controls += b(
+                o.ammo ? "Switch to gears" : "Switch to charges",
+                "recipe" + key,
+                !!o.queue,
+              );
+            if (plus)
+              controls +=
+                b("Queue 3", "queue" + key) +
+                b(o.repeat ? "End repeat" : "Repeat with crew", "repeat" + key);
+            if (outputCount(o)) controls += b("Take output", "take" + key);
+          }
+          if (o.type === "Lift") {
+            controls +=
+              b(
+                p.riding === o.uid ? "Leave lift" : "Board lift",
+                "ride" + key,
+                !p.riding && !atCage(o, p),
+                true,
+              ) +
+              b("Down", "lower" + key) +
+              b("Up", "raise" + key) +
+              b("Brake", "brake" + key);
+            controls += liftButtons(o, p);
+            text +=
+              "<br>Digging stops at minerals. Leave the cage to mark a deep landing or set it here.";
+            if (atCage(o, p))
+              controls += b("Freight · " + countBag(o.bin) + "/64", "cargo");
+          }
+          if (o.type === "Pump")
+            controls +=
+              b("Route pipes", "pipes" + key, false, true) +
+              b("Reverse pipes", "reverse" + key);
+          if (["Mill", "Lodge"].includes(o.type))
+            controls += b("Trade", "shop") + b("Load supplies", "cargo");
+          if (o.type === "Chest") controls += b("Open chest", "cargo");
+        }
+      }
+      body += card(o.type + (o.site ? " site" : ""), text, controls);
+      if (isCamp(o) && o.stage != null && !o.ruin && !o.fire)
+        body += upgradeCard(o, p);
+      return body;
+    }
     function yard(id = 0, tab = "nearby", info = "") {
       if (versus || (id && !duo)) return;
       let last =
@@ -4834,96 +5496,7 @@
         let close = buildings
           .filter((o) => machineReach(o, p) && o.type !== "Ladder")
           .sort((a, b) => distance(a, p) - distance(b, p));
-        for (let o of close) {
-          let controls = "",
-            spec = processFor(o),
-            text = machineStatus(o),
-            key = ":" + o.uid;
-          if (o.fire) controls = b("Extinguish", "water" + key, false, true);
-          else if (o.ruin || o.hp < 100)
-            controls = b("Repair · 1 wood", "fix" + key);
-          if (!o.fire && !o.ruin) {
-            if (o.site) {
-              controls =
-                b("Deliver & build", "work" + key, false, true) +
-                b("Cancel site", "cancel" + key);
-              text += " · Delivered " + stockLine(o.bin);
-            } else {
-              if (powered(o))
-                controls +=
-                  b(o.wired ? "Unplug" : "Connect cable", "wire" + key) +
-                  b(o.on ? "Stop" : "Start", "toggle" + key);
-              if (spec) {
-                text +=
-                  "<br>" +
-                  costText(spec.cost) +
-                  " → " +
-                  costText(spec.out) +
-                  " · Bin " +
-                  stockLine(o.bin);
-                if (o.type === "Kiln" && plus && auto) {
-                  const source = depot(o);
-                  text += !source
-                    ? "<br>Outside camp range · supply batches by hand."
-                    : "<br>Auto-smelt → " +
-                      campInReach(o).type +
-                      (o.queue
-                        ? ""
-                        : !cover([o.bin, source], { wood: 1 })
-                          ? " · waiting for timber"
-                          : !cover([o.bin, source], { ore: 2 })
-                            ? " · waiting for ore"
-                            : " · ready");
-                }
-                controls += b(spec.verb, "make" + key, false, true);
-                if (o.type === "Workshop")
-                  controls += b(
-                    o.ammo ? "Switch to gears" : "Switch to charges",
-                    "recipe" + key,
-                    !!o.queue,
-                  );
-                if (plus)
-                  controls +=
-                    b("Queue 3", "queue" + key) +
-                    b(
-                      o.repeat ? "End repeat" : "Repeat with crew",
-                      "repeat" + key,
-                    );
-                if (outputCount(o)) controls += b("Take output", "take" + key);
-              }
-              if (o.type === "Lift") {
-                controls +=
-                  b(
-                    p.riding === o.uid ? "Leave lift" : "Board lift",
-                    "ride" + key,
-                    !p.riding && !atCage(o, p),
-                    true,
-                  ) +
-                  b("Down", "lower" + key) +
-                  b("Up", "raise" + key) +
-                  b("Brake", "brake" + key);
-                controls += liftButtons(o, p);
-                text +=
-                  "<br>Digging stops at minerals. Leave the cage to mark a deep landing or set it here.";
-                if (atCage(o, p))
-                  controls += b(
-                    "Freight · " + countBag(o.bin) + "/64",
-                    "cargo",
-                  );
-              }
-              if (o.type === "Pump")
-                controls +=
-                  b("Route pipes", "pipes" + key, false, true) +
-                  b("Reverse pipes", "reverse" + key);
-              if (["Mill", "Lodge"].includes(o.type))
-                controls += b("Trade", "shop") + b("Load supplies", "cargo");
-              if (o.type === "Chest") controls += b("Open chest", "cargo");
-            }
-          }
-          body += card(o.type + (o.site ? " site" : ""), text, controls);
-          if (isCamp(o) && o.stage != null && !o.ruin && !o.fire)
-            body += upgradeCard(o, p);
-        }
+        for (let o of close) body += machineCard(o, p);
         let cart =
           cartOf(p) ||
           nearest(
@@ -4985,7 +5558,8 @@
               : "pack and local containers only") +
             "<br>Pack · " +
             stockLine(p.bag),
-          b("Open guide", "guide"),
+          btn("All stores", "storesSheet(" + id + ")") +
+            b("Open guide", "guide"),
         );
         body += card(
           "Wind network",
@@ -5222,7 +5796,11 @@
     }
     function workAction(key, player) {
       const direct = player !== undefined;
-      if (versus || (direct ? mode !== "play" : mode !== "yard")) return;
+      if (
+        versus ||
+        (direct ? mode !== "play" : mode !== "yard" && mode !== "inspect")
+      )
+        return;
       let [action, arg, more] = key.split(":"),
         id = direct ? player : workId,
         p = crew[active[id]],
@@ -5232,7 +5810,18 @@
           if (!direct) show("play");
           if (msg) say(msg, id, 125);
         },
-        refresh = (msg) => (direct ? play(msg) : yard(id, workTab, msg));
+        refresh = (msg) =>
+          direct
+            ? play(msg)
+            : mode === "inspect"
+              ? renderObject(msg)
+              : yard(id, workTab, msg);
+      if (
+        mode === "inspect" &&
+        ["cancel", "cancelUpgrade", "stopRoute"].includes(action) &&
+        !selection.confirm
+      )
+        return confirmObject(key);
       if (action === "timberPack" && depot(p)) {
         const n = deliver(
           depot(p),
@@ -5247,7 +5836,7 @@
       if (["cargo", "nearby", "guide", "crew", "routes"].includes(action))
         return yard(id, action);
       if (action === "close") return play();
-      if (action === "plans") return inventory();
+      if (action === "plans") return inventory(id);
       if (action === "shop") return market(id);
       if (action === "tree") {
         let t = trees.find((t) => t.x === +arg);
@@ -5327,6 +5916,7 @@
       if (action === "job") {
         let m = crew[+arg];
         endDelivery(m);
+        delete m.contract;
         courses.delete(m);
         m.pickZone = more === "Zone" ? { x: p.x, y: p.y } : null;
         m.job = m.pickZone ? "Haul" : more;
@@ -5477,6 +6067,7 @@
       old.swing = false;
       active[id] = i;
       let p = crew[i];
+      delete p.contract;
       p.job = "Idle";
       p.task = "";
       p.wait = 0;
@@ -5890,6 +6481,14 @@
         saw = buildings.find((o) => o.type === "Sawmill" && finished(o));
       if (bars < 3 && !kiln) return "Build a kiln";
       if (boards < 2 && !saw) return "Build a sawmill";
+      if (boards < 2 && saw) {
+        const source = buildings
+          .slice(0, 2)
+          .find(
+            (o) => !suppliesHere.includes(stockAt(o)) && stockAt(o).board >= 2,
+          );
+        if (source) return "Boards at " + source.type;
+      }
       if (boards < 2) {
         if (saw.bin.board) return "Collect boards";
         if (!saw.wired) return "Wire the sawmill";
@@ -5961,14 +6560,24 @@
         let p = crew[i],
           t = recipes[p.slot][0];
         if (t === "Bridge" && p.ground && !p.riding) bridgeGuide(p);
-        if (!plans.has(t) || p.riding || p.flying || p.build || !p.ground)
+        if (
+          sketch ||
+          !plans.has(t) ||
+          p.riding ||
+          p.flying ||
+          p.build ||
+          !p.ground
+        )
           continue;
-        if (buildings.some((o) => o.type === t && distance(p, o) < 25))
+        if (
+          buildings.some((o) => o.site && o.type === t && distance(p, o) < 25)
+        )
           continue;
         let x = round(p.x),
           y = floor(p.y),
           reason = siteProblem(p, t),
           col = reason ? "#fa8169" : "#a1ee99";
+        if (!reason) ghost(t, x, y, 0.42);
         box(x - 11, y - 1, 23, 2, "#241820");
         for (let j = -10; j <= 10; j += 4) box(x + j - 1, y - 1, 3, 1, col);
         for (let d of [-1, 1]) {
@@ -6181,9 +6790,9 @@
           line(p.x, p.y - 6, x, y, "#6a4328", 2);
           box(x - 2, y - 2, 6, 4, "#b5bbc1");
         }
-        if (controlled(i) < 0 && p.job !== "Idle")
+        if (controlled(i) < 0 && p.job !== "Idle" && (!p.ship || needsHelp(p)))
           label(
-            p.wait >= 3 ? "Blocked" : freightLabel(p),
+            p.wait >= 3 ? "Blocked" : p.ship ? "!" : freightLabel(p),
             p.x,
             p.y - 24,
             8,
@@ -6360,6 +6969,7 @@
       };
     }
     function reset(s) {
+      clearFieldUI();
       loose = [];
       stumps = [];
       leaves = [];
@@ -6505,6 +7115,7 @@
       }
     }
     function drawStackLabels() {
+      if (!duo && !versus) return;
       const piles = [];
       for (let q of loose) {
         if (q.age < 35 || abs(q.vy) > 0.6 || q.kind === "wood") continue;
@@ -7127,6 +7738,7 @@
               " coins in your pack") +
           "</p><div>" +
           actions +
+          btn("Stores", "storesSheet(" + id + ")") +
           btn("Back", "show('play')") +
           "</div></section>",
       );
@@ -7166,6 +7778,7 @@
           msg = "Bought 1 " + name.toLowerCase() + " for " + ask + " coins.";
         } else return;
       }
+      if (op === "all" || op === "sell") valley.firstSale = true;
       beep(745, 0.17, "triangle", 1160);
       market(tradeId, msg);
     }
@@ -7322,6 +7935,7 @@
       if (changed) beep(drill ? 172 : 102, 0.075, "triangle");
       if (hit && (!changed || hit.n < 6) && (!p.clink || tick >= p.clink)) {
         p.clink = tick + 24;
+        contacts.set(p, hit);
         burst(hit.x, hit.y, "#ffe097", 5);
         beep(680, 0.13, "triangle", 330);
         let name =
@@ -7644,8 +8258,16 @@
       if (dx) p.dir = dx;
       const grounded =
         (blocked(p.x, p.y + 1) || liftFloor(p, p.y + 1)) && p.vy >= 0;
-      p.grace = grounded ? 5 : max(0, (p.grace || 0) - 1);
-      p.queue = p.jump ? 6 : max(0, (p.queue || 0) - 1);
+      p.grace = grounded
+        ? id >= 0 && !versus
+          ? 7
+          : 5
+        : max(0, (p.grace || 0) - 1);
+      p.queue = p.jump
+        ? id >= 0 && !versus
+          ? 8
+          : 6
+        : max(0, (p.queue || 0) - 1);
       p.jump = false;
       p.detach = max(0, (p.detach || 0) - 1);
       let grip = p.grip || 0;
@@ -7849,6 +8471,27 @@
       }
     }
     // Run the simulation at a fixed 60 Hz, independent of display refresh.
+    function advanceCharge(q) {
+      q.vy += 0.12;
+      let steps = Math.ceil(max(abs(q.vx), abs(q.vy), 1));
+      for (let n = 0; n < steps; n++) {
+        if (!hard(at(q.x + q.vx / steps, q.y))) q.x += q.vx / steps;
+        else if (q.impact) {
+          q.fuse = 1;
+          break;
+        } else q.vx *= -0.25;
+        if (!hard(at(q.x, q.y + q.vy / steps))) q.y += q.vy / steps;
+        else {
+          if (q.impact) {
+            q.fuse = 1;
+            break;
+          }
+          q.vy = 0;
+          q.vx *= 0.7;
+          break;
+        }
+      }
+    }
     function step() {
       tick++;
       if (tick % 3 === 0) flow();
@@ -7903,31 +8546,14 @@
       lootStep();
       shock = shock.filter((q) => --q.life > 0);
       for (let q of charges) {
-        q.vy += 0.12;
-        let steps = Math.ceil(max(abs(q.vx), abs(q.vy), 1));
-        for (let n = 0; n < steps; n++) {
-          if (!hard(at(q.x + q.vx / steps, q.y))) q.x += q.vx / steps;
-          else if (q.impact) {
-            q.fuse = 1;
-            break;
-          } else q.vx *= -0.25;
-          if (!hard(at(q.x, q.y + q.vy / steps))) q.y += q.vy / steps;
-          else {
-            if (q.impact) {
-              q.fuse = 1;
-              break;
-            }
-            q.vy = 0;
-            q.vx *= 0.7;
-            break;
-          }
-        }
+        advanceCharge(q);
         if (!q.impact && q.fuse % 30 === 0 && q.fuse < 120)
           beep(q.fuse < 60 ? 845 : 535, 0.05, "triangle");
         if (--q.fuse === 0) {
           mine(q.x, q.y, 26, true);
           burst(q.x, q.y, "#ffb033", 60);
           explosion(q.x, q.y);
+          if (!versus) valley.firstBlast = true;
           damageZone(q.x, q.y);
           for (let p of crew) {
             let dx = p.x - q.x,
@@ -7978,6 +8604,7 @@
       g.fillRect(x - r, y - r, 2 * r, 2 * r);
     }
     function scene(c, offset, id) {
+      views[id] = c;
       g.save();
       g.beginPath();
       g.rect(offset, 0, c.w, c.h || 360);
@@ -8073,6 +8700,7 @@
       if (!versus) {
         crew.forEach(carried);
         crew.forEach(drawArc);
+        if (mode !== "menu" && !map) drawFieldUI(c, id);
       }
       if (versus && mode !== "menu") {
         if (!captured[1]) flag(105, buildings[0].y, "#ee3824");
@@ -8202,7 +8830,8 @@
         );
       }
       if (!versus && !(notes[id]?.until > tick)) {
-        let text = workHint(p, id) || (duo ? objective(p) : "");
+        let text =
+          contactHint(p) || workHint(p, id) || (duo ? objective(p) : "");
         if (text) {
           g.font = "bold 10px Arial";
           let tw = g.measureText(text).width + 14;
@@ -8239,8 +8868,9 @@
         scene(camera(crew[active[1]]), 320, 1);
         box(318, 0, 4, 360, "#38241f");
         box(319, 0, 1, 360, "#be8748");
-        hud(1);
+        if (!sketch && mode !== "stops") hud(1);
       }
+      if (sketch || mode === "stops") return;
       hud(0);
       panel(0, 0, 640, 23);
       if (versus) {
@@ -8280,14 +8910,18 @@
           j++;
         }
         label(
-          duo ? "Supplies P1 / P2" : objective(crew[active[0]]),
+          duo ? "Supplies P1 / P2" : fieldGoal(crew[active[0]], 0).short,
           398,
           15,
           10,
           "#ffda79",
         );
       }
-      if (!duo && !versus) topIndustry();
+      if (!duo && !versus) {
+        topIndustry();
+        panel(322, 26, 68, 20);
+        label("L  Build", 356, 39, 10, "#ffdd8f");
+      }
       if (plus) label("M  Map", 512, 15);
       label("H  Help", 562, 15);
       label("Ⅱ  Menu", 610, 15);
@@ -8324,6 +8958,13 @@
       mouse.left = mouse.aim = false;
     }
     function show(m, html = "") {
+      worldGesture = null;
+      hoverObject = null;
+      canvas.style.cursor = "";
+      veil.classList.toggle("targeting", m === "placing" || m === "stops");
+      if (m !== "placing") sketch = null;
+      if (m !== "inspect") selection = null;
+      if (!["stops", "routeCheck"].includes(m)) dispatch = null;
       mode = m;
       clearInput();
       veil.hidden = !html;
@@ -8367,7 +9008,23 @@
               );
         mobileLayout();
       }
-      veil.style.background = m === "menu" || m === "play" ? "" : "#15112488";
+      if (m === "guide" && !versus)
+        veil
+          .querySelector("p")
+          .insertAdjacentHTML(
+            "beforeend",
+            " <b>Inspect</b> " +
+              (mobile
+                ? "Tap a worker, cart or building. Hold the terrain to identify it. Use Build to preview a site."
+                : "Click a worker, cart or building. Shift-click to dig through a selection. L opens building plans.") +
+              " In Plus, choose a miner and select New delivery to link two stops.",
+          );
+      veil.style.background =
+        m === "placing" || m === "stops"
+          ? "transparent"
+          : m === "menu" || m === "play"
+            ? ""
+            : "#15112488";
     }
     function btn(t, f, c = "") {
       return '<button class="' + c + '" onclick="' + f + '">' + t + "</button>";
@@ -8415,7 +9072,7 @@ ${btn("Field guide", "guide()")}${btn(versus ? "Start duel" : "Start expedition"
       show(
         "pause",
         `<section class="sheet wood"><h2>${valley.example ? "Working mine" : "Expedition paused"}</h2><p>${plus ? "Plus" : "Classic"} · ${versus ? "Versus" : duo ? "Two players" : "One player"} · ${floor(tick / 3600)} min${valley.example ? " · Manual saves only" : ""}</p>
-${btn("Resume", "show('play')", "go")}${btn("Field guide", "guide()")}${btn("Items", "inventory()")}${versus ? "" : btn("Save game", "save(false)")}${btn("Sound " + (sound ? "on" : "off"), "sound=!sound;unlock();pause()")}
+${btn("Resume", "show('play')", "go")}${btn("Field guide", "guide()")}${versus ? "" : btn("Milestones", "milestones()")}${btn("Items", "inventory()")}${versus ? "" : btn("Save game", "save(false)")}${btn("Sound " + (sound ? "on" : "off"), "sound=!sound;unlock();pause()")}
 <p>${plus && !versus ? btn("Auto-smelt " + (auto ? "on" : "off"), "auto=!auto;pause()") : ""}${btn("New valley", "newValley()")}${btn("Title screen", "leave()")}</p>${msg}</section>`,
       );
     }
@@ -8557,6 +9214,7 @@ ${btn("Resume", "show('play')", "go")}${btn("Field guide", "guide()")}${btn("Ite
           ["All", "Tools", "Sites"]
             .map((t) => btn(t, "planGroup('" + t + "')"))
             .join("") +
+          btn("Build…", "buildBook(bookPlayer)") +
           "</nav>";
       show(
         "items",
@@ -8571,7 +9229,8 @@ ${btn("Resume", "show('play')", "go")}${btn("Field guide", "guide()")}${btn("Ite
       planGroup("All");
     }
 
-    function inventory() {
+    function inventory(id = 0) {
+      bookPlayer = id;
       equipmentList();
     }
     function equip(id, j) {
@@ -8722,6 +9381,7 @@ ${btn("Back", "backGuide()", "go")}</section>`,
     window.addEventListener("keydown", (e) => {
       let k = e.code;
       if (e.repeat) return;
+      if (fieldKey(e)) return;
       if (k === "Escape") {
         if (mode === "play") {
           if (map) {
@@ -8864,6 +9524,8 @@ ${btn("Back", "backGuide()", "go")}</section>`,
         return;
       }
       if (y < 23) {
+        if (!versus && !duo && x >= 315 && x < 480) return promptAction(0);
+        if (!versus && !duo && x < 315) return storesSheet(0);
         if (x > 584) pause();
         else if (x > 536) guide();
         else if (x > 482 && plus) {
@@ -8898,6 +9560,8 @@ ${btn("Back", "backGuide()", "go")}</section>`,
         market(id);
         return;
       }
+      if (!versus && !duo && y >= 24 && y <= 48 && x >= 320 && x <= 392)
+        return buildBook(0);
       if (y >= 320) {
         let a = x - id * 320;
         if (a < 54 && !versus) nextCrew(id);
@@ -8905,6 +9569,7 @@ ${btn("Back", "backGuide()", "go")}</section>`,
         else use(crew[active[id]], id);
         return;
       }
+      if (!versus && e.button === 0 && !e.shiftKey && inspectPoint(e)) return;
       if (id) return;
       let p = crew[active[0]];
       p.dir = x + camera(p).x >= p.x ? 1 : -1;
@@ -8942,10 +9607,12 @@ ${btn("Back", "backGuide()", "go")}</section>`,
       let menu = mode === "menu" || (mode === "guide" && pausedFrom === "menu");
       root.classList.toggle("titles", menu);
       root.classList.toggle("survey", map);
-      touch.hidden = mode !== "play";
+      touch.hidden = false;
+      worldGesture = null;
       mapBtn.hidden = !plus;
       setText(mapBtn, map ? "Close" : "Map");
       panes.classList.toggle("pair", duo);
+      touch.classList.toggle("single", !duo && !versus);
       panes.children[1].hidden = !duo;
       stageW = root.clientWidth;
       stageH = root.clientHeight;
@@ -8973,25 +9640,31 @@ ${btn("Back", "backGuide()", "go")}</section>`,
           z: zoom,
         };
       }
+      touch.hidden = mode !== "play";
       if (mode === "play") updateTouch();
+      else
+        for (const b of panes.querySelectorAll(".promptBtn"))
+          b.textContent = "";
     }
     function updateTouch() {
       let amounts = versus ? ["Red", "Blue"] : Object.keys(stock).slice(0, 5);
-      if (supplies.children.length !== amounts.length)
-        supplies.innerHTML = amounts
-          .map((k) => "<span>" + k + " <b></b></span>")
-          .join("");
-      amounts.forEach((v, i) =>
-        setText(
-          supplies.children[i].firstElementChild,
-          versus
-            ? captured[i]
-              ? "Return"
-              : "Raid"
-            : String(available(v)) +
-                (duo && !versus ? "/" + available(v, 1) : ""),
-        ),
-      );
+      if (duo || versus) {
+        if (supplies.children.length !== amounts.length)
+          supplies.innerHTML = amounts
+            .map((k) => "<span>" + k + " <b></b></span>")
+            .join("");
+        amounts.forEach((v, i) =>
+          setText(
+            supplies.children[i].firstElementChild,
+            versus
+              ? captured[i]
+                ? "Return"
+                : "Raid"
+              : String(available(v)) +
+                  (duo && !versus ? "/" + available(v, 1) : ""),
+          ),
+        );
+      }
       for (let i = 0; i < (duo ? 2 : 1); i++) {
         let pane = panes.children[i],
           p = crew[active[i]],
@@ -9021,13 +9694,19 @@ ${btn("Back", "backGuide()", "go")}</section>`,
           shop.classList.toggle("ready", ready);
           setText(
             shop,
-            (ready ? "Trade" : "Pack") +
-              " " +
-              packCount(p) +
-              " · " +
-              coins +
-              "c",
+            !duo
+              ? (ready ? "Trade " : "Pack ") + packCount(p) + "/" + capacity(p)
+              : (ready ? "Trade" : "Pack") +
+                  " " +
+                  packCount(p) +
+                  " · " +
+                  coins +
+                  "c",
           );
+        }
+        if (!duo && !versus) {
+          updatePrompt(pane, p, i);
+          continue;
         }
         let goal = versus
           ? captured[i]
@@ -9070,7 +9749,26 @@ ${btn("Back", "backGuide()", "go")}</section>`,
         scene(c, 0, id);
         ctx.restore();
       }
-      updateTouch();
+      if (mode === "play") updateTouch();
+      else {
+        panel(0, 0, canvas.width, 48);
+        const who = sketch?.id ?? dispatch?.id ?? workId;
+        const title = sketch
+          ? "Site preview"
+          : mode === "stops"
+            ? "Delivery route"
+            : "Valley paused";
+        label(
+          (duo ? "P" + (who + 1) + " · " : "") +
+            names[active[who] ?? active[0]] +
+            "  ·  " +
+            title,
+          canvas.width / 2,
+          30,
+          16,
+          "#ffdf95",
+        );
+      }
     }
     function crewOptions(i) {
       let choices =
@@ -9085,6 +9783,10 @@ ${btn("Back", "backGuide()", "go")}</section>`,
           names[active[i]] +
           "</h2>" +
           choices +
+          (versus
+            ? ""
+            : btn("Crew jobs", "crewSheet(" + i + ")") +
+              btn("Build…", "buildBook(" + i + ")")) +
           btn("Back", "show('play')") +
           "</section>",
       );
@@ -9232,10 +9934,27 @@ ${btn("Back", "backGuide()", "go")}</section>`,
         pane.className = "pane";
         pane.innerHTML =
           '<button class="member" aria-label="Crew options"><span></span><i></i></button><button class="tradeBtn"></button><button class="workBtn">Work</button><div class="toast"></div><div class="stick" role="group" aria-label="Move and aim" data-action="stick"><i></i></div><div class="aux"><button class="quickBtn" data-action="quick" hidden></button><button class="tossBtn" data-action="toss" hidden></button></div><div class="actions"><button class="itemsBtn">Items</button><button data-action="jump">Jump</button><button class="use" data-action="use"></button><button class="go" data-action="dig">Dig</button></div>';
+        const build = document.createElement("button");
+        build.className = "buildBtn";
+        build.textContent = "Build";
+        build.onclick = () => buildBook(i);
+        const head = document.createElement("div");
+        head.className = "rail";
+        head.append(
+          pane.querySelector(".member"),
+          pane.querySelector(".tradeBtn"),
+          pane.querySelector(".workBtn"),
+          build,
+        );
+        pane.prepend(head);
+        const action = document.createElement("button");
+        action.className = "promptBtn";
+        action.onclick = () => promptAction(i);
+        pane.append(action);
         pane.querySelector(".workBtn").onclick = () => yard(i);
         pane.querySelector(".tradeBtn").onclick = () => market(i);
         pane.querySelector(".member").onclick = () => crewOptions(i);
-        pane.querySelector(".itemsBtn").onclick = () => inventory();
+        pane.querySelector(".itemsBtn").onclick = () => inventory(i);
         for (let el of pane.querySelectorAll("[data-action]"))
           el.onpointerdown = (e) => hold(e, i, el.dataset.action, el);
         panes.append(pane);
@@ -9267,6 +9986,1720 @@ ${btn("Back", "backGuide()", "go")}</section>`,
       root.oncontextmenu = (e) => e.preventDefault();
     }
 
+    // Field tools use world coordinates in the same camera as the last frame.
+    // Picking is intentionally separate from dig, throw and use.
+    const views = [],
+      contacts = new WeakMap(),
+      pins = [],
+      samples = [];
+    let worldGesture = null,
+      hoverObject = null,
+      selection = null,
+      sketch = null,
+      dispatch = null,
+      bookPlayer = 0;
+    function clearFieldUI() {
+      pins.length = samples.length = views.length = 0;
+      worldGesture = hoverObject = selection = sketch = dispatch = null;
+      bookPlayer = 0;
+    }
+    function worldPoint(e) {
+      const r = canvas.getBoundingClientRect(),
+        x = ((e.clientX - r.left) * canvas.width) / r.width,
+        y = ((e.clientY - r.top) * canvas.height) / r.height;
+      for (let id = 0; id < (duo ? 2 : 1); id++) {
+        const c = views[id],
+          b = mobile
+            ? boxes[id]
+            : { x: 320 * id, y: 0, w: duo ? 320 : 640, h: 360, z: 1 };
+        if (c && b && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)
+          return {
+            id,
+            x: c.x + (x - b.x) / b.z,
+            y: c.y + (y - b.y) / b.z,
+            z: b.z,
+          };
+      }
+    }
+    function fieldObjects(v) {
+      const list = [],
+        pad = mobile ? max(3, 14 / v.z) : 1;
+      function add(kind, o, title, w, h, y = o.y) {
+        const dx = abs(v.x - o.x),
+          dy = v.y - y;
+        if (dx > w + pad || dy > pad || dy < -h - pad) return;
+        let score = hypot(dx / max(w, 7), (dy + h * 0.5) / max(h * 0.5, 7));
+        if (kind === "person" || kind === "cart") score -= 0.26;
+        list.push({ kind, o, title, y, score, h, w });
+      }
+      crew.forEach((m, i) => add("person", m, names[i], 6, 18));
+      for (const c of valley.carts) add("cart", c, "Cart " + c.uid, 11, 15);
+      for (const o of buildings) {
+        if (o.type === "Ladder") continue;
+        const h =
+          valley.example && o.type === "Mill" && o.stage === 1
+            ? 61
+            : outlineHeight(o.type);
+        add("machine", o, o.type, isCamp(o) ? 20 : 14, h);
+        if (o.type === "Lift" && finished(o)) {
+          const stops = [...(o.levels || []), o.depth];
+          for (const d of stops)
+            if (d > 10) add("machine", o, "Lift", 15, 15, o.y + d);
+        }
+      }
+      for (const q of loose)
+        if (
+          !q.taken &&
+          q.n > 0 &&
+          q.age >= 18 &&
+          goods[q.kind] &&
+          q.kind !== "impact"
+        )
+          add("pile", q, goods[q.kind][0], 5, 6);
+      list.sort((a, b) => a.score - b.score);
+      return list.filter(
+        (a, i) =>
+          list.findIndex(
+            (b) =>
+              a.o === b.o ||
+              (a.kind === "pile" && b.kind === "pile" && a.title === b.title),
+          ) === i,
+      );
+    }
+    function inspectPoint(e) {
+      const v = worldPoint(e);
+      if (!v || map || versus || mode !== "play") return false;
+      const list = fieldObjects(v);
+      if (!list.length) return false;
+      openObjects(v.id, list);
+      return true;
+    }
+    function sampleAt(v) {
+      const t = at(v.x, v.y),
+        name = [
+          "Air",
+          "Soil",
+          "Stone",
+          "Copper",
+          "Gold",
+          "Water",
+          "Lava",
+          "Sand",
+          "Bedrock",
+          "Timber",
+        ][t];
+      const tip =
+        t === BASE
+          ? "Cannot be blasted"
+          : mineral(t)
+            ? "Use a charge"
+            : diggable(t)
+              ? "Hold Dig"
+              : t === WATER
+                ? "Swim up for air"
+                : t === LAVA
+                  ? "Keep clear"
+                  : "";
+      samples[v.id] = { ...v, title: name, until: tick + 160 };
+      say(name + (tip ? " · " + tip : ""), v.id, 155);
+    }
+    function fieldKey(e) {
+      const k = e.code;
+      if (
+        mode === "play" &&
+        !versus &&
+        !map &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        k === "KeyL"
+      ) {
+        buildBook(duo && e.shiftKey ? 1 : 0);
+        e.preventDefault();
+        return true;
+      }
+      if (!["inspect", "book", "placing", "routeCheck", "stops"].includes(mode))
+        return false;
+      if (k === "Escape") {
+        if (mode === "placing") buildBook(sketch.id);
+        else if (mode === "routeCheck") pickStop("to");
+        else if (mode === "stops" && dispatch.phase === "to") pickStop("from");
+        else show("play");
+        e.preventDefault();
+      } else if (mode === "placing" && e.target.tagName !== "SELECT") {
+        if (k === "ArrowLeft" || k === "ArrowRight") {
+          nudgeSite((k === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 5 : 1));
+          e.preventDefault();
+        } else if (k === "Enter" && e.target.tagName !== "BUTTON") {
+          commitSite();
+          e.preventDefault();
+        }
+      }
+      return true;
+    }
+    function bindWorld() {
+      // A tap must never generate a second compatibility click on a newly opened sheet.
+      canvas.addEventListener(
+        "touchstart",
+        (e) => {
+          if (mobile && !map && e.cancelable) e.preventDefault();
+        },
+        { passive: false },
+      );
+      veil.addEventListener("pointerdown", (e) => {
+        if (e.target === veil && ["inspect", "book"].includes(mode))
+          show("play");
+      });
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || versus || map) return;
+        const v = worldPoint(e);
+        if (!v) return;
+        if (mode === "placing") {
+          if (v.id === sketch.id) {
+            aimSite(v);
+            canvas.setPointerCapture(e.pointerId);
+          }
+          return;
+        }
+        if (mode === "stops") {
+          if (v.id === dispatch.id) stopAt(v);
+          return;
+        }
+        if (!mobile || mode !== "play" || hands.size || !e.isPrimary) return;
+        const gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, v };
+        worldGesture = gesture;
+        canvas.setPointerCapture(e.pointerId);
+        setTimeout(() => {
+          if (worldGesture !== gesture || mode !== "play" || map || hands.size)
+            return;
+          worldGesture = null;
+          sampleAt(v);
+        }, 430);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (
+          worldGesture?.id === e.pointerId &&
+          hypot(e.clientX - worldGesture.x, e.clientY - worldGesture.y) > 8
+        )
+          worldGesture = null;
+        const v = worldPoint(e);
+        if (!v) return;
+        if (
+          mode === "placing" &&
+          canvas.hasPointerCapture(e.pointerId) &&
+          v.id === sketch.id
+        )
+          aimSite(v);
+        if (mobile || mode !== "play" || versus || map || mouse.left) return;
+        hoverObject = e.shiftKey ? null : fieldObjects(v)[0];
+        if (hoverObject) hoverObject.id = v.id;
+        canvas.style.cursor = hoverObject ? "pointer" : "crosshair";
+      });
+      canvas.addEventListener("pointerleave", () => (hoverObject = null));
+      canvas.addEventListener("pointercancel", () => (worldGesture = null));
+      canvas.addEventListener("pointerup", (e) => {
+        if (worldGesture?.id !== e.pointerId) return;
+        const tap = worldGesture;
+        worldGesture = null;
+        if (
+          !hands.size &&
+          mode === "play" &&
+          !map &&
+          hypot(e.clientX - tap.x, e.clientY - tap.y) <= 8
+        )
+          inspectPoint(e);
+      });
+    }
+    function brackets(x, y, w, h, tone) {
+      for (const dx of [-1, 1])
+        for (const dy of [-1, 1]) {
+          let a = x + w * dx,
+            b = y - h * 0.5 + h * 0.5 * dy;
+          for (let i = 0; i < 2; i++) {
+            const col = i ? tone : "#241824",
+              k = i ? 1 : 2;
+            line(a, b, a - dx * 4, b, col, k);
+            line(a, b, a, b - dy * 4, col, k);
+          }
+        }
+    }
+    function fieldTag(text, x, y, c, tone = "#ffe2a0") {
+      g.font = "bold 8px Arial";
+      const width = Math.ceil(g.measureText(text).width) + 9;
+      x = clamp(x, c.x + width / 2 + 2, c.x + c.w - width / 2 - 2);
+      box(x - width / 2, y - 10, width, 13, "#20141bec");
+      label(text, x, y, 8, tone);
+    }
+    function drawFieldUI(c, id) {
+      const p = crew[active[id]];
+      if (sketch && id === sketch.id) {
+        drawSketch();
+        return;
+      }
+      if (dispatch && mode === "stops" && id === dispatch.id) {
+        drawStops(c);
+        return;
+      }
+      let a =
+        selection?.id === id
+          ? selection.list[selection.index]
+          : hoverObject?.id === id
+            ? hoverObject
+            : null;
+      if (a) {
+        brackets(a.o.x, a.y + 2, a.w + 1, a.h + 4, "#ffe497");
+        fieldTag(a.title, a.o.x, a.y - a.h - 4, c);
+      }
+      if (mode !== "play") return;
+      const mark = pins[id],
+        sample = samples[id];
+      if (
+        !(mark && mark.until > tick) &&
+        !a &&
+        valley.example &&
+        buildings[0].stage === 1 &&
+        !buildings[0].improving &&
+        p.x < 300 &&
+        p.y < 200 &&
+        !p.riding &&
+        p.slot !== 2
+      ) {
+        const mill = buildings[0];
+        if (abs(mill.x - p.x) > 25) fieldTag("Mill", mill.x, mill.y - 54, c);
+      }
+      if (mark && mark.until > tick) {
+        const target = mark.o,
+          h = outlineHeight(target.type),
+          dir =
+            abs(target.y - p.y) > abs(target.x - p.x)
+              ? target.y < p.y
+                ? "Above"
+                : "Below"
+              : target.x < p.x
+                ? "Left"
+                : "Right";
+        const on =
+          target.x > c.x + 10 &&
+          target.x < c.x + c.w - 10 &&
+          target.y > c.y &&
+          target.y < c.y + (c.h || 360);
+        if (on) brackets(target.x, target.y + 1, 15, h + 3, "#ffdf76");
+        fieldTag(
+          on ? mark.title : dir + " · " + mark.title,
+          target.x,
+          on ? max(c.y + 53, target.y - h - 6) : p.y - 36,
+          c,
+        );
+      }
+      if (sample && sample.until > tick) {
+        brackets(sample.x, sample.y + 4, 4, 8, "#ffe384");
+        fieldTag(sample.title, sample.x, sample.y - 10, c);
+      }
+      if (
+        !p.swing &&
+        !p.flying &&
+        !p.riding &&
+        !p.swimming &&
+        !p.toss &&
+        (p.grip || keys[controls[id].up])
+      ) {
+        const dir = p.grip || (sideGrip(p, p.dir) ? p.dir : -p.dir);
+        if (sideGrip(p, dir)) {
+          const x = floor(p.x) + 4 * dir;
+          for (let j = 3; j <= 15; j += 4)
+            if (hard(at(x, p.y - j))) {
+              box(x - dir, p.y - j, 2, 2, "#342639");
+              box(x - dir, p.y - j, 1, 1, "#afffe9");
+            }
+        }
+      }
+      // The perimeter is the knockback distance. A charge damages miners within 39 px.
+      for (const q of charges)
+        if (!q.impact)
+          dangerRing(q.x, q.y, q.fuse < 42 ? "#ff774a" : "#ffcb74");
+      if (
+        !p.toss &&
+        ((p.slot === 2 && p.powder) ||
+          (recipes[p.slot][0] === "Impact" && afford({ impact: 1 }, p)))
+      ) {
+        let [dx, dy] = aim(p, id);
+        const impact = p.slot !== 2;
+        if (dy > 0.62 && !impact) {
+          dangerRing(p.x, p.y - 2, "#fbd699");
+          brackets(p.x, p.y + 1, 4, 6, "#fff8cb");
+        } else {
+          const path = {
+            x: p.x,
+            y: p.y - 9,
+            vx: dx * (impact ? 3.25 : 2.35),
+            vy: dy * (impact ? 3.25 : 2.35) - (impact ? 1.42 : 1.6),
+            impact,
+            fuse: impact ? 175 : 120,
+          };
+          for (let j = 0; j < 52; j++) {
+            advanceCharge(path);
+            if (j % 3 === 1) box(path.x, path.y, 1.5, 1.5, "#ffedab");
+            if (path.fuse === 1 || (!path.vy && abs(path.vx) < 0.08)) break;
+          }
+          brackets(path.x, path.y + 3, 3, 6, "#ffe4a0");
+        }
+      }
+    }
+    function dangerRing(x, y, col) {
+      for (let i = 0; i < 52; i++) {
+        const a = (2 * Math.PI * i) / 52;
+        const u = x + 40 * cos(a),
+          v = y + 40 * sin(a);
+        box(u, v, 2, 2, "#301419ac");
+        box(u, v, 1, 1, col);
+      }
+    }
+
+    // The object drawer pauses the valley. Existing local actions still validate reach.
+    function drawer(title, body, adjacent = "", notice = "", layout = "") {
+      const subtitle = duo ? "P" + (workId + 1) + " · " : "";
+      return (
+        '<section class="fieldSheet wood ' +
+        layout +
+        '" role="dialog" aria-label="' +
+        title +
+        '"><header><strong>' +
+        subtitle +
+        title +
+        "</strong>" +
+        btn("Resume", "show('play')", "resume") +
+        "</header>" +
+        adjacent +
+        (notice
+          ? '<div role="status" class="notice">' + notice + "</div>"
+          : "") +
+        '<div class="fieldScroll">' +
+        body +
+        "</div></section>"
+      );
+    }
+    function openObjects(id, list) {
+      if (versus || !list.length) return;
+      workId = id;
+      selection = { id, list, index: 0 };
+      renderObject();
+    }
+    function pickObject(i) {
+      selection.index = i;
+      selection.confirm = "";
+      renderObject();
+    }
+    function machineEntry(o) {
+      return {
+        kind: "machine",
+        o,
+        title: o.type,
+        y: o.y,
+        w: 15,
+        h: outlineHeight(o.type),
+      };
+    }
+    function personEntry(m) {
+      return {
+        kind: "person",
+        o: m,
+        title: names[crew.indexOf(m)],
+        y: m.y,
+        w: 7,
+        h: 18,
+      };
+    }
+    function pinField(id, o, title) {
+      pins[id] = { o, title, until: tick + 480 };
+      show("play");
+      say(title + " marked · move within reach", id, 128);
+    }
+    function pinObject() {
+      const target = selection.list[selection.index];
+      pinField(selection.id, target.o, target.title);
+    }
+    function teamMember(i, id) {
+      return !duo || i % 2 === id;
+    }
+    function availableBuilders(id) {
+      return crew
+        .map((m, i) => ({ m, i }))
+        .filter(
+          ({ i, m }) =>
+            controlled(i) < 0 &&
+            teamMember(i, id) &&
+            m.job === "Idle" &&
+            !m.ship &&
+            !m.cart &&
+            !m.riding &&
+            !m.build,
+        );
+    }
+    function hireBuilder(i, o, id) {
+      const found = availableBuilders(id).find((a) => a.i === i);
+      if (!found || !(o.site || o.improving)) return false;
+      const m = found.m;
+      m.job = "Build";
+      m.contract = o.uid;
+      m.wait = 0;
+      m.pickZone = null;
+      m.returning = false;
+      m.task = "Going to " + o.type;
+      courses.delete(m);
+      return true;
+    }
+    function assignHere(i) {
+      const { id, list, index } = selection,
+        o = list[index].o;
+      if (hireBuilder(i, o, id)) {
+        show("play");
+        say(names[i] + " assigned to " + o.type, id);
+      }
+    }
+    function builderCard(o, id) {
+      const builders = crew.filter((m) => m.contract === o.uid);
+      const free = availableBuilders(id);
+      return card(
+        "Builders",
+        builders.length
+          ? builders
+              .map(
+                (m) => names[crew.indexOf(m)] + " · " + (m.task || "Assigned"),
+              )
+              .join("<br>")
+          : free.length
+            ? "Send a free miner to fetch supplies and finish this job."
+            : "No idle miners. You can build beside the frame.",
+        free
+          .map(({ i }) => btn("Send " + names[i], "assignHere(" + i + ")"))
+          .join("") + btn("Crew jobs", "crewSheet(" + id + ")"),
+      );
+    }
+    function confirmObject(key) {
+      selection.confirm = key;
+      const stopping = key.startsWith("stopRoute");
+      show(
+        "inspect",
+        drawer(
+          stopping ? "Stop delivery?" : "Cancel construction?",
+          card(
+            stopping ? "Keep the cargo" : "Recover materials",
+            stopping
+              ? "Goods stay in the cart or pack."
+              : key.startsWith("cancelUpgrade")
+                ? "Delivered materials return to the post."
+                : "Delivered materials drop beside the frame.",
+            btn("Go back", "pickObject(selection.index)", "on") +
+              workButton(stopping ? "Stop delivery" : "Cancel order", key),
+          ),
+        ),
+      );
+    }
+    function needsHelp(m) {
+      return (
+        m.wait >= 3 ||
+        /blocked|missing|^Clear |^Bridge |^Repair |^Power |^Empty |^Call cage| full$|^Park |^Cart in use/i.test(
+          m.task || "",
+        )
+      );
+    }
+    function taskText(m) {
+      if (m.ship && controlled(crew.indexOf(m)) >= 0)
+        return "Delivery paused · switch miners to resume";
+      if (m.task === "Waiting for cage" && m.ship) {
+        const lift = buildings.find(
+          (o) =>
+            o.type === "Lift" &&
+            [m.ship.from, m.ship.to].some((s) => s.startsWith(o.uid + "-")),
+        );
+        if (lift?.travel)
+          return (
+            "Waiting for lift · cage going " + (lift.travel < 0 ? "up" : "down")
+          );
+        return (
+          "Waiting for lift · " +
+          (lift && countBag(lift.bin) ? "cargo aboard" : "loading below")
+        );
+      }
+      if (m.task === "Bridge the gap") return "Route blocked · bridge the gap";
+      if (m.wait >= 3) return "Path blocked · check the ground";
+      return m.task || jobName(m) || "Idle";
+    }
+    function crewSheet(id = 0) {
+      workId = id;
+      selection = { id, list: crew.map(personEntry), index: -1 };
+      const rows = crew
+        .map((m, i) => ({ i, m }))
+        .filter(({ i }) => teamMember(i, id))
+        .sort((a, b) => +needsHelp(b.m) - +needsHelp(a.m))
+        .map(
+          ({ i, m }) =>
+            '<button class="roster" onclick="pickObject(' +
+            i +
+            ')"><b>' +
+            names[i] +
+            (active[id] === i ? " · You" : "") +
+            '</b><span class="' +
+            (needsHelp(m) ? "short" : "") +
+            '">' +
+            taskText(m) +
+            "</span></button>",
+        )
+        .join("");
+      show(
+        "inspect",
+        drawer(
+          "Crew jobs",
+          rows +
+            btn("Manage crew", "yard(" + id + ",'crew')") +
+            (plus ? btn("All routes", "yard(" + id + ",'routes')") : ""),
+        ),
+      );
+    }
+    function showPerson(i, id) {
+      openObjects(id, [personEntry(crew[i])]);
+    }
+    function workerCard(m, id) {
+      const i = crew.indexOf(m),
+        mine = teamMember(i, id),
+        manual = controlled(i) >= 0,
+        b = workButton;
+      const info =
+        "Health " +
+        Math.ceil(m.hp) +
+        " · Pack " +
+        packCount(m) +
+        "/" +
+        capacity(m) +
+        " · " +
+        m.powder +
+        " charges";
+      let body = card(
+        manual ? "Under your control" : taskText(m),
+        info + (packCount(m) ? "<br>" + stockLine(m.bag) : ""),
+        !mine
+          ? ""
+          : manual
+            ? btn("Equipment", "inventory(" + id + ")") +
+              btn("Recall", "touchCommand(" + id + ",'home')")
+            : b(
+                m.ship ? "Control & pause" : "Control",
+                "control:" + i,
+                false,
+                true,
+              ),
+      );
+      if (!mine)
+        return card(
+          "Other crew",
+          "Player " + ((i % 2) + 1) + " controls this miner. " + taskText(m),
+        );
+      if (m.ship) {
+        const r = m.ship,
+          ports = freightPorts(),
+          name = (s) => ports.find((a) => a.id === s)?.title || "Stop missing";
+        body += card(
+          loads[r.kind][0] + " · " + (r.cart ? "Cart " + r.cart : "On foot"),
+          (r.from === "ground"
+            ? r.area
+              ? "Marked pile"
+              : "Loose goods"
+            : name(r.from)) +
+            " → " +
+            name(r.to) +
+            "<br>" +
+            r.trips +
+            " trips · " +
+            r.moved +
+            " delivered · " +
+            stockLine(r.load),
+          b("All routes", "routes") + b("Stop route", "stopRoute:" + i),
+        );
+      } else if (!manual) {
+        body += card(
+          "Assign a job",
+          m.contract
+            ? "A new job will replace this building order."
+            : m.riding
+              ? "Get off the lift before assigning a job."
+              : "Build supplies sites. Haul brings loose goods to camp.",
+          m.riding
+            ? ""
+            : (plus
+                ? btn(
+                    "New delivery",
+                    "beginDispatch(" + id + "," + i + ")",
+                    "go",
+                  )
+                : "") +
+                ["Build", "Haul", "Follow", ...(plus ? ["Tend"] : []), "Idle"]
+                  .map((job) =>
+                    b(
+                      job,
+                      "job:" + i + ":" + job,
+                      m.job === job && !m.contract,
+                    ),
+                  )
+                  .join("") +
+                b("Haul here", "job:" + i + ":Zone"),
+        );
+      }
+      return body + btn("Crew jobs", "crewSheet(" + id + ")");
+    }
+    function cartCard(c, p, id) {
+      const index = localBins(p).findIndex((a) => a.b === c.bag),
+        b = workButton,
+        k = ":" + c.uid;
+      const driver = crew.findIndex(
+        (m) => m.ship?.cart === c.uid || m.cart === c.uid,
+      );
+      const activeCart = freightCart(c),
+        canReach = nearbyObject(p, c, 24);
+      let body = card(
+        "Cargo · " + countBag(c.bag) + "/40",
+        stockLine(c.bag) +
+          (driver >= 0
+            ? "<br>" + names[driver] + " · " + taskText(crew[driver])
+            : ""),
+        driver >= 0
+          ? btn(
+              "View " + names[driver],
+              "showPerson(" + driver + "," + id + ")",
+            )
+          : "",
+      );
+      if (activeCart)
+        return (
+          body +
+          card(
+            "On delivery",
+            "Cargo is reserved until the driver unloads or you stop the route.",
+          )
+        );
+      if (!canReach && p.cart !== c.uid) return body + outOfReach(c, p);
+      body += card(
+        "Cart controls",
+        c.auto ? "Picking up loose goods." : "Pickup is off.",
+        b(
+          p.cart === c.uid ? "Release" : "Tow cart",
+          "tow" + k,
+          !!(p.cart && p.cart !== c.uid),
+          true,
+        ) +
+          b(c.auto ? "Stop pickup" : "Collect loose goods", "auto" + k) +
+          (index < 0
+            ? ""
+            : b("Pack into cart", "unload:" + index, !packCount(p)) +
+              b("Take cargo", "gather:" + index, !countBag(c.bag)) +
+              b("Choose goods", "cargo")),
+      );
+      return body;
+    }
+    function outOfReach(o, p) {
+      const hint =
+        abs(o.y - p.y) > 23
+          ? o.y > p.y
+            ? "below"
+            : "above"
+          : abs(o.x - p.x) < 20
+            ? "nearby"
+            : o.x < p.x
+              ? "to the left"
+              : "to the right";
+      return card(
+        "Out of reach",
+        "Move " +
+          names[crew.indexOf(p)] +
+          " beside the target " +
+          hint +
+          ". Walls can block access.",
+        btn("Mark location", "pinObject()", "go"),
+      );
+    }
+    function renderObject(msg = "") {
+      const { list, index, id } = selection,
+        entry = list[index],
+        p = crew[active[id]],
+        o = entry.o;
+      const tabs =
+        list.length < 2
+          ? ""
+          : '<nav class="choices">' +
+            list
+              .map((a, i) =>
+                btn(a.title, "pickObject(" + i + ")", index === i ? "on" : ""),
+              )
+              .join("") +
+            "</nav>";
+      let body = "";
+      if (entry.kind === "person") body = workerCard(o, id);
+      else if (entry.kind === "cart") body = cartCard(o, p, id);
+      else if (entry.kind === "pile") {
+        const area = loose.filter(
+          (q) =>
+            q.kind === o.kind &&
+            !q.taken &&
+            distance(q, o) < 36 &&
+            abs(q.y - o.y) < 23,
+        );
+        body = card(
+          goods[o.kind][0],
+          area.reduce((sum, q) => sum + q.n, 0) +
+            " loose nearby. Walk over the goods to pick them up.",
+          btn("Crew jobs", "crewSheet(" + id + ")"),
+        );
+        if (plus) {
+          const workers = crew
+            .map((m, i) => i)
+            .filter(
+              (i) =>
+                teamMember(i, id) &&
+                controlled(i) < 0 &&
+                !crew[i].ship &&
+                !crew[i].riding,
+            );
+          body += card(
+            "Deliver from this pile",
+            workers.length
+              ? "Choose a miner, then a destination."
+              : "Stop a route or free a worker first.",
+            workers
+              .map((i) =>
+                btn(names[i], "beginDispatch(" + id + "," + i + ",true)"),
+              )
+              .join(""),
+          );
+        }
+      } else {
+        if (machineReach(o, p)) body = machineCard(o, p);
+        else {
+          const info = o.site
+            ? machineStatus(o)
+            : isCamp(o)
+              ? stageName(o) + " · " + machineStatus(o)
+              : machineStatus(o);
+          body =
+            card(
+              o.site ? "Construction" : o.type + " status",
+              info +
+                (o.bin && countBag(o.bin) ? "<br>" + stockLine(o.bin) : ""),
+            ) + outOfReach(o, p);
+        }
+        if (isCamp(o))
+          body += card(
+            o.type + " stores",
+            stockLine(stockAt(o)),
+            btn("All stores", "storesSheet(" + id + ")"),
+          );
+        if (o.site || o.improving) body += builderCard(o, id);
+      }
+      const c = views[id],
+        left = duo ? id === 1 : c && o.x > c.x + c.w / 2;
+      show(
+        "inspect",
+        drawer(
+          entry.title + (o.site ? " site" : ""),
+          body,
+          tabs,
+          msg,
+          "objectDrawer" + (left ? " leftSide" : ""),
+        ),
+      );
+      veil
+        .querySelector(".choices .on")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      draw();
+    }
+    function storesSheet(id) {
+      workId = id;
+      const p = crew[active[id]],
+        camp = campInReach(p);
+      selection = {
+        id,
+        list: buildings.slice(0, 2).map(machineEntry),
+        index: -1,
+      };
+      let body = card(
+        "Available here",
+        stockLine(
+          Object.fromEntries(
+            Object.keys(stock).map((k) => [k, available(k, id)]),
+          ),
+        ) +
+          "<br>" +
+          (camp ? camp.type + " stores in reach." : "Outside both camps.") +
+          " Pack " +
+          packCount(p) +
+          "/" +
+          capacity(p) +
+          " · " +
+          coins +
+          " coins.",
+        btn("Pack & cargo", "yard(" + id + ",'cargo')") +
+          (trader(p) ? btn("Trade", "market(" + id + ")") : ""),
+      );
+      buildings.slice(0, 2).forEach((o, i) => {
+        const kilns = buildings.filter(
+          (k) =>
+            k.type === "Kiln" &&
+            finished(k) &&
+            k.toCamp &&
+            k.queue &&
+            campInReach(k) === o,
+        );
+        const order = o.improving
+          ? siteNeed(o.improving)
+          : improvement(o)?.cost;
+        body += card(
+          o.type + " · " + (i ? "East" : "West"),
+          stockLine(stockAt(o)) +
+            (order && Object.keys(order).length
+              ? "<br>" + improvement(o).title + " · " + costText(order)
+              : "") +
+            (kilns.length
+              ? "<br>Smelting for this bank · " + kilns.length + " in progress"
+              : ""),
+          btn("View " + o.type, "pickObject(" + i + ")"),
+        );
+      });
+      const moving = crew.filter((m) => m.ship && countBag(m.ship.load));
+      if (moving.length)
+        body += card(
+          "In transit",
+          moving
+            .map(
+              (m) =>
+                names[crew.indexOf(m)] +
+                " · " +
+                stockLine(m.ship.load) +
+                " to " +
+                (freightPorts().find((s) => s.id === m.ship.to)?.title ||
+                  "missing stop"),
+            )
+            .join("<br>"),
+        );
+      show(
+        "inspect",
+        drawer(
+          "Valley stores",
+          body,
+          '<nav class="choices">' +
+            btn("Crew jobs", "crewSheet(" + id + ")") +
+            btn("Build…", "buildBook(" + id + ")") +
+            "</nav>",
+        ),
+      );
+    }
+
+    // A delivery started on the landscape uses the same jobs and carts as Routes.
+    // An optional pickup circle keeps ground workers at the selected deposit.
+    function beginDispatch(id, i, pile = false) {
+      if (
+        !plus ||
+        versus ||
+        !teamMember(i, id) ||
+        crew[i].riding ||
+        crew[i].ship ||
+        controlled(i) >= 0
+      )
+        return;
+      workId = id;
+      dispatch = { id, worker: i, kind: "ore", cart: 0 };
+      if (pile) {
+        const q = selection.list[selection.index].o;
+        dispatch.from = "ground";
+        dispatch.area = { x: q.x, y: q.y };
+        dispatch.kind = q.kind;
+      }
+      pickStop(pile ? "to" : "from");
+    }
+    function portName(port) {
+      if (port.cart) return port.title;
+      let label = port.object.type;
+      if (buildings.filter((o) => o.type === label && finished(o)).length > 1)
+        label += " " + round(port.x);
+      return (
+        label +
+        (port.depth == null
+          ? ""
+          : port.depth === 0
+            ? " top"
+            : " L" + (port.object.levels.indexOf(port.depth) + 1))
+      );
+    }
+    function pickStop(phase, msg = "") {
+      const d = dispatch,
+        first = phase === "from";
+      d.phase = phase;
+      if (first) {
+        d.area = null;
+        d.cart = 0;
+        d.from = null;
+      }
+      const input = freightPorts().find((s) => s.id === d.from);
+      d.list = freightPorts().filter(
+        (s) =>
+          !s.object.fire &&
+          !s.object.ruin &&
+          s.bin !== input?.bin &&
+          (!s.cart || idleCart(s.object, crew[d.worker])),
+      );
+      const buttons =
+        d.list
+          .map((s, i) =>
+            btn(i + 1 + " · " + portName(s), "selectStop(" + i + ")"),
+          )
+          .join("") + (first ? btn("Loose goods", "selectStop(-1)") : "");
+      const title =
+        names[d.worker] + " · " + (first ? "Pick up from" : "Deliver to");
+      show(
+        "stops",
+        '<div class="fieldStrip wood"><header><strong>' +
+          title +
+          "</strong>" +
+          (!first ? btn("Back", "pickStop('from')") : "") +
+          btn("Cancel", "show('play')") +
+          '</header><div class="stripInfo" role="status">' +
+          (msg ||
+            (first
+              ? "Choose a stop or a loose pile in the valley."
+              : "Choose a destination. Stops below include those off screen.")) +
+          '</div><nav class="choices">' +
+          buttons +
+          "</nav></div>",
+      );
+      draw();
+    }
+    function drawStops(c) {
+      dispatch.list.forEach((s, i) => {
+        const y = s.y - (s.cart ? 8 : s.depth > 0 ? 9 : 20);
+        if (
+          s.x < c.x ||
+          s.x > c.x + c.w ||
+          s.y < c.y ||
+          s.y > c.y + (c.h || 360)
+        )
+          return;
+        brackets(s.x, s.y + 1, 11, s.y - y + 8, "#85f6dc");
+        fieldTag(String(i + 1), s.x, y - 3, c, "#85f6dc");
+      });
+    }
+    function stopAt(v) {
+      const d = dispatch;
+      if (d.phase === "from") {
+        const q = nearest(
+          v,
+          loose.filter(
+            (q) => q.n > 0 && !q.taken && q.age >= 18 && loads[q.kind],
+          ),
+          8,
+        );
+        if (q) {
+          selectStop(-1, q);
+          return;
+        }
+      }
+      const found = d.list
+        .map((s, i) => ({
+          i,
+          score: hypot(v.x - s.x, v.y - s.y + (s.cart || s.depth > 0 ? 8 : 16)),
+        }))
+        .sort((a, b) => a.score - b.score)[0];
+      if (found && found.score <= 23) selectStop(found.i);
+      else
+        pickStop(
+          d.phase,
+          "Choose a numbered stop" +
+            (d.phase === "from" ? " or a loose pile." : "."),
+        );
+    }
+    function selectStop(i, pile) {
+      const d = dispatch,
+        s = d.list[i];
+      if (d.phase === "from") {
+        d.from = s ? s.id : "ground";
+        d.area = pile ? { x: pile.x, y: pile.y } : null;
+        d.kind = pile
+          ? pile.kind
+          : s
+            ? Object.keys(s.bin).find((k) => loads[k] && s.bin[k] > 0) || "ore"
+            : "mineral";
+        return pickStop("to");
+      }
+      if (!s) return;
+      d.to = s.id;
+      const from = freightPorts().find((a) => a.id === d.from);
+      const preferred = processFor(s.object)?.cost;
+      if (from && preferred) {
+        const match = Object.keys(preferred).find((k) => from.bin[k]);
+        if (match) d.kind = match;
+      }
+      d.cart = 0;
+      reviewRoute();
+    }
+    function dropDown(name, pairs, value, change) {
+      return (
+        "<label>" +
+        name +
+        '<select aria-label="' +
+        name +
+        '" onchange="' +
+        change +
+        '">' +
+        pairs
+          .map(
+            ([key, label]) =>
+              '<option value="' +
+              key +
+              '"' +
+              (String(key) === String(value) ? " selected" : "") +
+              ">" +
+              label +
+              "</option>",
+          )
+          .join("") +
+        "</select></label>"
+      );
+    }
+    function reviewRoute(error = "") {
+      const d = dispatch,
+        m = crew[d.worker],
+        ports = freightPorts();
+      const a = ports.find((v) => v.id === d.from),
+        z = ports.find((v) => v.id === d.to);
+      const source = a ? portName(a) : d.area ? "Marked pile" : "Loose goods";
+      const routes = Object.entries(loads)
+        .filter(([k]) => a || k !== "kit")
+        .map(([k, v]) => [k, v[0]]);
+      const carts = valley.carts
+        .filter((c) => c !== a?.object && c !== z.object && idleCart(c, m))
+        .map((c) => [c.uid, "Cart " + c.uid]);
+      const transport = a
+        ? dropDown(
+            "Transport",
+            [[0, "Pack"], ...carts],
+            d.cart,
+            "dispatch.cart=+this.value",
+          )
+        : "On foot";
+      const details = a
+        ? "Available · " + stockLine(a.bin)
+        : d.area
+          ? "Collect at the marked pile on this level."
+          : "Collect loose goods near the destination.";
+      const warning =
+        !a && abs((d.area || m).y - z.y) > 34
+          ? " The stops are on different levels. Use a landing for vertical freight."
+          : "";
+      const body = card(
+        source + " → " + portName(z),
+        details +
+          '<div class="routeEdit">' +
+          dropDown("Carry", routes, d.kind, "dispatch.kind=this.value") +
+          transport +
+          "</div>" +
+          "Repeats until stopped. " +
+          (m.job !== "Idle" ? "Replaces " + m.job + ". " : "") +
+          warning,
+        btn("Change stops", "pickStop('from')") +
+          btn("Start route", "sendRoute()", "go"),
+      );
+      show(
+        "routeCheck",
+        drawer(names[d.worker] + " · Delivery", body, "", error),
+      );
+    }
+    function sendRoute() {
+      const d = dispatch,
+        err = assignDelivery(d, d.id);
+      if (err) return reviewRoute(err);
+      freightDraft = null;
+      show("play");
+      say(names[d.worker] + " · delivery started", d.id);
+    }
+
+    function outlineHeight(t) {
+      return (
+        {
+          Beacon: 62,
+          Turbine: 55,
+          Chest: 13,
+          Cart: 16,
+          Mill: 47,
+          Lodge: 36,
+          Kiln: 35,
+          Pump: 17,
+          Lift: 33,
+        }[t] || 32
+      );
+    }
+    function shortages(p, cost) {
+      const supply = stores(p),
+        missing = {};
+      for (const [k, n] of Object.entries(cost)) {
+        const have = supply.reduce((s, b) => s + floor(b[k] || 0), 0);
+        if (have < n) missing[k] = n - have;
+      }
+      return Object.keys(missing).length ? materials(missing) : "";
+    }
+    const silhouettes = new Map();
+    function ghost(t, x, y, opacity) {
+      // Composite once, so stacked wooden beams stay as translucent as the walls.
+      if (!silhouettes.has(t)) {
+        const surface = layer(90, 86),
+          prior = g;
+        g = surface.getContext("2d");
+        try {
+          structure({ type: t, x: 45, y: 74, depth: 0, hp: 100 });
+        } finally {
+          g = prior;
+        }
+        silhouettes.set(t, surface);
+      }
+      g.save();
+      g.globalAlpha = opacity;
+      g.drawImage(silhouettes.get(t), x - 45, y - 74);
+      g.restore();
+    }
+    function materials(cost) {
+      return Object.entries(cost)
+        .map(
+          ([k, n]) =>
+            n +
+            " " +
+            (k === "wood"
+              ? "timber"
+              : k + (n > 1 && ["board", "bar", "gear"].includes(k) ? "s" : "")),
+        )
+        .join(" + ");
+    }
+    function buildBook(id = 0) {
+      if (versus || (id && !duo)) return;
+      workId = bookPlayer = id;
+      const p = crew[active[id]];
+      const cards = recipes
+        .map(([t, c, hint], j) => {
+          if (!plans.has(t)) return "";
+          const lack = shortages(p, c),
+            state =
+              t === "Beacon" && (won || buildings.some((o) => o.type === t))
+                ? "Already planned"
+                : lack === materials(c)
+                  ? "Needs supplies"
+                  : lack
+                    ? "Need " + lack
+                    : "Ready";
+          return (
+            '<button class="blueprint" aria-label="Preview ' +
+            t +
+            '" onclick="beginSite(' +
+            id +
+            "," +
+            j +
+            ')"><img alt="" src="' +
+            planPicture(t) +
+            '"><span><strong>' +
+            t +
+            "</strong><span>" +
+            materials(c) +
+            '</span><small class="' +
+            (state === "Ready" ? "enough" : "short") +
+            '">' +
+            state +
+            "</small></span></button>"
+          );
+        })
+        .join("");
+      show(
+        "book",
+        drawer(
+          "Build · " + names[active[id]],
+          '<div class="catalog">' + cards + "</div>",
+          '<div class="stripInfo">Choose a preview. Materials stay in place until you confirm.</div>',
+          "",
+          "library",
+        ),
+      );
+    }
+    function evaluateSite(x, reference) {
+      const d = sketch,
+        p = crew[active[d.id]];
+      const base = floor(p.y);
+      x = clamp(round(x), 1, W - 2);
+      let y = base,
+        found = false;
+      for (let delta = 0; delta <= 12 && !found; delta++) {
+        for (let n of delta ? [delta, -delta] : [0]) {
+          const foot = base + n;
+          if (hard(at(x, foot + 1)) && !hard(at(x, foot))) {
+            y = foot;
+            found = true;
+            break;
+          }
+        }
+      }
+      const pos = { x, y, ground: found };
+      let reason = "";
+      if (p.riding || p.flying || !p.ground) reason = "Stand on solid ground";
+      else if (
+        distance(p, pos) > 24 ||
+        (reference != null && abs(reference - y) > outlineHeight(d.t) + 8)
+      )
+        reason = "Move closer to this spot";
+      else if (!found) reason = "Needs solid ground";
+      else if (!nearbyObject(p, pos, 24)) reason = "Clear a path to the site";
+      else reason = siteProblem(pos, d.t);
+      return { ...pos, reason };
+    }
+    function beginSite(id, j) {
+      const [t, c] = recipes[j],
+        p = crew[active[id]];
+      if (!plans.has(t) || versus) return;
+      sketch = { id, j, t, c, builder: -1 };
+      const d = sketch;
+      d.pos = evaluateSite(p.x);
+      // Start at the nearest valid footprint; the player always confirms the frame.
+      for (let offset = 1; offset <= 24 && d.pos.reason; offset++) {
+        for (const dir of [p.dir, -p.dir]) {
+          const alt = evaluateSite(p.x + offset * dir);
+          if (!alt.reason) {
+            d.pos = alt;
+            break;
+          }
+        }
+      }
+      d.foundation = Array.from({ length: 49 }, (_, k) =>
+        evaluateSite(p.x + k - 24),
+      ).filter((a) => !a.reason);
+      const workers = availableBuilders(id).sort(
+        (a, b) => distance(a.m, p) - distance(b.m, p),
+      );
+      const order = dropDown(
+        "Builder",
+        [
+          [-1, names[active[id]] + " only"],
+          ...workers.map(({ i }) => [i, "+ " + names[i]]),
+        ],
+        -1,
+        "sketch.builder=+this.value",
+      );
+      const controls =
+        '<div class="placementControls"><button aria-label="Move left" onclick="nudgeSite(-2)">◀</button><button aria-label="Move right" onclick="nudgeSite(2)">▶</button>' +
+        order +
+        '<button id="commitSite" class="go" onclick="commitSite()"></button></div>';
+      show(
+        "placing",
+        '<section aria-label="Place ' +
+          t +
+          '" class="fieldStrip wood placement"><header><strong>' +
+          t +
+          '</strong><span class="cost">' +
+          materials(c) +
+          "</span>" +
+          btn("Plans", "buildBook(" + id + ")") +
+          btn("Cancel", "show(\'play\')") +
+          '</header><div class="stripInfo" id="buildHint" role="status"></div>' +
+          controls +
+          "</section>",
+      );
+      refreshSite();
+    }
+    function nudgeSite(dx) {
+      if (!sketch) return;
+      sketch.pos = evaluateSite(sketch.pos.x + dx);
+      refreshSite();
+    }
+    function aimSite(v) {
+      sketch.pos = evaluateSite(v.x, v.y);
+      refreshSite();
+    }
+    function refreshSite() {
+      const d = sketch,
+        missing = shortages(crew[active[d.id]], d.c);
+      const commit = veil.querySelector("#commitSite"),
+        hint = veil.querySelector("#buildHint");
+      commit.disabled = !!d.pos.reason;
+      setText(commit, missing ? "Order site" : "Build here");
+      let context = "";
+      if (d.t === "Kiln" && plus) {
+        const camp = campInReach(d.pos);
+        if (!camp) context = "Outside camp range · supply by hand";
+        else if (auto) context = "Auto-smelt at the " + camp.type.toLowerCase();
+      } else if (drives.includes(d.t)) {
+        const grid = buildings.some(
+          (o) =>
+            finished(o) &&
+            !o.fire &&
+            (o.link || o.type === "Mill" || o.type === "Turbine") &&
+            distance(o, d.pos) <= 155,
+        );
+        if (!grid) context = "Needs a closer power source";
+        else if (!plus) context = "Connect a cable after building";
+      }
+      const place = mobile ? "Tap nearby ground" : "Click ground or use ← →";
+      setText(
+        hint,
+        d.pos.reason ||
+          (missing
+            ? "Needs " + missing + " · can deliver later"
+            : context && context.startsWith("Outside")
+              ? context
+              : place + " · " + (context || "ready to build")),
+      );
+      hint.classList.toggle(
+        "short",
+        !!d.pos.reason ||
+          !!missing ||
+          context.startsWith("Outside") ||
+          context.startsWith("Needs"),
+      );
+      draw();
+    }
+    function drawSketch() {
+      const { pos, t, c, id } = sketch,
+        { x, y, reason } = pos;
+      const color = reason
+        ? "#ff8b79"
+        : shortages(crew[active[id]], c)
+          ? "#ffcf60"
+          : "#8cffe1";
+      for (const a of sketch.foundation)
+        if (a.x % 2 === 0) {
+          box(a.x, a.y + 3, 1, 3, "#11241e");
+          box(a.x, a.y + 3, 1, 2, "#b7ffe6");
+        }
+      ghost(t, x, y, 0.6);
+      const h = outlineHeight(t);
+      brackets(x, y + 2, 15, h + 4, color);
+      box(x - 11, y - 1, 23, 3, "#1b1423");
+      for (let j = -10; j <= 10; j += 3) box(x + j, y, 2, 1, color);
+      if (reason)
+        for (let k of [-1, 1])
+          line(x - 6, y - 14 - k * 6, x + 6, y - 14 + k * 6, color, 2);
+    }
+    function commitSite() {
+      if (!sketch || sketch.pos.reason || mode !== "placing") return;
+      const d = sketch,
+        p = crew[active[d.id]];
+      d.pos = evaluateSite(d.pos.x);
+      if (d.pos.reason) return refreshSite();
+      const o = setupSite(p, d.id, d.t, d.c, d.pos);
+      if (o && d.builder >= 0 && hireBuilder(d.builder, o, d.id))
+        say(
+          names[d.builder] +
+            " · " +
+            d.t +
+            (hasNeeds(o)
+              ? " needs " + costText(siteNeed(o))
+              : " under construction"),
+          d.id,
+          135,
+        );
+      show("play");
+    }
+
+    function currentSeam(p) {
+      const hit = contacts.get(p);
+      if (
+        !hit ||
+        !mineral(hit.t) ||
+        at(hit.x, hit.y) !== hit.t ||
+        hypot(p.x - hit.x, p.y - 8 - hit.y) > 16
+      )
+        return null;
+      return hit.t === ORE
+        ? "Copper"
+        : hit.t === GOLD
+          ? "Gold"
+          : hit.t === ROCK
+            ? "Stone"
+            : "Bedrock";
+    }
+    function contactHint(p) {
+      const seam = currentSeam(p);
+      if (!seam) return "";
+      if (seam === "Bedrock") return "Bedrock · find another way";
+      if (!p.powder) return "Refill charges at camp";
+      if (p.slot === 2) return "Aim down to plant · climb clear";
+      return seam + " · " + (mobile ? "Equip a charge" : "Press 3 for Charge");
+    }
+    function fieldGoal(p, id) {
+      const action = (
+        short,
+        detail,
+        button = "Stores",
+        open = () => storesSheet(id),
+      ) => ({ short, detail, button, open });
+      const seam = currentSeam(p);
+      if (seam) {
+        if (seam === "Bedrock")
+          return action(
+            "Bedrock",
+            "Blasts cannot break this layer. Dig around it.",
+            "Items",
+            () => inventory(id),
+          );
+        if (!p.powder)
+          return action("No charges", "Refill at the mill or lodge.");
+        if (p.slot !== 2)
+          return action(
+            seam + " seam",
+            "Your pick stops here. Use a charge.",
+            "Equip",
+            () => {
+              equip(id, 2);
+              say("Aim down to plant · climb clear in 2 s", id, 90);
+            },
+          );
+        return action(
+          "Charge ready",
+          "Aim down to plant. Climb clear of the ring.",
+          "Tools",
+          () => inventory(id),
+        );
+      }
+      const task = objective(p);
+      const local = workHint(p, id);
+      const unfinished = buildings.find(
+        (o) => (o.improving || o.site) && o.uid === p.build,
+      );
+      if (unfinished || task.startsWith("Fire at"))
+        return action(
+          task,
+          unfinished && hasNeeds(unfinished.improving || unfinished)
+            ? "Supply the frame or assign a builder."
+            : unfinished
+              ? "Stay near the site to help."
+              : "Put the fire out or send a tender.",
+          "Local",
+          () => yard(id),
+        );
+      if (
+        p.riding ||
+        p.cart ||
+        p.slot === 1 ||
+        (local && local.includes("Repair"))
+      )
+        return action(
+          p.riding
+            ? "Lift controls"
+            : p.cart
+              ? "Towing cart"
+              : p.slot === 1
+                ? "Extend bridge"
+                : task,
+          local || "Open Work for controls.",
+          "Local",
+          () => yard(id),
+        );
+      if (plans.has(recipes[p.slot][0])) {
+        const [t, c] = recipes[p.slot],
+          missing = shortages(p, c),
+          problem = siteProblem(p, t);
+        return action(
+          "Place " + t,
+          problem ||
+            (missing
+              ? "Needs " + missing
+              : "Use here or preview a nearby spot."),
+          "Preview",
+          () => beginSite(id, p.slot),
+        );
+      }
+      const blockedCrew = crew.findIndex(
+        (m, i) =>
+          teamMember(i, id) && m.ship && needsHelp(m) && controlled(i) < 0,
+      );
+      if (blockedCrew >= 0)
+        return action(
+          names[blockedCrew] + " needs help",
+          taskText(crew[blockedCrew]),
+          "Crew",
+          () => showPerson(blockedCrew, id),
+        );
+      if (
+        !won &&
+        valley.example &&
+        buildings[0].stage === 1 &&
+        !buildings[0].improving &&
+        p.x < 300 &&
+        !buildings[0].ruin
+      ) {
+        const mill = buildings[0],
+          preparing = buildings.some(
+            (o) =>
+              o.type === "Kiln" &&
+              o.queue &&
+              o.toCamp &&
+              campInReach(o) === mill &&
+              finished(o),
+          );
+        const have = stock.board >= 2 && stock.bar >= 1;
+        const hint = machineReach(mill, p)
+          ? "Open the mill and choose Fit sails."
+          : have
+            ? "Ready to fit sails."
+            : stock.board < 2
+              ? "Supply 2 boards at the mill."
+              : preparing
+                ? "The kiln is making the last bar."
+                : "1 bar needed at the mill.";
+        if (machineReach(mill, p))
+          return action("Fit the mill sails", hint, "Mill", () =>
+            openObjects(id, [machineEntry(mill)]),
+          );
+        return action(
+          "Fit the mill sails",
+          have
+            ? "Go " +
+                (p.x > mill.x ? "left" : "right") +
+                " to the mill. Supplies ready."
+            : stock.board + " boards at the mill. " + hint,
+        );
+      }
+      if (
+        task === "Build a kiln" ||
+        task === "Build a sawmill" ||
+        task === "Raise a beacon"
+      ) {
+        const t =
+          task === "Build a kiln"
+            ? "Kiln"
+            : task === "Build a sawmill"
+              ? "Sawmill"
+              : "Beacon";
+        const j = recipes.findIndex((r) => r[0] === t);
+        return action(
+          task,
+          materials(recipes[j][1]) + " · choose a spot.",
+          "Preview",
+          () => beginSite(id, j),
+        );
+      }
+      const help =
+        local ||
+        (task.startsWith("Boards at")
+          ? "Move closer to use the boards."
+          : campInReach(p)
+            ? "Using " + campInReach(p).type + " stores."
+            : "Pack and nearby containers only.");
+      return action(task, help);
+    }
+    function promptAction(id) {
+      if (mode !== "play" || map || versus) return;
+      fieldGoal(crew[active[id]], id).open();
+    }
+    function updatePrompt(pane, p, id) {
+      const node = pane.querySelector(".toast"),
+        button = pane.querySelector(".promptBtn");
+      const ctx = fieldGoal(p, id),
+        note = notes[id]?.until > tick ? notes[id].t : "";
+      if (!node.firstElementChild)
+        node.innerHTML = "<strong></strong><span></span>";
+      const intro =
+        note.startsWith("Items → Kiln") || note.startsWith("Working mine •");
+      const msg = intro
+        ? valley.example
+          ? "Tap a miner to inspect their job."
+          : "Tap Build or dig down for gold."
+        : note;
+      setText(node.firstElementChild, ctx.short);
+      setText(
+        node.lastElementChild,
+        currentSeam(p) &&
+          (/Items → Charge|Aim down to plant|find another route/.test(note) ||
+            intro)
+          ? ctx.detail
+          : msg || ctx.detail,
+      );
+      setText(button, ctx.button);
+    }
+    function milestones() {
+      if (versus) return;
+      const has = (t) => buildings.some((o) => o.type === t && finished(o));
+      const goals = [
+        ...(plus
+          ? [
+              [
+                "Raise a frame",
+                buildings.slice(0, 2).some((o) => o.stage >= 1),
+                "Visit a tent with 2 timber and 2 stone. Select Raise frame.",
+              ],
+            ]
+          : []),
+        [
+          "First blast",
+          valley.firstBlast,
+          "Dig down to a seam, equip Charge, aim down and use it. Climb clear before the fuse burns out.",
+        ],
+        [
+          "First sale",
+          valley.firstSale,
+          "Sell spare goods at the mill or lodge. Keep two gold for the beacon.",
+        ],
+        [
+          "Open a foundry",
+          valley.firstBar,
+          "Build a kiln and smelt 2 copper ore with 1 timber.",
+        ],
+        [
+          "Start a supply line",
+          has("Sawmill") && has("Workshop"),
+          "Build a sawmill and workshop. Turn boards and bars into gears for the lift.",
+        ],
+        [
+          "Go underground",
+          buildings.some(
+            (o) => o.type === "Lift" && finished(o) && o.levels?.length,
+          ),
+          "Take a powered lift down. Step out to mark a landing.",
+        ],
+        ...(plus
+          ? [
+              [
+                "First delivery",
+                valley.firstDelivery,
+                "Select a free worker, choose New delivery and pick two stops.",
+              ],
+              [
+                "Valley charter",
+                valley.charter.won,
+                "Finish both camps, raise 6 deep ore or gold and ship 4 boards, bars or gold between posts.",
+              ],
+            ]
+          : []),
+        [
+          "Light the beacon",
+          won,
+          "Bring 2 boards, 3 bars and 2 gold to open ground. Choose Build and select Beacon.",
+        ],
+      ];
+      workId = 0;
+      const count = goals.filter((g) => g[1]).length;
+      show(
+        "inspect",
+        drawer(
+          "Milestones · " + count + "/" + goals.length,
+          goals
+            .map(
+              ([title, done, hint]) =>
+                '<details class="milestone" ' +
+                (!done && goals.find((t) => !t[1])[0] === title ? "open" : "") +
+                "><summary><b>" +
+                title +
+                "</b><span>" +
+                (done ? "Done" : "Hint") +
+                "</span></summary><div>" +
+                hint +
+                "</div></details>",
+            )
+            .join(""),
+          '<div class="stripInfo">Optional goals. Explore in any order.</div>',
+        ),
+      );
+    }
+
+    bindWorld();
     setupMobile();
     reset(718);
     titleScreen();

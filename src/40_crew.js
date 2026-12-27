@@ -135,7 +135,9 @@ function ctxUse(c) {
   if (plats.some((k) => abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6 && O(k.of) && c.y >= O(k.of).y - 14)) return { t: 'Call lift', a: 'call' };
   return null;
 }
+const cargoOf = (c) => { const v = (c.act === 'push' || c.act === 'ride') && O(c.tgt); return v && v.bag ? v : null; };
 function ctxItem(c) {
+  if (cargoOf(c)) return { t: 'Cargo', a: 'cargo' };
   const h = held(c); if (!h || !D(h).use || c.inside || c.act === 'ride') return null;
   if (h.id === 'BREAD' && c.hp >= 100) return null;
   if (h.id === 'LINE') return netNear(c) ? { t: h.a ? 'Connect' : 'Attach' } : h.a ? { t: 'Carry to machine', off: 1 } : null;
@@ -206,7 +208,7 @@ function throwArc(c, power) {
   return out;
 }
 function doItem(c, arg) {
-  const h = held(c), k = ctxItem(c); if (!k || k.off) return;
+  const h = held(c), k = ctxItem(c); if (!k || k.off || k.a) return;
   if (h.id === 'BREAD') { invUse(c, 'BREAD'); c.hp = min(100, c.hp + 50); note(c.x, c.y - 24, '+50', '#9ff0b0'); snd('eat', c.x, c.y); }
   else if (h.id === 'DYNA') { c.inv.splice(c.sel, 1); c.sel = 0; release(h, c.x + c.dir * 5, c.y - 3, 0, 0, c); h.fuse = 120; if (c.act === 'scale') { h.x = c.x + c.dir * 3; h.y = c.y - 6; h.stuck = 0; } snd('fuse', c.x, c.y); sayC(c, 'Run!'); }
   else if (h.id === 'LOAM') { const dy = c.in.y < 0 ? -1 : c.in.y > 0 ? 1 : 0; invUse(c, 'LOAM'); c.br = { x: c.x + c.dir * 2, y: floor(c.y), dx: c.dir, dy: dy * 0.62, n: 0 }; setAct(c, 'bridge'); }
@@ -309,7 +311,7 @@ function stepCrew(c) {
   collect(c);
   // Buttons that work in most states
   if (I.useP) doUse(c);
-  if (I.itemP) { if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
+  if (I.itemP) { if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
   const canThrow = c.act !== 'tumble' && c.act !== 'kneel' && c.act !== 'throw' && c.act !== 'bridge';
   if (plus && G.isPlayer(c)) {
     if (I.throwP && canThrow) { const k = ctxThrow(c); if (k && k.a === 'throw') c.charge = 1; else if (k && !c.cool) doThrow(c); }

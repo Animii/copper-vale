@@ -161,6 +161,7 @@ const GAME = {
   },
   onEnter(c, b) { const p = this.players.find((q) => q.cur === c.u); if (p) UI.building(p, c, b); },
   openBuild(c) { const p = this.players.find((q) => q.cur === c.u); if (p) UI.buildMenu(p, c); },
+  openCargo(c, v) { const p = this.players.find((q) => q.cur === c.u); if (p) UI.cargo(p, c, v); },
   menuOpen(c) { const p = this.players.find((q) => q.cur === c.u); return !!(p && p.menu); },
 };
 function nextCrew(p, dir = 1) {

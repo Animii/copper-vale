@@ -34,7 +34,7 @@ const BUY = ['FLINT', 'TFLINT', 'SFLINT', 'DYNA', 'WOOD', 'METAL', 'ROCK', 'LOAM
 
 // Vehicles
 def('TRUNK', { name: 'Tree trunk', kind: 'vehicle', w: 34, h: 6, ww: 13, mass: 60, flam: 0.02, float: 1, desc: 'Drag it to a sawmill, or chop it up here.' });
-def('LORRY', { name: 'Lorry', kind: 'vehicle', w: 26, h: 18, ww: 8, mass: 75, value: 20, cap: 50, desc: 'Holds 50 items. Push it anywhere, even into a lift.' });
+def('LORRY', { name: 'Lorry', kind: 'vehicle', w: 26, h: 18, ww: 8, mass: 75, value: 20, cap: 50, desc: 'Holds 50 items. Grab it, then open Cargo. Rides in a lift too.' });
 def('CATAPULT', { name: 'Catapult', kind: 'vehicle', w: 28, h: 18, ww: 9, mass: 60, value: 25, cap: 6, flam: 0.01, desc: 'Lobs whatever you load.' });
 def('BLIMP', { name: 'Blimp', kind: 'flyer', w: 70, h: 62, mass: 80, value: 90, cap: 30, seats: 3, flam: 0.02, desc: 'Flies. Carries three miners and 30 items.' });
 def('MOLE', { name: 'Mole', kind: 'digger', w: 34, h: 22, mass: 160, value: 110, cap: 40, seats: 1, plus: 1, desc: 'Bores through everything but granite. Burns coal.' });
@@ -514,6 +514,9 @@ function stepBuilding(o, d) {
   if (o.id === 'WINDMILL') o.spin = (o.spin || 0) + G.wind * 0.0022;
   if (d.base && (tick + o.u) % 25 === 0) for (const k of Object.keys(o.bag)) if (k === 'GOLD') sell(o, 'GOLD', o.bag.GOLD);
 }
+// A hut close enough to carry a whole load across.
+const dockAt = (v, team) => objs.find((h) => D(h).base && ready(h) && !h.gone && h.team === team && abs(h.x - v.x) < D(h).w / 2 + 45 && v.y > h.y - 80 && v.y < h.y + 30);
+function unloadAll(v, h) { let n = 0; for (const k of Object.keys(v.bag)) { const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('clack', h.x, h.y); return n; }
 function sell(o, id, n = 1) {
   n = min(n, o.bag[id] || 0); if (!n) return;
   put(o.bag, id, -n); G.wealth[o.team] += DEF[id].value * n; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += DEF[id].value * n;

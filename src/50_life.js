@@ -128,7 +128,7 @@ function findPath(x0, y0, x1, y1, o = {}) {
       let k = cellKind(j); if (!k && j !== goal) continue;
       let c = dx && dy ? 1.4 : 1, air = 0;
       if (dx && dy) { const k1 = cellKind(x + b * w), k2 = cellKind(a + y * w); if (!k1 && !k2) continue; if (k !== 3 && (k1 === 3 || !k1) && (k2 === 3 || !k2)) continue; }
-      if (k === 3) { if (o.nodig) continue; if (dy < 0 && !dx) continue; c *= 5; if (dy < 0) c *= 1.6; }
+      if (k === 3) { if (o.nodig) continue; if (dy < 0 && !dx) continue; c *= o.dear ? 40 : 5; if (dy < 0) c *= 1.6; }
       else if (k === 2) { air = P.air[i] + 1; if (dy < 0) { if (air > 4) continue; } else if (dy === 0) { if (air > 8) continue; } else if (air > 7) { if (air > 13) continue; c += 3; } if (dy > 0 && !dx) air = min(air, 18); c += 0.3; }
       else if (k === 4) c *= LIQ[matAt(P.wx[j], P.wy[j] - 18)] ? 9 : 2.4;
       else if (dy < 0) c *= 1.7;
@@ -144,7 +144,11 @@ let pathBudget = 0;
 // Crew without a player follow the route hand over hand: whatever surface is there
 // decides how they move, at the same speeds a player gets.
 const surface = (x, y) => (liquid(x, y - 9) ? 'swim' : gnd(floor(x), floor(y)) || gnd(floor(x), floor(y) + 1) ? 'walk' : wallAt(x, y, 1) || wallAt(x, y, -1) ? 'scale' : ceilAt(x, y) || ceilAt(x, y - 1) ? 'hangle' : 'jump');
+// Only miners on the Mine order dig their own way. Everybody else keeps to the tunnels
+// that are there, unless they are walled in and cannot get home.
+const digs = (c) => G.melee || c.job === 'mine', diggingOut = (c) => (c.digOut || 0) > tick;
 function goTo(c, x, y, r = 8, o = {}) {
+  if (!digs(c)) o = diggingOut(c) ? { ...o, dear: 1 } : { lim: 16000, ...o, nodig: 1 }; c.nodig = o.nodig || 0;
   if (abs(c.x - x) <= r && abs(c.y - y) <= max(12, r)) { c.path = null; c.fails = 0; return 'there'; }
   if (c.act === 'push' || c.act === 'ride' || c.act === 'rope') { c.in.useP = 1; return 'going'; }
   if (c.act === 'tumble' || c.act === 'kneel' || c.act === 'throw' || c.act === 'punch' || c.act === 'bridge') return 'going';
@@ -153,7 +157,7 @@ function goTo(c, x, y, r = 8, o = {}) {
   if (!c.path || hypot(c.px2 - x, c.py2 - y) > 24) {
     if (pathBudget <= 0) return 'going'; pathBudget--;
     c.path = findPath(c.x, c.y, x, y, o); c.pi = 1; c.px2 = x; c.py2 = y; c.lost = 0;
-    if (!c.path.full && c.path.length < 4) { c.path = null; c.fails = 0; return 'fail'; }
+    if (!c.path.full && (c.path.length < 4 || (o.nodig && !o.near))) { c.path = null; c.fails = 0; return 'fail'; }
   }
   if (c.pi >= c.path.length) { const full = c.path.full; c.path = null; if (full) { if (abs(c.x - x) < 24 && abs(c.y - y) < 24) { const w = [x, floor(y)]; if (!bodyFree(w[0], w[1])) return 'there'; c.path = [w, w]; c.path.full = 1; c.pi = 1; c.pi2 = (c.pi2 || 0) + 1; if (c.pi2 > 3) { c.pi2 = 0; return 'there'; } c.guide = 1; return 'going'; } return 'going'; } c.fails = (c.fails || 0) + 1; if (c.fails > 2) { c.fails = 0; return 'fail'; } return 'going'; }
   c.guide = 1; return 'going';
@@ -167,10 +171,10 @@ function stepGuide(c) { // one tick along the route
     let s = surface(c.x, c.y), sp = s === 'walk' ? PHY.walk : s === 'scale' ? PHY.scale * boost * (uy > 0.5 ? 1.5 : 1) : s === 'hangle' ? PHY.hangle * 1.3 * boost : s === 'swim' ? PHY.swim : 2.1;
     if (s === 'walk' && uy < -0.9 && kind === 1) { s = 'scale'; sp = PHY.scale * boost; } if (s === 'scale' && !wallAt(c.x, c.y, c.dir) && wallAt(c.x, c.y, -c.dir)) c.dir = -c.dir;
     if (s === 'jump' && uy > 0.3) { c.gv = min(4.4, (c.gv || 1) + GRAV); sp = c.gv; } else c.gv = 1;
-    const nx = c.x + ux * min(d, 3), ny = c.y + uy * min(d, 3), hard = (a, b) => { const m = matAt(a, b); return SOLID[m] && !DIGF[m]; };
+    const nx = c.x + ux * min(d, 3), ny = c.y + uy * min(d, 3), hard = (a, b) => { const m = matAt(a, b); return SOLID[m] && (c.nodig || !DIGF[m]); };
     if (kind === 3 || !bodyFree(nx, ny)) {
       let soft = 0, stone = 0; for (let q = 2; q < 20; q += 3) for (const a of [-3, 0, 3]) { const m = matAt(nx + a, ny - q); if (SOLID[m]) { if (DIGF[m]) soft++; else stone++; } }
-      if (soft > 1 || (kind === 3 && !bodyFree(wx, wy))) { s = 'dig'; sp = PHY.dig * boost * 1.2; const r = digCircle(c.x + ux * 5, c.y - PHY.pick + uy * 4 + (uy > 0.3 ? 1.5 : 0), PHY.pick + 0.5, c); if (r.n) { G.stats.dug += r.n; gainXp(c, r.n * 0.0012); if (tick % 9 === 0) snd('dig', c.x, c.y, 0.7); } }
+      if (c.nodig) stone += soft; else if (soft > 1 || (kind === 3 && !bodyFree(wx, wy))) { s = 'dig'; sp = PHY.dig * boost * 1.2; const r = digCircle(c.x + ux * 5, c.y - PHY.pick + uy * 4 + (uy > 0.3 ? 1.5 : 0), PHY.pick + 0.5, c); if (r.n) { G.stats.dug += r.n; gainXp(c, r.n * 0.0012); if (tick % 9 === 0) snd('dig', c.x, c.y, 0.7); } }
       if (stone && hard(nx, ny - 9)) { c.lost = (c.lost || 0) + 1; if (c.lost > 20) { c.path = null; c.lost = 0; c.fails = (c.fails || 0) + 1; } break; } // rubble moved in, look again
     }
     const m = min(d, sp * left); c.x += ux * m; c.y += uy * m; left -= m / sp; moved += m; act = act || s; if (m >= d - 0.01) c.pi++;
@@ -179,8 +183,14 @@ function stepGuide(c) { // one tick along the route
   if (act === 'walk' && floor(c.ph * 2) % 8 === 0 && c.stepS !== floor(c.ph)) { c.stepS = floor(c.ph); snd('step', c.x, c.y, 0.2); }
 }
 
+// The way home, to the workshop or back to a post. No way at all: wait, then dig out.
+function goHome(c, x, y, r) {
+  const q = goTo(c, x, y, r); if (q === 'there') { c.trap = 0; c.digOut = 0; }
+  if (q === 'fail') { c.wait = 60; c.trap = (c.trap || 0) + 1; if (!digs(c) && !diggingOut(c) && c.trap > 2) { c.trap = 0; c.digOut = tick + 2400; sayC(c, 'No way out. I have to dig.'); } }
+  return q;
+}
 // ---------------------------------------------------------------- jobs
-const JOBS = { stay: 'Stay', follow: 'Follow me', haul: 'Haul', chop: 'Fell trees', build: 'Build', mine: 'Mine ore' };
+const JOBS = { stay: 'Stay', follow: 'Follow', haul: 'Haul', chop: 'Fell trees', build: 'Build', mine: 'Mine' };
 const jobList = () => (G.plus ? Object.keys(JOBS) : ['stay', 'follow']);
 const nearestOf = (c, fn, maxD = 1e9) => { let b = null; for (const o of objs) { if (o.gone || o.cont) continue; const d = hypot(o.x - c.x, (o.y - c.y) * 1.6); if (d < maxD && fn(o)) { maxD = d; b = o; } } return b; };
 const reserve = (c, o) => { o.res = c.u; o.resT = tick + 260; };
@@ -188,7 +198,7 @@ const openFor = (c, o) => !o.res || o.res === c.u || o.resT < tick || !alive(O(o
 const homeItem = (o) => D(o).value >= 2 && o.id !== 'LOAM' && o.id !== 'LAMP' && !o.fuse && !o.fire && !D(o).animal;
 function bringHome(c) {
   const b = baseOf(c.team); if (!b) { c.wait = 90; sayC(c, 'No hut to bring this to'); return; }
-  const r = goTo(c, b.x, b.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (o.id !== 'INTAKE' && o.id !== 'OUTLET') deposit(c, b, o); snd('door', c.x, c.y, 0.5); c.wait = 12; } else if (r === 'fail') c.wait = 120;
+  const r = goHome(c, b.x, b.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (o.id !== 'INTAKE' && o.id !== 'OUTLET') deposit(c, b, o); snd('door', c.x, c.y, 0.5); c.wait = 12; }
 }
 function fetchLoose(c, fn, range) {
   let o = O(c.want); if (!o || o.cont || o.gone || o.stuck || !fn(o)) { o = nearestOf(c, (q) => D(q).kind === 'item' && !q.stuck && fn(q) && openFor(c, q) && !(q.skip > tick), range); c.want = o ? o.u : 0; if (o) reserve(c, o); }
@@ -198,9 +208,9 @@ function supplyShops(c) {
   const b = baseOf(c.team); if (!b) return false;
   const shop = objs.find((s) => ready(s) && s.team === c.team && ((D(s).make && D(s).make.some((m) => m.auto)) || s.id === 'STEAM') && (s.id === 'STEAM' ? (s.bag.COAL || 0) < 2 : (s.bag.COAL || 0) < 2 || (s.bag.ORE || 0) < 4) && (c.inv.some((o) => o.id === 'COAL' || (o.id === 'ORE' && s.id === 'FOUNDRY')) || b.bag.COAL || (s.id === 'FOUNDRY' && b.bag.ORE))); if (!shop) return false;
   const need = (id) => (shop.bag[id] || 0) < (id === 'COAL' ? 2 : 4) && (id === 'COAL' || shop.id === 'FOUNDRY'), have = c.inv.find((o) => need(o.id));
-  if (have) { if (goTo(c, shop.x + D(shop).door, shop.y, 8) === 'there') { deposit(c, shop, have); c.wait = 6; } return true; }
+  if (have) { if (goHome(c, shop.x + D(shop).door, shop.y, 8) === 'there') { deposit(c, shop, have); c.wait = 6; } return true; }
   const id = ['ORE', 'COAL'].find((k) => need(k) && b.bag[k]); if (!id || c.inv.length >= slots(c)) return false;
-  if (goTo(c, b.x, b.y, 8) === 'there') { while (b.bag[id] && c.inv.length < slots(c) && need(id)) { put(b.bag, id, -1); give(c, id); } c.wait = 6; } return true;
+  if (goHome(c, b.x, b.y, 8) === 'there') { while (b.bag[id] && c.inv.length < slots(c) && need(id)) { put(b.bag, id, -1); give(c, id); } c.wait = 6; } return true;
 }
 function haul(c) {
   c.only = null; const home = baseOf(c.team) || c, full = c.inv.length >= slots(c);
@@ -210,21 +220,27 @@ function haul(c) {
   if (c.inv.length) return bringHome(c);
   idleAt(c, home);
 }
-function idleAt(c, b) { if (abs(c.x - b.x) > 90 || abs(c.y - b.y) > 60) goTo(c, b.x + (c.u % 5) * 14 - 28, b.y, 26); else if (rnd() < 0.01) c.dir = -c.dir; }
+function idleAt(c, b) { if (abs(c.x - b.x) > 90 || abs(c.y - b.y) > 60) goHome(c, b.x + (c.u % 5) * 14 - 28, b.y, 26); else if (rnd() < 0.01) c.dir = -c.dir; }
+// Swing the tool only with the work in reach, or the same swing digs a hole instead.
+function workAt(c, o, inReach) {
+  const busy = c.act === 'chop' || c.act === 'build'; if (abs(o.x - c.x) > 1) c.dir = sign(o.x - c.x);
+  if (busy || (c.act === 'walk' && inReach())) c.in.dig = 1; else if (c.act === 'walk' && abs(o.x - c.x) > 5) c.in.x = c.dir;
+  c.idle = busy ? 0 : (c.idle || 0) + 1; if (c.idle > 70) { c.idle = 0; o.skip = tick + 1200; c.path = null; }
+}
 function chopJob(c) {
   const b = baseOf(c.team) || c; if (c.inv.length >= slots(c)) return bringHome(c);
   if (fetchLoose(c, (o) => o.id === 'WOOD' && !liquid(o.x, o.y - 3), 160)) return;
-  const q = nearestOf(c, (o) => ((o.id === 'TRUNK' && !liquid(o.x, o.y - 2)) || (o.id === 'TREE' && o.con > 0.8 && !o.fall && !o.fire)) && openFor(c, o) && !(o.skip > tick), 1100);
+  const q = nearestOf(c, (o) => ((o.id === 'TRUNK' && !liquid(o.x, o.y - 2)) || (o.id === 'TREE' && o.con > 0.8 && !o.fall && !o.fire && !liquid(o.x, o.y - 6))) && openFor(c, o) && !(o.skip > tick), 1100);
   if (!q) { if (c.inv.length) return bringHome(c); return idleAt(c, b); }
   reserve(c, q); const r = goTo(c, q.x + (q.id === 'TREE' ? sign(c.x - q.x || 1) * 9 : 0), q.y, q.id === 'TREE' ? 4 : 9);
-  if (r === 'there') { c.dir = sign(q.x - c.x) || c.dir; c.in.dig = 1; } else if (r === 'fail') q.skip = tick + 900;
+  if (r === 'there') workAt(c, q, () => treeNear(c) || trunkNear(c)); else if (r === 'fail') q.skip = tick + 900;
 }
 function buildJob(c) {
   const s = nearestOf(c, (o) => D(o).kind === 'building' && o.con < 100 && o.team === c.team && !(o.skip > tick)); if (!s) return haul(c);
   const left = siteLeft(s), k = Object.keys(left), b = baseOf(c.team), able = s.con < siteProgressCap(s) - 0.1, mine = c.inv.find((o) => left[o.id]);
-  if (able || mine) { const r = goTo(c, s.x + ((c.u % 3) - 1) * 9, s.y, 10); if (r === 'there') c.in.dig = 1; else if (r === 'fail') s.skip = tick + 600; return; }
+  if (able || mine) { const r = goTo(c, s.x + ((c.u % 3) - 1) * 9, s.y, 10); if (r === 'there') workAt(c, s, () => siteNear(c)); else if (r === 'fail') s.skip = tick + 600; return; }
   if (c.inv.length >= slots(c)) return bringHome(c);
-  if (b) for (const id of k) if (b.bag[id]) { if (goTo(c, b.x, b.y, 8) === 'there') { let n = left[id]; while (b.bag[id] && n-- > 0 && c.inv.length < slots(c)) { put(b.bag, id, -1); give(c, id); } c.wait = 8; } return; }
+  if (b) for (const id of k) if (b.bag[id]) { if (goHome(c, b.x, b.y, 8) === 'there') { let n = left[id]; while (b.bag[id] && n-- > 0 && c.inv.length < slots(c)) { put(b.bag, id, -1); give(c, id); } c.wait = 8; } return; }
   if (fetchLoose(c, (o) => left[o.id] && !o.fuse, 900)) return;
   if (left.WOOD) return chopJob(c);
   s.wantT = tick; if ((tick + c.u) % 200 < 3) sayC(c, 'We need ' + costText(left)); idleAt(c, s);
@@ -281,13 +297,13 @@ function brain(c) {
   if (c.fire) { const w = nearestWater(c); if (w) { goTo(c, w[0], w[1], 4); return; } c.in.x = c.dir; return; }
   const home = baseOf(c.team);
   if (home && c.job !== 'stay' && !c.shot) { // hurt crews patch themselves up first
-    if (c.rest) { c.guide = 0; if (c.hp >= 96) { c.rest = 0; if (c.inside) leave(c); } else if (!c.inside) { if (goTo(c, home.x + D(home).door, home.y, 7) === 'there') { enter(c, home); c.inside = home.u; } } return; }
+    if (c.rest) { c.guide = 0; if (c.hp >= 96) { c.rest = 0; if (c.inside) leave(c); } else if (!c.inside) { if (goHome(c, home.x + D(home).door, home.y, 7) === 'there') { enter(c, home); c.inside = home.u; } } return; }
     if (c.hp < 42) { c.rest = 1; sayC(c, 'I need a break'); return; }
   }
   if (!c.shot) for (const o of objs) if (o.fuse && !o.cont && hypot(o.x - c.x, o.y - c.y) < 38) { c.in.x = sign(c.x - o.x) || 1; return; }
   if (c.act !== 'ride' && !c.cool && tick % 3 === 0) { const q = objs.find((o) => o.id === 'BAT' && abs(o.x - c.x) < 14 && abs(o.y - c.y + 10) < 14); if (q) { c.dir = sign(q.x - c.x) || 1; if (c.act === 'walk') punch(c); else { q.hp -= 5; c.cool = 20; } } }
   const j = c.job || 'stay';
-  if (j === 'follow') { const l = O(G.players[0].cur); if (l && l !== c && alive(l)) { if (c.act === 'ride' && l.act !== 'ride') { c.in.useP = 1; return; } if (l.act === 'ride' && l.tgt && D(O(l.tgt)).seats > 1) { if (c.act !== 'ride') { const v = O(l.tgt); if (goTo(c, v.x, v.y, 18) === 'there') c.in.useP = 1; } return; } if (c.act !== 'ride') goTo(c, l.x - l.dir * 14 * (1 + (c.u % 3)), l.y, 30); } }
+  if (j === 'follow') { const l = O(G.players[0].cur); if (l && l !== c && alive(l)) { if (c.act === 'ride' && l.act !== 'ride') { c.in.useP = 1; return; } if (l.act === 'ride' && l.tgt && D(O(l.tgt)).seats > 1) { if (c.act !== 'ride') { const v = O(l.tgt); if (goTo(c, v.x, v.y, 18) === 'there') c.in.useP = 1; } return; } if (c.act !== 'ride' && goTo(c, l.x - l.dir * 14 * (1 + (c.u % 3)), l.y, 30, { near: 1 }) === 'fail') c.wait = 40; } }
   else if (j === 'haul') haul(c); else if (j === 'chop') chopJob(c); else if (j === 'build') buildJob(c); else if (j === 'mine') mineJob(c);
   else if (c.act === 'swim') { const h = baseOf(c.team); if (h) goTo(c, h.x, h.y, 60); }
 }

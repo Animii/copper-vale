@@ -51,18 +51,19 @@ kbd { font: 700 11px/1 var(--font); background: #14101480; border: 1px solid #ff
 .touch .act.dig { right: 0; bottom: 0; width: 82px; height: 82px; font-size: 16px; background: #8a5426b8; } .touch .act.throw { right: 88px; bottom: 0; } .touch .act.jump { right: 6px; bottom: 90px; } .touch .act.use { right: 78px; bottom: 74px; background: #5a4a1ec8; } .touch .act.item { right: 148px; bottom: 44px; background: #1f4a60c8; width: 62px; height: 62px; }
 .zone { position: absolute; left: 0; bottom: 0; width: min(44%, 320px); height: min(64%, 300px); touch-action: none; }
 .stick { position: absolute; left: 82px; top: calc(100% - 84px - env(safe-area-inset-bottom)); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; background: #2a1f1866; border: 2px solid #ffffff30; } .stick.on { background: #2a1f18a0; } .stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #d99a5a, #7a4c28); border: 2px solid var(--edge); }
-@container (max-width: 430px) { .bars { width: 78px; } .goal { font-size: 12px; } .top { flex-wrap: wrap; } .slots { bottom: calc(196px + env(safe-area-inset-bottom)); } .hn { font-size: 11px; } .tip { top: calc(96px + env(safe-area-inset-top)); } }
+@container (max-width: 430px) { .bars { width: 78px; } .goal { font-size: 12px; } .top { flex-wrap: wrap; } .slots { bottom: calc(196px + env(safe-area-inset-bottom)); } .hn { font-size: 11px; } .tip { top: calc(96px + env(safe-area-inset-top)); } .log { top: calc(98px + env(safe-area-inset-top)); } .tip:not([style*="none"]) + .log { top: calc(166px + env(safe-area-inset-top)); } }
 body:not(.touch) .slots { bottom: 8px !important; } @container (max-width: 640px) { body:not(.touch) .acts { bottom: 74px; flex-wrap: wrap; justify-content: flex-end; } }
 .touch.two .acts { transform: scale(.8); transform-origin: 100% 100%; } .touch.two .stick { scale: .8; }
 
 /* windows that open next to the action */
-.win { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(96%, 440px); max-height: min(88%, 430px); display: flex; flex-direction: column; background: var(--slate); border: 2px solid var(--edge); border-radius: 9px; box-shadow: 0 8px 30px #000a, inset 0 0 0 1px #ffffff18; overflow: hidden; z-index: 4; }
+.win { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(96%, 440px); max-height: min(88%, 520px); display: flex; flex-direction: column; background: var(--slate); border: 2px solid var(--edge); border-radius: 9px; box-shadow: 0 8px 30px #000a, inset 0 0 0 1px #ffffff18; overflow: hidden; z-index: 4; }
 .hd { display: flex; align-items: center; gap: 8px; background: linear-gradient(#7a5030, #543520); padding: 5px 6px 5px 11px; border-bottom: 2px solid var(--edge); flex: none; } .hd b { font-size: 16px; } .hd .x { margin-left: auto; padding: 6px 11px; background: #00000040; border-radius: 6px; font-weight: 700; }
 .tabs { display: flex; gap: 2px; } .tabs button { padding: 6px 10px; border-radius: 6px; font-weight: 700; color: #e6d2b4; } .tabs .on { background: #2b2a31; color: var(--gold); }
 .grid { padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; overflow-y: auto; touch-action: pan-y; min-height: 72px; align-content: start; }
 .cell { position: relative; height: 58px; background: var(--cell); border: 2px solid transparent; border-radius: 6px; display: grid; place-items: center; } .cell .ico { max-width: 34px; max-height: 32px; min-width: 22px; object-fit: contain; margin-bottom: 9px; } .cell .r { position: absolute; right: 5px; bottom: 2px; font-size: 12px; font-weight: 700; color: var(--gold); } .cell.sel { border-color: var(--gold); background: #524b48; } .cell.off { opacity: .45; }
 .list .grid { grid-template-columns: 1fr; } .list .cell { height: auto; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 5px 9px; text-align: left; } .list .cell .ico { width: 44px; max-width: 44px; max-height: 42px; margin: 0; flex: none; } .list .tx { flex: 1; min-width: 0; } .tx b { display: block; } .tx b i { font-weight: 400; font-style: normal; color: var(--dim); font-size: 12px; } .tx small { color: var(--dim); font-size: 12px; display: block; line-height: 1.25; } .list .r { position: static; text-align: right; max-width: 92px; }
-.jobs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 6px 6px; } .list .cell.job { min-height: 0; padding: 7px 10px; } .job .tx small { display: none; } .job .tx b { font-size: 13px; } .job.act1 { background: #7a5a22; color: #fff3cf; }
+.more { position: absolute; left: 0; right: 0; height: 26px; pointer-events: none; opacity: 0; transition: opacity .15s; background: linear-gradient(transparent, #17141a); } .more::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 9px; height: 9px; margin-left: -6px; border: solid var(--gold); border-width: 0 3px 3px 0; transform: rotate(45deg); } .more.on { opacity: 1; }
+.jobs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 6px 2px; } .list .cell.job { min-height: 0; padding: 8px 4px; flex: 1 1 auto; justify-content: center; text-align: center; } .job .tx small { display: none; } .job .tx b { font-size: 13px; } .job.act1 { background: #7a5a22; color: #fff3cf; }
 .inf { flex: none; padding: 7px 11px; background: #00000040; font-size: 13px; color: #dccdb4; min-height: 34px; } .inf b { color: var(--ink); } .inf em { float: right; font-style: normal; color: var(--gold); margin-left: 10px; } .none { color: var(--dim); grid-column: 1/-1; padding: 12px 4px; }
 
 /* sheets */
@@ -834,7 +835,7 @@ function looseGround(cx, cy, r) {
   const LIM = 3400, seeds = [];
   for (let a = 0; a < TAU; a += 0.16) for (const k of [1, 3]) seeds.push([floor(cx + cos(a) * (r + k)), floor(cy + sin(a) * (r + k))]);
   const base = stampN + 1; stampN += seeds.length + 2;
-  const firm = new Set();
+  const firm = new Set(), beds = objs.filter((o) => !o.gone && D(o).kind === 'building' && abs(o.x - cx) < r + 120);
   let id = base;
   for (const [sx, sy] of seeds) {
     if (sx < 1 || sy < 1 || sx >= W - 1 || sy >= H - 1) continue;
@@ -845,7 +846,7 @@ function looseGround(cx, cy, r) {
     let held = false;
     for (let q = 0; q < list.length && !held; q++) {
       const i = list[q], x = i % W;
-      if (x < 1 || x >= W - 1 || i >= N - W) { held = true; break; }
+      if (x < 1 || x >= W - 1 || i >= N - W || (mat[i] === GRANITE && beds.some((o) => inBed(o, x, (i / W) | 0)))) { held = true; break; } // a foundation carries what hangs on it
       for (const j of [i - 1, i + 1, i - W, i + W]) {
         if (j < 0 || !SOLID[mat[j]]) continue;
         if (stampA[j] >= base) { if (stampA[j] !== id && firm.has(stampA[j])) { held = true; break; } continue; }
@@ -1126,6 +1127,7 @@ function razeBuilding(o) {
   if (o.id === 'ELEVATOR') { const c = O(o.case); if (c) kill(c); }
   for (const e of [O(o.in), O(o.out)]) if (e) dropAnywhere(e);
   G.lines = G.lines.filter((l) => l[0] !== o.u && l[1] !== o.u);
+  for (const [a, b, y] of bedOf(o)) for (let Y = y; Y < y + BED; Y++) for (let X = a; X <= b; X++) if (matAt(X, Y) === GRANITE && X > 0 && X < W - 1 && Y < H - 1) setM(X, Y, ROCK); // the ruin can be cleared
   say(o.team, d.name + ' destroyed'); kill(o);
 }
 function dropAnywhere(e) { for (const c of objs) if (c.inv) c.inv = c.inv.filter((i) => i !== e); kill(e); }
@@ -1248,7 +1250,7 @@ function footing(x, y, range = 8) { x = floor(x); y = floor(y); for (let k = -ra
 function stepVehicle(o, d) {
   if (o.fire) { stepFire(o, d); if (o.gone) return; }
   const wet = liquid(o.x, o.y - 4), load = 1 + (o.bag ? bagN(o.bag) / 90 : 0);
-  const a = footing(o.x - d.ww, o.y, 7), b = footing(o.x + d.ww, o.y, 7), c = footing(o.x, o.y, 5);
+  const a = footing(o.x - d.ww, o.y, 9), b = footing(o.x + d.ww, o.y, 9), c = footing(o.x, o.y, 5);
   const on = o.vy >= 0 && (a !== null || b !== null || c !== null);
   if (d.float && wet) { o.vy += -0.18; o.vy *= 0.88; o.vx *= 0.96; o.y += o.vy; o.ang = (o.ang || 0) * 0.9; }
   else if (on) {
@@ -1259,11 +1261,11 @@ function stepVehicle(o, d) {
   } else { o.vy = min(8, o.vy + GRAV); o.ang = (o.ang || 0) * 0.96; for (let k = 0; k < ceil(abs(o.vy)); k++) { if (o.vy > 0 && (gnd(o.x - d.ww, floor(o.y)) || gnd(o.x + d.ww, floor(o.y)) || gnd(o.x, floor(o.y)))) { if (o.vy > 3) snd('clank', o.x, o.y, min(1, o.vy / 8)); o.vy = 0; break; } o.y += o.vy / ceil(abs(o.vy)); } }
   o.vx = clamp(o.vx, -4, 4);
   if (abs(o.vx) > 0.02) {
-    const n = ceil(abs(o.vx)), s = sign(o.vx);
+    const n = ceil(abs(o.vx)), s = sign(o.vx), lean = on ? clamp(-s * Math.tan(o.ang || 0), 0, 1.1) * (d.w / 2 - 2) : 0; // on a ramp the front end is higher up
     for (let k = 0; k < n; k++) {
       const nx = o.x + o.vx / n;
       let hit = nx < d.w / 2 || nx > W - d.w / 2;
-      for (let y = 7; y < d.h && !hit; y += 3) if (solid(nx + s * (d.w / 2 - 2), o.y - y)) hit = true;
+      for (let y = 7; y < d.h && !hit; y += 3) if (solid(nx + s * (d.w / 2 - 2), o.y - lean - y)) hit = true;
       if (hit) { o.vx *= -0.15; o.jam = 6; break; }
       o.x = nx;
     }
@@ -1343,7 +1345,7 @@ function stepTree(o, d) {
     if (abs(o.ang) > 1.5 || (abs(o.ang) > 0.5 && solid(tx, ty))) {
       snd('timber', o.x, o.y); shake(o.x, o.y, 2);
       for (let k = 0; k < 26; k++) dust(o.x + sin(o.ang) * L * rnd() + rr(-8, 8), o.y - cos(o.ang) * L * rnd() - rr(0, 9), abgr(pick([0x5d9a34, 0x7aa83a, 0x4d8a4e])), rr(-1, 1), -rr(0, 1.6));
-      for (const c of objs) if (c.id === 'CREW' && c.act !== 'dead' && !c.inside && c.job !== 'chop' && abs(c.y - o.y) < 24 && (c.x - o.x) * o.fall > 6 && (c.x - o.x) * o.fall < L) { hurt(c, 12, -1, 'tree'); fling(c, o.fall, -1.6); }
+      for (const c of objs) if (c.id === 'CREW' && c.act !== 'dead' && !c.inside && (c.job !== 'chop' || G.isPlayer(c)) && abs(c.y - o.y) < 24 && (c.x - o.x) * o.fall > 6 && (c.x - o.x) * o.fall < L) { hurt(c, 12, -1, 'tree'); fling(c, o.fall, -1.6); }
       const t = spawn('TRUNK', o.x + sin(o.ang) * 20, o.y - 3, { con: o.con, fire: o.fire });
       deco(o.x, o.y, 'STUMP');
       kill(o); G.stats.trees++;
@@ -1379,8 +1381,24 @@ function placeProblem(id, x, y) {
   return '';
 }
 function levelGround(x, y, half) { for (let k = -half; k <= half; k++) { for (let j = 0; j < 12; j++) { const X = floor(x + k); if (SOLID[matAt(X, y - 1 - j)] && DIGF[matAt(X, y - 1 - j)]) setM(X, y - 1 - j, AIR); if (j < 11 && !SOLID[matAt(X, y + j)]) setM(X, y + j, EARTH); } } }
+// Every building stands on a strip of granite that nobody can dig or blast away. The lift has one under each side, so its shaft stays open.
+const BED = 8, bedOf = (o) => { const x = floor(o.x), y = floor(o.y), w = ceil(D(o).w / 2); return o.id === 'ELEVATOR' ? [[x - 24, x - 16, y], [x + 16, x + 24, y]] : [[x - w, x + w, y]]; };
+const inBed = (o, X, Y) => bedOf(o).some(([a, b, y]) => X >= a && X <= b && Y >= y && Y < y + BED);
+function layBed(o) {
+  const body = [];
+  for (const q of objs) {
+    if (q === o || q.gone || q.cont || q.inside || q.y <= o.y || q.y > o.y + 40 || abs(q.x - o.x) > D(o).w / 2 + 30) continue;
+    const d = D(q);
+    if (d.kind === 'item') { if (inBed(o, q.x, q.y - 2)) { q.stuck = 0; q.rest = false; q.y = o.y - 1; q.vy = 0; } } // comes up to the surface
+    else if (d.kind !== 'building' && d.kind !== 'case' && d.kind !== 'tree') body.push([q.x, q.y, (d.w || 10) / 2 + 2, (d.h || 18) + 2]); // never wall anybody in
+  }
+  for (const [a, b, y] of bedOf(o)) for (let Y = y; Y < y + BED; Y++) for (let X = a; X <= b; X++) {
+    if (X < 1 || X >= W - 1 || Y >= H - 1 || body.some(([x, f, w, h]) => abs(X - x) <= w && Y <= f && Y >= f - h)) continue;
+    setM(X, Y, GRANITE);
+  }
+}
 function finishBuilding(o) {
-  const d = D(o);
+  const d = D(o); layBed(o);
   o.con = 100; o.hp = d.hp; snd('done', o.x, o.y); note(o.x, o.y - d.h - 6, d.name + ' finished');
   G.stats.built[o.id] = (G.stats.built[o.id] || 0) + 1;
   if (o.id === 'ELEVATOR') { const c = spawn('CASE', o.x, o.y, { of: o.u }); o.case = c.u; plats.push(c); }
@@ -1669,7 +1687,7 @@ function ctxUse(c) {
   for (const k of plats) if (abs(k.x - c.x) < 14 && abs(k.y - c.y) < 4) return { t: 'Drive lift', a: 'grab', v: k };
   let v = null, vd = 1e9;
   for (const o of objs) {
-    if (o.gone || (o.id === 'TRUNK' && c.job)) continue;
+    if (o.gone || (o.id === 'TRUNK' && c.job && !G.isPlayer(c))) continue;
     const d = D(o), dx = abs(o.x - c.x), dy = abs(o.y - c.y);
     if (d.kind === 'vehicle' ? dx < d.w / 2 + 7 && dy < 12 : d.kind === 'flyer' ? dx < 28 && dy < 20 : d.kind === 'digger' ? dx < 24 && dy < 14 : false) if (dx < vd) { vd = dx; v = o; }
   }
@@ -1682,9 +1700,12 @@ function ctxUse(c) {
   return null;
 }
 const cargoOf = (c) => { const v = (c.act === 'push' || c.act === 'ride') && O(c.tgt); return v && v.bag ? v : null; };
+// Miner and lorry share a cage: the use button drives the lift, this one takes the lorry.
+const cageLoad = (c) => { const k = (c.act === 'walk' || c.act === 'push') && plats.find((p) => abs(p.x - c.x) < 14 && abs(p.y - c.y) < 4); return k && (c.act === 'walk' || c.tgt === k.u) ? objs.find((o) => !o.gone && D(o).kind === 'vehicle' && o.id !== 'TRUNK' && abs(o.x - k.x) < 16 && abs(o.y - k.y) < 6) : null; };
 function ctxItem(c) {
   if (cargoOf(c)) return { t: 'Cargo', a: 'cargo' };
-  const h = held(c); if (!h || !D(h).use || c.inside || c.act === 'ride') return null;
+  const h = held(c), v = (c.act === 'push' || !h || !D(h).use) && cageLoad(c); if (v) return { t: 'Grab', a: 'grab', v };
+  if (!h || !D(h).use || c.inside || c.act === 'ride') return null;
   if (h.id === 'BREAD' && c.hp >= 100) return null;
   if (h.id === 'LINE') return netNear(c) ? { t: h.a ? 'Connect' : 'Attach' } : h.a ? { t: 'Carry to machine', off: 1 } : null;
   if ((h.id === 'KIT' || h.id === 'LOAM') && c.act !== 'walk') return null;
@@ -1697,11 +1718,12 @@ function doUse(c) {
   if (k.a === 'enter') enter(c, k.b);
   else if (k.a === 'leave') leave(c);
   else if (k.a === 'off') { const v = O(c.tgt); if (c.act === 'ride' && v && v.id === 'MOLE') { c.x = v.x; c.y = v.y; } c.tgt = 0; c.rope = null; setAct(c, c.act === 'push' || c.act === 'bridge' ? 'walk' : 'jump'); }
-  else if (k.a === 'grab') { c.tgt = k.v.u; setAct(c, 'push'); snd('clack', c.x, c.y, 0.5); }
+  else if (k.a === 'grab') grab(c, k.v);
   else if (k.a === 'board') { const n = objs.filter((o) => o.tgt === k.v.u && o.act === 'ride').length; if (n >= D(k.v).seats) return sayC(c, 'Full'); c.tgt = k.v.u; c.seat = n; setAct(c, 'ride'); }
   else if (k.a === 'pump') { k.p.on = k.p.on ? 0 : 1; snd('clack', c.x, c.y); }
   else if (k.a === 'call') callLift(c);
 }
+function grab(c, v) { c.tgt = v.u; setAct(c, 'push'); snd('clack', c.x, c.y, 0.5); }
 function enter(c, b) {
   c.inside = b.u; c.vx = c.vy = 0; setAct(c, 'walk'); snd('door', c.x, c.y);
   if (D(b).base) { for (const o of c.inv.filter((q) => q.id === 'GOLD' || q.id === 'MOP')) deposit(c, b, o); }
@@ -1776,7 +1798,7 @@ function doItem(c, arg) {
 function startSite(c, id, x, y) {
   if (!invUse(c, 'KIT') && !G.freeKit) return null;
   const d = DEF[id]; levelGround(x, y, d.w / 2);
-  const s = spawn(id, x, y, { con: 1, team: c.team, got: {} }); s.con = 2;
+  const s = spawn(id, x, y, { con: 1, team: c.team, got: {} }); s.con = 2; layBed(s);
   decos = decos.filter((q) => abs(q[0] - x) > d.w / 2 + 4 || abs(q[1] - y) > 20);
   snd('hammer', x, y); return s;
 }
@@ -1857,7 +1879,7 @@ function stepCrew(c) {
   collect(c);
   // Buttons that work in most states
   if (I.useP) doUse(c);
-  if (I.itemP) { if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
+  if (I.itemP) { const q = ctxItem(c); if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (q && q.a === 'grab') grab(c, q.v); else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
   const canThrow = c.act !== 'tumble' && c.act !== 'kneel' && c.act !== 'throw' && c.act !== 'bridge';
   if (plus && G.isPlayer(c)) {
     if (I.throwP && canThrow) { const k = ctxThrow(c); if (k && k.a === 'throw') c.charge = 1; else if (k && !c.cool) doThrow(c); }
@@ -2064,7 +2086,8 @@ function stepCrew(c) {
       for (let k = 0; k < 5; k++) for (let q = 0; q < 2; q++) if (!SOLID[matAt(X + q, Y + k)]) setM(X + q, Y + k, LOAM);
       const bx = b.x - b.dx * 5; if (bodyFree(bx, floor(b.y - b.dy * 5))) { c.x = bx; c.y = floor(b.y - b.dy * 5); } snapDown(c, 5);
       if (c.at % 10 === 0) snd('dig', c.x, c.y, 0.5);
-      if (b.n >= (plus ? 56 : 44)) setAct(c, 'walk');
+      const under = matAt(X, Y + 5), top = b.dy < 0 && b.n > 12 && SOLID[under] && under !== LOAM; // a ramp ends where it reaches the surface
+      if (top || b.n >= (plus ? 56 : 44)) setAct(c, 'walk');
       break;
     }
     case 'rope': {
@@ -2231,7 +2254,7 @@ function findPath(x0, y0, x1, y1, o = {}) {
       let k = cellKind(j); if (!k && j !== goal) continue;
       let c = dx && dy ? 1.4 : 1, air = 0;
       if (dx && dy) { const k1 = cellKind(x + b * w), k2 = cellKind(a + y * w); if (!k1 && !k2) continue; if (k !== 3 && (k1 === 3 || !k1) && (k2 === 3 || !k2)) continue; }
-      if (k === 3) { if (o.nodig) continue; if (dy < 0 && !dx) continue; c *= 5; if (dy < 0) c *= 1.6; }
+      if (k === 3) { if (o.nodig) continue; if (dy < 0 && !dx) continue; c *= o.dear ? 40 : 5; if (dy < 0) c *= 1.6; }
       else if (k === 2) { air = P.air[i] + 1; if (dy < 0) { if (air > 4) continue; } else if (dy === 0) { if (air > 8) continue; } else if (air > 7) { if (air > 13) continue; c += 3; } if (dy > 0 && !dx) air = min(air, 18); c += 0.3; }
       else if (k === 4) c *= LIQ[matAt(P.wx[j], P.wy[j] - 18)] ? 9 : 2.4;
       else if (dy < 0) c *= 1.7;
@@ -2247,7 +2270,11 @@ let pathBudget = 0;
 // Crew without a player follow the route hand over hand: whatever surface is there
 // decides how they move, at the same speeds a player gets.
 const surface = (x, y) => (liquid(x, y - 9) ? 'swim' : gnd(floor(x), floor(y)) || gnd(floor(x), floor(y) + 1) ? 'walk' : wallAt(x, y, 1) || wallAt(x, y, -1) ? 'scale' : ceilAt(x, y) || ceilAt(x, y - 1) ? 'hangle' : 'jump');
+// Only miners on the Mine order dig their own way. Everybody else keeps to the tunnels
+// that are there, unless they are walled in and cannot get home.
+const digs = (c) => G.melee || c.job === 'mine', diggingOut = (c) => (c.digOut || 0) > tick;
 function goTo(c, x, y, r = 8, o = {}) {
+  if (!digs(c)) o = diggingOut(c) ? { ...o, dear: 1 } : { lim: 16000, ...o, nodig: 1 }; c.nodig = o.nodig || 0;
   if (abs(c.x - x) <= r && abs(c.y - y) <= max(12, r)) { c.path = null; c.fails = 0; return 'there'; }
   if (c.act === 'push' || c.act === 'ride' || c.act === 'rope') { c.in.useP = 1; return 'going'; }
   if (c.act === 'tumble' || c.act === 'kneel' || c.act === 'throw' || c.act === 'punch' || c.act === 'bridge') return 'going';
@@ -2256,7 +2283,7 @@ function goTo(c, x, y, r = 8, o = {}) {
   if (!c.path || hypot(c.px2 - x, c.py2 - y) > 24) {
     if (pathBudget <= 0) return 'going'; pathBudget--;
     c.path = findPath(c.x, c.y, x, y, o); c.pi = 1; c.px2 = x; c.py2 = y; c.lost = 0;
-    if (!c.path.full && c.path.length < 4) { c.path = null; c.fails = 0; return 'fail'; }
+    if (!c.path.full && (c.path.length < 4 || (o.nodig && !o.near))) { c.path = null; c.fails = 0; return 'fail'; }
   }
   if (c.pi >= c.path.length) { const full = c.path.full; c.path = null; if (full) { if (abs(c.x - x) < 24 && abs(c.y - y) < 24) { const w = [x, floor(y)]; if (!bodyFree(w[0], w[1])) return 'there'; c.path = [w, w]; c.path.full = 1; c.pi = 1; c.pi2 = (c.pi2 || 0) + 1; if (c.pi2 > 3) { c.pi2 = 0; return 'there'; } c.guide = 1; return 'going'; } return 'going'; } c.fails = (c.fails || 0) + 1; if (c.fails > 2) { c.fails = 0; return 'fail'; } return 'going'; }
   c.guide = 1; return 'going';
@@ -2270,10 +2297,10 @@ function stepGuide(c) { // one tick along the route
     let s = surface(c.x, c.y), sp = s === 'walk' ? PHY.walk : s === 'scale' ? PHY.scale * boost * (uy > 0.5 ? 1.5 : 1) : s === 'hangle' ? PHY.hangle * 1.3 * boost : s === 'swim' ? PHY.swim : 2.1;
     if (s === 'walk' && uy < -0.9 && kind === 1) { s = 'scale'; sp = PHY.scale * boost; } if (s === 'scale' && !wallAt(c.x, c.y, c.dir) && wallAt(c.x, c.y, -c.dir)) c.dir = -c.dir;
     if (s === 'jump' && uy > 0.3) { c.gv = min(4.4, (c.gv || 1) + GRAV); sp = c.gv; } else c.gv = 1;
-    const nx = c.x + ux * min(d, 3), ny = c.y + uy * min(d, 3), hard = (a, b) => { const m = matAt(a, b); return SOLID[m] && !DIGF[m]; };
+    const nx = c.x + ux * min(d, 3), ny = c.y + uy * min(d, 3), hard = (a, b) => { const m = matAt(a, b); return SOLID[m] && (c.nodig || !DIGF[m]); };
     if (kind === 3 || !bodyFree(nx, ny)) {
       let soft = 0, stone = 0; for (let q = 2; q < 20; q += 3) for (const a of [-3, 0, 3]) { const m = matAt(nx + a, ny - q); if (SOLID[m]) { if (DIGF[m]) soft++; else stone++; } }
-      if (soft > 1 || (kind === 3 && !bodyFree(wx, wy))) { s = 'dig'; sp = PHY.dig * boost * 1.2; const r = digCircle(c.x + ux * 5, c.y - PHY.pick + uy * 4 + (uy > 0.3 ? 1.5 : 0), PHY.pick + 0.5, c); if (r.n) { G.stats.dug += r.n; gainXp(c, r.n * 0.0012); if (tick % 9 === 0) snd('dig', c.x, c.y, 0.7); } }
+      if (c.nodig) stone += soft; else if (soft > 1 || (kind === 3 && !bodyFree(wx, wy))) { s = 'dig'; sp = PHY.dig * boost * 1.2; const r = digCircle(c.x + ux * 5, c.y - PHY.pick + uy * 4 + (uy > 0.3 ? 1.5 : 0), PHY.pick + 0.5, c); if (r.n) { G.stats.dug += r.n; gainXp(c, r.n * 0.0012); if (tick % 9 === 0) snd('dig', c.x, c.y, 0.7); } }
       if (stone && hard(nx, ny - 9)) { c.lost = (c.lost || 0) + 1; if (c.lost > 20) { c.path = null; c.lost = 0; c.fails = (c.fails || 0) + 1; } break; } // rubble moved in, look again
     }
     const m = min(d, sp * left); c.x += ux * m; c.y += uy * m; left -= m / sp; moved += m; act = act || s; if (m >= d - 0.01) c.pi++;
@@ -2282,8 +2309,14 @@ function stepGuide(c) { // one tick along the route
   if (act === 'walk' && floor(c.ph * 2) % 8 === 0 && c.stepS !== floor(c.ph)) { c.stepS = floor(c.ph); snd('step', c.x, c.y, 0.2); }
 }
 
+// The way home, to the workshop or back to a post. No way at all: wait, then dig out.
+function goHome(c, x, y, r) {
+  const q = goTo(c, x, y, r); if (q === 'there') { c.trap = 0; c.digOut = 0; }
+  if (q === 'fail') { c.wait = 60; c.trap = (c.trap || 0) + 1; if (!digs(c) && !diggingOut(c) && c.trap > 2) { c.trap = 0; c.digOut = tick + 2400; sayC(c, 'No way out. I have to dig.'); } }
+  return q;
+}
 // ---------------------------------------------------------------- jobs
-const JOBS = { stay: 'Stay', follow: 'Follow me', haul: 'Haul', chop: 'Fell trees', build: 'Build', mine: 'Mine ore' };
+const JOBS = { stay: 'Stay', follow: 'Follow', haul: 'Haul', chop: 'Fell trees', build: 'Build', mine: 'Mine' };
 const jobList = () => (G.plus ? Object.keys(JOBS) : ['stay', 'follow']);
 const nearestOf = (c, fn, maxD = 1e9) => { let b = null; for (const o of objs) { if (o.gone || o.cont) continue; const d = hypot(o.x - c.x, (o.y - c.y) * 1.6); if (d < maxD && fn(o)) { maxD = d; b = o; } } return b; };
 const reserve = (c, o) => { o.res = c.u; o.resT = tick + 260; };
@@ -2291,7 +2324,7 @@ const openFor = (c, o) => !o.res || o.res === c.u || o.resT < tick || !alive(O(o
 const homeItem = (o) => D(o).value >= 2 && o.id !== 'LOAM' && o.id !== 'LAMP' && !o.fuse && !o.fire && !D(o).animal;
 function bringHome(c) {
   const b = baseOf(c.team); if (!b) { c.wait = 90; sayC(c, 'No hut to bring this to'); return; }
-  const r = goTo(c, b.x, b.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (o.id !== 'INTAKE' && o.id !== 'OUTLET') deposit(c, b, o); snd('door', c.x, c.y, 0.5); c.wait = 12; } else if (r === 'fail') c.wait = 120;
+  const r = goHome(c, b.x, b.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (o.id !== 'INTAKE' && o.id !== 'OUTLET') deposit(c, b, o); snd('door', c.x, c.y, 0.5); c.wait = 12; }
 }
 function fetchLoose(c, fn, range) {
   let o = O(c.want); if (!o || o.cont || o.gone || o.stuck || !fn(o)) { o = nearestOf(c, (q) => D(q).kind === 'item' && !q.stuck && fn(q) && openFor(c, q) && !(q.skip > tick), range); c.want = o ? o.u : 0; if (o) reserve(c, o); }
@@ -2301,9 +2334,9 @@ function supplyShops(c) {
   const b = baseOf(c.team); if (!b) return false;
   const shop = objs.find((s) => ready(s) && s.team === c.team && ((D(s).make && D(s).make.some((m) => m.auto)) || s.id === 'STEAM') && (s.id === 'STEAM' ? (s.bag.COAL || 0) < 2 : (s.bag.COAL || 0) < 2 || (s.bag.ORE || 0) < 4) && (c.inv.some((o) => o.id === 'COAL' || (o.id === 'ORE' && s.id === 'FOUNDRY')) || b.bag.COAL || (s.id === 'FOUNDRY' && b.bag.ORE))); if (!shop) return false;
   const need = (id) => (shop.bag[id] || 0) < (id === 'COAL' ? 2 : 4) && (id === 'COAL' || shop.id === 'FOUNDRY'), have = c.inv.find((o) => need(o.id));
-  if (have) { if (goTo(c, shop.x + D(shop).door, shop.y, 8) === 'there') { deposit(c, shop, have); c.wait = 6; } return true; }
+  if (have) { if (goHome(c, shop.x + D(shop).door, shop.y, 8) === 'there') { deposit(c, shop, have); c.wait = 6; } return true; }
   const id = ['ORE', 'COAL'].find((k) => need(k) && b.bag[k]); if (!id || c.inv.length >= slots(c)) return false;
-  if (goTo(c, b.x, b.y, 8) === 'there') { while (b.bag[id] && c.inv.length < slots(c) && need(id)) { put(b.bag, id, -1); give(c, id); } c.wait = 6; } return true;
+  if (goHome(c, b.x, b.y, 8) === 'there') { while (b.bag[id] && c.inv.length < slots(c) && need(id)) { put(b.bag, id, -1); give(c, id); } c.wait = 6; } return true;
 }
 function haul(c) {
   c.only = null; const home = baseOf(c.team) || c, full = c.inv.length >= slots(c);
@@ -2313,21 +2346,27 @@ function haul(c) {
   if (c.inv.length) return bringHome(c);
   idleAt(c, home);
 }
-function idleAt(c, b) { if (abs(c.x - b.x) > 90 || abs(c.y - b.y) > 60) goTo(c, b.x + (c.u % 5) * 14 - 28, b.y, 26); else if (rnd() < 0.01) c.dir = -c.dir; }
+function idleAt(c, b) { if (abs(c.x - b.x) > 90 || abs(c.y - b.y) > 60) goHome(c, b.x + (c.u % 5) * 14 - 28, b.y, 26); else if (rnd() < 0.01) c.dir = -c.dir; }
+// Swing the tool only with the work in reach, or the same swing digs a hole instead.
+function workAt(c, o, inReach) {
+  const busy = c.act === 'chop' || c.act === 'build'; if (abs(o.x - c.x) > 1) c.dir = sign(o.x - c.x);
+  if (busy || (c.act === 'walk' && inReach())) c.in.dig = 1; else if (c.act === 'walk' && abs(o.x - c.x) > 5) c.in.x = c.dir;
+  c.idle = busy ? 0 : (c.idle || 0) + 1; if (c.idle > 70) { c.idle = 0; o.skip = tick + 1200; c.path = null; }
+}
 function chopJob(c) {
   const b = baseOf(c.team) || c; if (c.inv.length >= slots(c)) return bringHome(c);
   if (fetchLoose(c, (o) => o.id === 'WOOD' && !liquid(o.x, o.y - 3), 160)) return;
-  const q = nearestOf(c, (o) => ((o.id === 'TRUNK' && !liquid(o.x, o.y - 2)) || (o.id === 'TREE' && o.con > 0.8 && !o.fall && !o.fire)) && openFor(c, o) && !(o.skip > tick), 1100);
+  const q = nearestOf(c, (o) => ((o.id === 'TRUNK' && !liquid(o.x, o.y - 2)) || (o.id === 'TREE' && o.con > 0.8 && !o.fall && !o.fire && !liquid(o.x, o.y - 6))) && openFor(c, o) && !(o.skip > tick), 1100);
   if (!q) { if (c.inv.length) return bringHome(c); return idleAt(c, b); }
   reserve(c, q); const r = goTo(c, q.x + (q.id === 'TREE' ? sign(c.x - q.x || 1) * 9 : 0), q.y, q.id === 'TREE' ? 4 : 9);
-  if (r === 'there') { c.dir = sign(q.x - c.x) || c.dir; c.in.dig = 1; } else if (r === 'fail') q.skip = tick + 900;
+  if (r === 'there') workAt(c, q, () => treeNear(c) || trunkNear(c)); else if (r === 'fail') q.skip = tick + 900;
 }
 function buildJob(c) {
   const s = nearestOf(c, (o) => D(o).kind === 'building' && o.con < 100 && o.team === c.team && !(o.skip > tick)); if (!s) return haul(c);
   const left = siteLeft(s), k = Object.keys(left), b = baseOf(c.team), able = s.con < siteProgressCap(s) - 0.1, mine = c.inv.find((o) => left[o.id]);
-  if (able || mine) { const r = goTo(c, s.x + ((c.u % 3) - 1) * 9, s.y, 10); if (r === 'there') c.in.dig = 1; else if (r === 'fail') s.skip = tick + 600; return; }
+  if (able || mine) { const r = goTo(c, s.x + ((c.u % 3) - 1) * 9, s.y, 10); if (r === 'there') workAt(c, s, () => siteNear(c)); else if (r === 'fail') s.skip = tick + 600; return; }
   if (c.inv.length >= slots(c)) return bringHome(c);
-  if (b) for (const id of k) if (b.bag[id]) { if (goTo(c, b.x, b.y, 8) === 'there') { let n = left[id]; while (b.bag[id] && n-- > 0 && c.inv.length < slots(c)) { put(b.bag, id, -1); give(c, id); } c.wait = 8; } return; }
+  if (b) for (const id of k) if (b.bag[id]) { if (goHome(c, b.x, b.y, 8) === 'there') { let n = left[id]; while (b.bag[id] && n-- > 0 && c.inv.length < slots(c)) { put(b.bag, id, -1); give(c, id); } c.wait = 8; } return; }
   if (fetchLoose(c, (o) => left[o.id] && !o.fuse, 900)) return;
   if (left.WOOD) return chopJob(c);
   s.wantT = tick; if ((tick + c.u) % 200 < 3) sayC(c, 'We need ' + costText(left)); idleAt(c, s);
@@ -2384,13 +2423,13 @@ function brain(c) {
   if (c.fire) { const w = nearestWater(c); if (w) { goTo(c, w[0], w[1], 4); return; } c.in.x = c.dir; return; }
   const home = baseOf(c.team);
   if (home && c.job !== 'stay' && !c.shot) { // hurt crews patch themselves up first
-    if (c.rest) { c.guide = 0; if (c.hp >= 96) { c.rest = 0; if (c.inside) leave(c); } else if (!c.inside) { if (goTo(c, home.x + D(home).door, home.y, 7) === 'there') { enter(c, home); c.inside = home.u; } } return; }
+    if (c.rest) { c.guide = 0; if (c.hp >= 96) { c.rest = 0; if (c.inside) leave(c); } else if (!c.inside) { if (goHome(c, home.x + D(home).door, home.y, 7) === 'there') { enter(c, home); c.inside = home.u; } } return; }
     if (c.hp < 42) { c.rest = 1; sayC(c, 'I need a break'); return; }
   }
   if (!c.shot) for (const o of objs) if (o.fuse && !o.cont && hypot(o.x - c.x, o.y - c.y) < 38) { c.in.x = sign(c.x - o.x) || 1; return; }
   if (c.act !== 'ride' && !c.cool && tick % 3 === 0) { const q = objs.find((o) => o.id === 'BAT' && abs(o.x - c.x) < 14 && abs(o.y - c.y + 10) < 14); if (q) { c.dir = sign(q.x - c.x) || 1; if (c.act === 'walk') punch(c); else { q.hp -= 5; c.cool = 20; } } }
   const j = c.job || 'stay';
-  if (j === 'follow') { const l = O(G.players[0].cur); if (l && l !== c && alive(l)) { if (c.act === 'ride' && l.act !== 'ride') { c.in.useP = 1; return; } if (l.act === 'ride' && l.tgt && D(O(l.tgt)).seats > 1) { if (c.act !== 'ride') { const v = O(l.tgt); if (goTo(c, v.x, v.y, 18) === 'there') c.in.useP = 1; } return; } if (c.act !== 'ride') goTo(c, l.x - l.dir * 14 * (1 + (c.u % 3)), l.y, 30); } }
+  if (j === 'follow') { const l = O(G.players[0].cur); if (l && l !== c && alive(l)) { if (c.act === 'ride' && l.act !== 'ride') { c.in.useP = 1; return; } if (l.act === 'ride' && l.tgt && D(O(l.tgt)).seats > 1) { if (c.act !== 'ride') { const v = O(l.tgt); if (goTo(c, v.x, v.y, 18) === 'there') c.in.useP = 1; } return; } if (c.act !== 'ride' && goTo(c, l.x - l.dir * 14 * (1 + (c.u % 3)), l.y, 30, { near: 1 }) === 'fail') c.wait = 40; } }
   else if (j === 'haul') haul(c); else if (j === 'chop') chopJob(c); else if (j === 'build') buildJob(c); else if (j === 'mine') mineJob(c);
   else if (c.act === 'swim') { const h = baseOf(c.team); if (h) goTo(c, h.x, h.y, 60); }
 }
@@ -2450,7 +2489,7 @@ const fishIn = (n, x0, x1, y0, y1) => { for (let k = 0, t = 0; k < n && t < 400;
 const batsIn = (n) => { for (let k = 0, t = 0; k < n && t < 4000; t++) { const x = ri(W - 40) + 20, y = ri(H - 80) + 60; if (matAt(x, y) === AIR && under(x, y) && !solid(x, y + 10) && y > topY(x) + 60) { let q = y; while (q > 5 && !solid(x, q - 7)) q--; spawn('BAT', x, q, { hp: 12, hang: 1 }); k++; } } };
 function camp(x, crew, bag, o = {}) {
   const y = topY(x); levelGround(x, y, 32); decos = decos.filter((d) => abs(d[0] - x) > 34);
-  const h = spawn('HUT', x, y, { team: o.team || 0, bag: { ...bag } });
+  const h = spawn('HUT', x, y, { team: o.team || 0, bag: { ...bag } }); layBed(h);
   for (let k = 0; k < crew; k++) { const cx = x + 40 + k * 15; newCrew(o.team || 0, cx, topY(cx), { col: o.team || 0 }); }
   return h;
 }
@@ -2468,7 +2507,7 @@ const SCEN = {
     top: TURF, deposits: [[ROCK, 9, 8, 0.45, 0.95], [COAL, 3, 6, 0.4, 0.9]],
     carve() { paintBlob(EARTH, 690, 250, 90, 50); paintBlob(EARTH, 330, 308, 60, 96); paintBlob(GOLD, 772, 262, 34, 19); paintBlob(AIR, 330, 392, 56, 17); paintBlob(CRYS, 378, 398, 13, 11); for (let x = 640; x < 860; x++) for (let y = 0; y < 14; y++) { const i = x + (topY(x) + y) * W; if (mat[i] !== TURF) mat[i] = EARTH; } },
     setup() {
-      const h = camp(150, 1, { WOOD: 4, METAL: 2, KIT: 1, FLINT: 2 }); h.noSell = 1; const w = spawn('WINDMILL', 238, topY(238)); levelGround(238, w.y, 18);
+      const h = camp(150, 1, { WOOD: 4, METAL: 2, KIT: 1, FLINT: 2 }); h.noSell = 1; const w = spawn('WINDMILL', 238, topY(238)); levelGround(238, w.y, 18); layBed(w);
       for (const [x, y] of [[662, 226], [684, 240], [706, 252], [640, 222]]) spawn('FLINT', x, y, { stuck: 1 });
       for (const x of [345, 372]) spawn('TREE', x, topY(x) + 1, { con: 1, k: x === 345 ? 0 : 2 }); plant(9, [0, 1, 2], 430, 1060, [[610, 860]]);
       for (let k = 0; k < 5; k++) spawn('CRYS', 300 + k * 13, 398, {}); G.tut = 0; G.freeze = 0;
@@ -2502,7 +2541,7 @@ const SCEN = {
       for (const [x, y] of [[440, 850], [930, 850], [410, 690], [970, 690], [980, 520]]) { paintBlob(CRYS, x, y, 20, 15, x); }
       box(660, 372, 692, 900, WATER); for (const y of lv.slice(1)) box(420, y, 960, y + 34, WATER); box(420, 356, 960, 374, WATER); paintBlob(GOLD, 380, 352, 26, 14); paintBlob(GOLD, 1000, 354, 24, 14);
     },
-    setup() { camp(330, 3, { ...goodsStart, METAL: 5, WOOD: 10, KIT: 2 }); const m = spawn('WINDMILL', 430, topY(430)); levelGround(430, m.y, 18); plant(18, [0, 2, 3], 20, W - 20, [[290, 470], [640, 720]]); batsIn(5); fishIn(9, 430, 950, 360, 850); seedStuff({ FLINT: 34, ROCK: 40, LOAM: 16, GOLD: 8, TFLINT: 6, SULF: 6 }); for (let k = 0; k < 6; k++) spawn('CRYS', 480 + k * 80, 850); },
+    setup() { camp(330, 3, { ...goodsStart, METAL: 5, WOOD: 10, KIT: 2 }); const m = spawn('WINDMILL', 430, topY(430)); levelGround(430, m.y, 18); layBed(m); plant(18, [0, 2, 3], 20, W - 20, [[290, 470], [640, 720]]); batsIn(5); fishIn(9, 430, 950, 360, 850); seedStuff({ FLINT: 34, ROCK: 40, LOAM: 16, GOLD: 8, TFLINT: 6, SULF: 6 }); for (let k = 0; k < 6; k++) spawn('CRYS', 480 + k * 80, 850); },
     goals: () => [HAVE('PUMP'), { k: 'WATER', n: 30, t: 'Pump water out of the mine', f: () => floor(G.stats.pumped / 500) }, SELL('CRYS', 10)],
   },
   ember: {
@@ -2827,9 +2866,10 @@ const UI = {
   open(p, m) { p.menu = m; m.sel = clamp(m.sel ?? 0, 0, max(0, m.items.length - 1)); this.draw(p); this.hud(true); },
   closeMenu(p, back) { const m = p.menu; if (!m) return; const c = O(p.cur); p.menu = null; if (p.win) { p.win.remove(); p.win = null; } if (back && c && c.inside) leave(c); this.refresh(); },
   draw(p) {
-    if (p.win) p.win.remove(); const m = p.menu; if (!m || !p.el) return; const w = (p.win = $('div', 'win' + (m.list ? ' list' : ''))), hd = $('div', 'hd'); hd.append($('b', '', m.title)); if (m.tabs) { const t = $('span', 'tabs'); for (const [n, f, on] of m.tabs) t.append($('button', on ? 'on' : '', n, f)); hd.append(t); } hd.append($('button', 'x', O(p.cur) && O(p.cur).inside ? 'Leave' : 'Close', () => this.closeMenu(p, true))); w.append(hd);
-    const g = $('div', 'grid'); m.items.forEach((it, k) => { const b = $('button', 'cell' + (k === m.sel ? ' sel' : '') + (it.off ? ' off' : ''), '', () => { m.sel = k; this.pickSel(p); }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { m.sel = k; this.mark(p); } }); if (it.ic) b.append(typeof it.ic === 'string' ? icon(it.ic) : it.ic); if (m.list) { const t = $('span', 'tx', `<b>${it.n}</b><small>${it.d || ''}</small>`); b.append(t); } if (it.r) b.append($('span', 'r', it.r)); g.append(b); }); if (!m.items.length) g.append($('p', 'none', m.none || 'Nothing here')); w.append(g); m.inf = $('div', 'inf'); w.append(m.inf); p.el.append(w); this.mark(p, true);
+    const was = p.win && p.win.querySelector('.grid'), keep = was && p.winKey === this.winKey(p.menu) ? was.scrollTop : 0; if (p.win) p.win.remove(); const m = p.menu; if (!m || !p.el) return; const w = (p.win = $('div', 'win' + (m.list ? ' list' : ''))), hd = $('div', 'hd'); hd.append($('b', '', m.title)); if (m.tabs) { const t = $('span', 'tabs'); for (const [n, f, on] of m.tabs) t.append($('button', on ? 'on' : '', n, f)); hd.append(t); } hd.append($('button', 'x', O(p.cur) && O(p.cur).inside ? 'Leave' : 'Close', () => this.closeMenu(p, true))); w.append(hd);
+    const g = $('div', 'grid'); m.items.forEach((it, k) => { const b = $('button', 'cell' + (k === m.sel ? ' sel' : '') + (it.off ? ' off' : ''), '', () => { m.sel = k; this.pickSel(p); }); b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { m.sel = k; this.mark(p); } }); if (it.ic) b.append(typeof it.ic === 'string' ? icon(it.ic) : it.ic); if (m.list) { const t = $('span', 'tx', `<b>${it.n}</b><small>${it.d || ''}</small>`); b.append(t); } if (it.r) b.append($('span', 'r', it.r)); g.append(b); }); if (!m.items.length) g.append($('p', 'none', m.none || 'Nothing here')); w.append(g); m.inf = $('div', 'inf'); w.append(m.inf); p.el.append(w); this.mark(p, true); p.winKey = this.winKey(m); m.keep = keep; g.scrollTop = keep; const more = $('div', 'more'); g.after(more); m.more = () => { more.style.bottom = m.inf.offsetHeight + 'px'; more.classList.toggle('on', g.scrollTop + g.clientHeight < g.scrollHeight - 6); }; g.addEventListener('scroll', m.more, { passive: true }); m.more();
   },
+  winKey(m) { return m ? m.title + '|' + ((m.tabs || []).find((t) => t[2]) || [''])[0] : ''; },
   mark(p, first) { const m = p.menu; if (!m || !p.win) return; const L = p.win.querySelectorAll('.cell'); L.forEach((e, k) => e.classList.toggle('sel', k === m.sel)); const it = m.items[m.sel]; m.inf.innerHTML = m.list ? (m.foot ? m.foot() : '') : it ? `<b>${it.n}</b> ${it.d || ''}` + (m.foot ? `<em>${m.foot()}</em>` : '') : m.foot ? `<em>${m.foot()}</em>` : ''; if (!first && L[m.sel]) L[m.sel].scrollIntoView({ block: 'nearest' }); },
   nav(p, x, y) { const m = p.menu; if (m.tabs && (y < 0 && m.sel < (m.list ? 1 : 1) || (m.list && x))) { const i = m.tabs.findIndex((t) => t[2]), n = m.tabs[(i + (x || 1) + m.tabs.length) % m.tabs.length]; if (x || !m.items.length) { n[1](); snd('ui'); return; } } if (!m.items.length) { if (x && m.tabs) { const i = m.tabs.findIndex((t) => t[2]); m.tabs[(i + x + m.tabs.length) % m.tabs.length][1](); } return; } const el = p.win.querySelector('.cell'), cols = m.list ? 1 : max(1, floor(p.win.querySelector('.grid').clientWidth / (el.offsetWidth + 4))); if (y < 0 && m.sel - cols < 0 && m.tabs) { const i = m.tabs.findIndex((t) => t[2]); m.tabs[(i + 1) % m.tabs.length][1](); snd('ui'); return; } m.sel = clamp(m.sel + (m.list ? y : x + y * cols), 0, m.items.length - 1); this.mark(p); snd('ui'); },
   pickSel(p) { const m = p.menu, it = m && m.items[m.sel]; if (!it) return; if (it.off) { snd('clink'); m.inf.innerHTML = `<b>${it.off}</b>`; return; } it.f(); snd('ui'); },
@@ -2869,9 +2909,9 @@ const UI = {
   place(p, c) { const id = p.place, x = round(c.x), y = floor(c.y), pr = placeProblem(id, x, y); if (pr) { sayC(c, pr); snd('clink'); return; } if (startSite(c, id, x, y)) { p.place = null; say(p.team, DEF[id].name + ' marked out'); this.refresh(); } },
   crew(p) {
     if (G.melee || !G) return; const L = objs.filter((c) => c.id === 'CREW' && alive(c) && c.team === p.team), items = []; const jobs = jobList();
-    for (const c of L) { const cur = c.u === p.cur, other = G.players.some((q) => q !== p && q.cur === c.u), e = $('canvas', 'ico'); e.width = e.height = 22; e.getContext('2d').drawImage(PORT[c.col], 0, 0); items.push({ ic: e, n: c.name + ' <i>' + RANKS[rank(c)] + '</i>', d: round(c.hp) + '% health' + (c.inv.length ? ', carries ' + c.inv.map((o) => D(o).name.toLowerCase()).join(', ') : ''), r: cur ? 'You' : other ? 'Player ' + (2 - p.i) : 'Take over', f: () => { if (!other && !cur) { const w = p.menu; this.closeMenu(p); selectCrew(p, c); } } }); if (!cur && !other) for (const j of jobs) items.push({ job: 1, n: JOBS[j], on: (c.job || 'stay') === j, f: () => { c.job = j; c.path = null; c.want = 0; c.wait = 0; c.only = null; this.crew(p); }, r: '' }); }
-    const m = { title: 'Crew', list: 1, items, sel: p.menu && p.menu.crew ? p.menu.sel : 0, crew: 1, foot: () => (G.plus ? 'Orders run until you change them.' : 'Classic crews follow or wait. The work is yours.') }; this.open(p, m);
-    const cells = p.win.querySelectorAll('.cell'); let row = null; items.forEach((it, k) => { const e = cells[k]; if (it.job) { e.classList.add('job'); if (it.on) e.classList.add('act1'); if (!row) { row = $('div', 'jobs'); e.before(row); } row.append(e); } else row = null; });
+    for (const c of L) { const cur = c.u === p.cur, other = G.players.some((q) => q !== p && q.cur === c.u), e = $('canvas', 'ico'); e.width = e.height = 22; e.getContext('2d').drawImage(PORT[c.col], 0, 0); items.push({ ic: e, n: c.name + ' <i>' + RANKS[rank(c)] + '</i>', d: round(c.hp) + '% health' + (c.inv.length ? ', carries ' + c.inv.map((o) => D(o).name.toLowerCase()).join(', ') : ''), r: cur ? 'You' : other ? 'Player ' + (2 - p.i) : 'Take over', f: () => { if (!other && !cur) { const w = p.menu; this.closeMenu(p); selectCrew(p, c); } } }); if (!other) for (const j of jobs) items.push({ job: 1, n: JOBS[j], on: (c.job || 'stay') === j, f: () => { c.job = j; c.path = null; c.want = 0; c.wait = 0; c.only = null; this.crew(p); }, r: '' }); }
+    const m = { title: 'Crew', list: 1, items, sel: p.menu && p.menu.crew ? p.menu.sel : 0, crew: 1, foot: () => (G.plus ? 'Orders run until you change them.' + (L.length > 1 ? ' Your own miner starts when you take over another.' : '') : 'Classic crews follow or wait. The work is yours.') }; this.open(p, m);
+    const cells = p.win.querySelectorAll('.cell'); let row = null; items.forEach((it, k) => { const e = cells[k]; if (it.job) { e.classList.add('job'); if (it.on) e.classList.add('act1'); if (!row) { row = $('div', 'jobs'); e.before(row); } row.append(e); } else row = null; }); p.win.querySelector('.grid').scrollTop = m.keep; m.more();
   },
 
   // --- full-screen sheets
@@ -3082,7 +3122,7 @@ function loadGame(id) {
   try {
     demo = false; const S = SCEN[id]; S.seed = s.g.seed; allocLand(s.w, s.h); if (!unpack(s.mat, mat) || !unpack(s.bg, bg)) throw 0; objs = []; byId = new Map(); plats = []; parts = []; drops = []; burning = []; burnT.clear(); decos = s.decos; tick = s.tick; uidN = s.uidN;
     for (const o of s.L) { o.px = o.x; o.py = o.y; if (o.id === 'CREW') o.in = blankIn(); objs.push(o); byId.set(o.u, o); if (o.id === 'CASE') plats.push(o); } for (const o of objs) if (o.inv) o.inv = o.inv.map(O).filter(Boolean);
-    const { done, cur, ...g } = s.g; G = Object.assign(Object.create(GAME), g, { log: [], players: cur.map((u, i) => ({ i, team: 0, cur: u, cam: { x: 0, y: 0 }, vw: 400, vh: 240, menu: null, place: null })) }); Object.defineProperty(G, 'S', { value: S, enumerable: false }); G.goals = S.goals(); G.goals.forEach((q, i) => (q.done = done[i])); pathInit(); SL = null; slVer = -1;
+    const { done, cur, ...g } = s.g; G = Object.assign(Object.create(GAME), g, { log: [], players: cur.map((u, i) => ({ i, team: 0, cur: u, cam: { x: 0, y: 0 }, vw: 400, vh: 240, menu: null, place: null })) }); Object.defineProperty(G, 'S', { value: S, enumerable: false }); G.goals = S.goals(); G.goals.forEach((q, i) => (q.done = done[i])); pathInit(); SL = null; slVer = -1; for (const o of objs) if (D(o).kind === 'building' && !o.gone) layBed(o); // saves from before there were foundations
     for (let i = 0; i < N; i++) if (MOVER[mat[i]] && !SOLID[mat[i]]) { act[i] = 1; qa[qn++] = i; } UI.mapOn = false; resize(); UI.build(); for (const p of G.players) { const c = O(p.cur); if (c && c.inside) UI.building(p, c, O(c.inside)); } acc = 0; last = 0; return true;
   } catch (e) { console.error(e); store('has:' + id, null); UI.title(); return false; }
 }

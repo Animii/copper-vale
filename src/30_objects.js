@@ -184,6 +184,7 @@ function razeBuilding(o) {
   if (o.id === 'ELEVATOR') { const c = O(o.case); if (c) kill(c); }
   for (const e of [O(o.in), O(o.out)]) if (e) dropAnywhere(e);
   G.lines = G.lines.filter((l) => l[0] !== o.u && l[1] !== o.u);
+  for (const [a, b, y] of bedOf(o)) for (let Y = y; Y < y + BED; Y++) for (let X = a; X <= b; X++) if (matAt(X, Y) === GRANITE && X > 0 && X < W - 1 && Y < H - 1) setM(X, Y, ROCK); // the ruin can be cleared
   say(o.team, d.name + ' destroyed'); kill(o);
 }
 function dropAnywhere(e) { for (const c of objs) if (c.inv) c.inv = c.inv.filter((i) => i !== e); kill(e); }
@@ -306,7 +307,7 @@ function footing(x, y, range = 8) { x = floor(x); y = floor(y); for (let k = -ra
 function stepVehicle(o, d) {
   if (o.fire) { stepFire(o, d); if (o.gone) return; }
   const wet = liquid(o.x, o.y - 4), load = 1 + (o.bag ? bagN(o.bag) / 90 : 0);
-  const a = footing(o.x - d.ww, o.y, 7), b = footing(o.x + d.ww, o.y, 7), c = footing(o.x, o.y, 5);
+  const a = footing(o.x - d.ww, o.y, 9), b = footing(o.x + d.ww, o.y, 9), c = footing(o.x, o.y, 5);
   const on = o.vy >= 0 && (a !== null || b !== null || c !== null);
   if (d.float && wet) { o.vy += -0.18; o.vy *= 0.88; o.vx *= 0.96; o.y += o.vy; o.ang = (o.ang || 0) * 0.9; }
   else if (on) {
@@ -317,11 +318,11 @@ function stepVehicle(o, d) {
   } else { o.vy = min(8, o.vy + GRAV); o.ang = (o.ang || 0) * 0.96; for (let k = 0; k < ceil(abs(o.vy)); k++) { if (o.vy > 0 && (gnd(o.x - d.ww, floor(o.y)) || gnd(o.x + d.ww, floor(o.y)) || gnd(o.x, floor(o.y)))) { if (o.vy > 3) snd('clank', o.x, o.y, min(1, o.vy / 8)); o.vy = 0; break; } o.y += o.vy / ceil(abs(o.vy)); } }
   o.vx = clamp(o.vx, -4, 4);
   if (abs(o.vx) > 0.02) {
-    const n = ceil(abs(o.vx)), s = sign(o.vx);
+    const n = ceil(abs(o.vx)), s = sign(o.vx), lean = on ? clamp(-s * Math.tan(o.ang || 0), 0, 1.1) * (d.w / 2 - 2) : 0; // on a ramp the front end is higher up
     for (let k = 0; k < n; k++) {
       const nx = o.x + o.vx / n;
       let hit = nx < d.w / 2 || nx > W - d.w / 2;
-      for (let y = 7; y < d.h && !hit; y += 3) if (solid(nx + s * (d.w / 2 - 2), o.y - y)) hit = true;
+      for (let y = 7; y < d.h && !hit; y += 3) if (solid(nx + s * (d.w / 2 - 2), o.y - lean - y)) hit = true;
       if (hit) { o.vx *= -0.15; o.jam = 6; break; }
       o.x = nx;
     }
@@ -401,7 +402,7 @@ function stepTree(o, d) {
     if (abs(o.ang) > 1.5 || (abs(o.ang) > 0.5 && solid(tx, ty))) {
       snd('timber', o.x, o.y); shake(o.x, o.y, 2);
       for (let k = 0; k < 26; k++) dust(o.x + sin(o.ang) * L * rnd() + rr(-8, 8), o.y - cos(o.ang) * L * rnd() - rr(0, 9), abgr(pick([0x5d9a34, 0x7aa83a, 0x4d8a4e])), rr(-1, 1), -rr(0, 1.6));
-      for (const c of objs) if (c.id === 'CREW' && c.act !== 'dead' && !c.inside && c.job !== 'chop' && abs(c.y - o.y) < 24 && (c.x - o.x) * o.fall > 6 && (c.x - o.x) * o.fall < L) { hurt(c, 12, -1, 'tree'); fling(c, o.fall, -1.6); }
+      for (const c of objs) if (c.id === 'CREW' && c.act !== 'dead' && !c.inside && (c.job !== 'chop' || G.isPlayer(c)) && abs(c.y - o.y) < 24 && (c.x - o.x) * o.fall > 6 && (c.x - o.x) * o.fall < L) { hurt(c, 12, -1, 'tree'); fling(c, o.fall, -1.6); }
       const t = spawn('TRUNK', o.x + sin(o.ang) * 20, o.y - 3, { con: o.con, fire: o.fire });
       deco(o.x, o.y, 'STUMP');
       kill(o); G.stats.trees++;
@@ -437,8 +438,24 @@ function placeProblem(id, x, y) {
   return '';
 }
 function levelGround(x, y, half) { for (let k = -half; k <= half; k++) { for (let j = 0; j < 12; j++) { const X = floor(x + k); if (SOLID[matAt(X, y - 1 - j)] && DIGF[matAt(X, y - 1 - j)]) setM(X, y - 1 - j, AIR); if (j < 11 && !SOLID[matAt(X, y + j)]) setM(X, y + j, EARTH); } } }
+// Every building stands on a strip of granite that nobody can dig or blast away. The lift has one under each side, so its shaft stays open.
+const BED = 8, bedOf = (o) => { const x = floor(o.x), y = floor(o.y), w = ceil(D(o).w / 2); return o.id === 'ELEVATOR' ? [[x - 24, x - 16, y], [x + 16, x + 24, y]] : [[x - w, x + w, y]]; };
+const inBed = (o, X, Y) => bedOf(o).some(([a, b, y]) => X >= a && X <= b && Y >= y && Y < y + BED);
+function layBed(o) {
+  const body = [];
+  for (const q of objs) {
+    if (q === o || q.gone || q.cont || q.inside || q.y <= o.y || q.y > o.y + 40 || abs(q.x - o.x) > D(o).w / 2 + 30) continue;
+    const d = D(q);
+    if (d.kind === 'item') { if (inBed(o, q.x, q.y - 2)) { q.stuck = 0; q.rest = false; q.y = o.y - 1; q.vy = 0; } } // comes up to the surface
+    else if (d.kind !== 'building' && d.kind !== 'case' && d.kind !== 'tree') body.push([q.x, q.y, (d.w || 10) / 2 + 2, (d.h || 18) + 2]); // never wall anybody in
+  }
+  for (const [a, b, y] of bedOf(o)) for (let Y = y; Y < y + BED; Y++) for (let X = a; X <= b; X++) {
+    if (X < 1 || X >= W - 1 || Y >= H - 1 || body.some(([x, f, w, h]) => abs(X - x) <= w && Y <= f && Y >= f - h)) continue;
+    setM(X, Y, GRANITE);
+  }
+}
 function finishBuilding(o) {
-  const d = D(o);
+  const d = D(o); layBed(o);
   o.con = 100; o.hp = d.hp; snd('done', o.x, o.y); note(o.x, o.y - d.h - 6, d.name + ' finished');
   G.stats.built[o.id] = (G.stats.built[o.id] || 0) + 1;
   if (o.id === 'ELEVATOR') { const c = spawn('CASE', o.x, o.y, { of: o.u }); o.case = c.u; plats.push(c); }

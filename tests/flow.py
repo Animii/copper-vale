@@ -8,7 +8,7 @@ for sid in ("vale","ember"):
 g=Game()
 g.p.get_by_role("button",name="Copper Vale").first.click(); g.p.get_by_role("button",name="Classic").click(); g.shot("title2"); g.p.get_by_role("button",name="Start",exact=True).click(); g.p.wait_for_timeout(500)
 print("classic", g.ev("[G.id,G.plus,slots(O(G.players[0].cur)),jobList().join(),document.body.innerText.includes('Map')]")); g.shot("classic")
-g.p.locator(".who").click(); g.p.wait_for_timeout(150); g.shot("classic_crew"); g.p.get_by_role("button",name="Follow me").first.click(); g.p.wait_for_timeout(100); print("job", g.ev("objs.filter(c=>c.id==='CREW').map(c=>c.job)"))
+g.p.locator(".who").click(); g.p.wait_for_timeout(150); g.shot("classic_crew"); g.p.get_by_role("button",name="Follow").nth(1).click(); g.p.wait_for_timeout(100); print("job", g.ev("objs.filter(c=>c.id==='CREW').map(c=>c.job)"))
 g.p.locator(".win .x").click(); k=g.p.keyboard
 k.down("KeyD"); g.p.wait_for_timeout(1500); k.up("KeyD"); g.p.wait_for_timeout(1500); print("follow", g.ev("objs.filter(c=>c.id==='CREW').map(c=>[c.name,Math.round(c.x)])"))
 k.down("KeyA"); g.p.wait_for_function("O(G.players[0].cur).x<642"); k.up("KeyA"); k.press("KeyF"); g.p.wait_for_timeout(200)

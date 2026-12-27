@@ -123,7 +123,7 @@ function ctxUse(c) {
   for (const k of plats) if (abs(k.x - c.x) < 14 && abs(k.y - c.y) < 4) return { t: 'Drive lift', a: 'grab', v: k };
   let v = null, vd = 1e9;
   for (const o of objs) {
-    if (o.gone || (o.id === 'TRUNK' && c.job)) continue;
+    if (o.gone || (o.id === 'TRUNK' && c.job && !G.isPlayer(c))) continue;
     const d = D(o), dx = abs(o.x - c.x), dy = abs(o.y - c.y);
     if (d.kind === 'vehicle' ? dx < d.w / 2 + 7 && dy < 12 : d.kind === 'flyer' ? dx < 28 && dy < 20 : d.kind === 'digger' ? dx < 24 && dy < 14 : false) if (dx < vd) { vd = dx; v = o; }
   }
@@ -136,9 +136,12 @@ function ctxUse(c) {
   return null;
 }
 const cargoOf = (c) => { const v = (c.act === 'push' || c.act === 'ride') && O(c.tgt); return v && v.bag ? v : null; };
+// Miner and lorry share a cage: the use button drives the lift, this one takes the lorry.
+const cageLoad = (c) => { const k = (c.act === 'walk' || c.act === 'push') && plats.find((p) => abs(p.x - c.x) < 14 && abs(p.y - c.y) < 4); return k && (c.act === 'walk' || c.tgt === k.u) ? objs.find((o) => !o.gone && D(o).kind === 'vehicle' && o.id !== 'TRUNK' && abs(o.x - k.x) < 16 && abs(o.y - k.y) < 6) : null; };
 function ctxItem(c) {
   if (cargoOf(c)) return { t: 'Cargo', a: 'cargo' };
-  const h = held(c); if (!h || !D(h).use || c.inside || c.act === 'ride') return null;
+  const h = held(c), v = (c.act === 'push' || !h || !D(h).use) && cageLoad(c); if (v) return { t: 'Grab', a: 'grab', v };
+  if (!h || !D(h).use || c.inside || c.act === 'ride') return null;
   if (h.id === 'BREAD' && c.hp >= 100) return null;
   if (h.id === 'LINE') return netNear(c) ? { t: h.a ? 'Connect' : 'Attach' } : h.a ? { t: 'Carry to machine', off: 1 } : null;
   if ((h.id === 'KIT' || h.id === 'LOAM') && c.act !== 'walk') return null;
@@ -151,11 +154,12 @@ function doUse(c) {
   if (k.a === 'enter') enter(c, k.b);
   else if (k.a === 'leave') leave(c);
   else if (k.a === 'off') { const v = O(c.tgt); if (c.act === 'ride' && v && v.id === 'MOLE') { c.x = v.x; c.y = v.y; } c.tgt = 0; c.rope = null; setAct(c, c.act === 'push' || c.act === 'bridge' ? 'walk' : 'jump'); }
-  else if (k.a === 'grab') { c.tgt = k.v.u; setAct(c, 'push'); snd('clack', c.x, c.y, 0.5); }
+  else if (k.a === 'grab') grab(c, k.v);
   else if (k.a === 'board') { const n = objs.filter((o) => o.tgt === k.v.u && o.act === 'ride').length; if (n >= D(k.v).seats) return sayC(c, 'Full'); c.tgt = k.v.u; c.seat = n; setAct(c, 'ride'); }
   else if (k.a === 'pump') { k.p.on = k.p.on ? 0 : 1; snd('clack', c.x, c.y); }
   else if (k.a === 'call') callLift(c);
 }
+function grab(c, v) { c.tgt = v.u; setAct(c, 'push'); snd('clack', c.x, c.y, 0.5); }
 function enter(c, b) {
   c.inside = b.u; c.vx = c.vy = 0; setAct(c, 'walk'); snd('door', c.x, c.y);
   if (D(b).base) { for (const o of c.inv.filter((q) => q.id === 'GOLD' || q.id === 'MOP')) deposit(c, b, o); }
@@ -230,7 +234,7 @@ function doItem(c, arg) {
 function startSite(c, id, x, y) {
   if (!invUse(c, 'KIT') && !G.freeKit) return null;
   const d = DEF[id]; levelGround(x, y, d.w / 2);
-  const s = spawn(id, x, y, { con: 1, team: c.team, got: {} }); s.con = 2;
+  const s = spawn(id, x, y, { con: 1, team: c.team, got: {} }); s.con = 2; layBed(s);
   decos = decos.filter((q) => abs(q[0] - x) > d.w / 2 + 4 || abs(q[1] - y) > 20);
   snd('hammer', x, y); return s;
 }
@@ -311,7 +315,7 @@ function stepCrew(c) {
   collect(c);
   // Buttons that work in most states
   if (I.useP) doUse(c);
-  if (I.itemP) { if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
+  if (I.itemP) { const q = ctxItem(c); if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (q && q.a === 'grab') grab(c, q.v); else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
   const canThrow = c.act !== 'tumble' && c.act !== 'kneel' && c.act !== 'throw' && c.act !== 'bridge';
   if (plus && G.isPlayer(c)) {
     if (I.throwP && canThrow) { const k = ctxThrow(c); if (k && k.a === 'throw') c.charge = 1; else if (k && !c.cool) doThrow(c); }
@@ -518,7 +522,8 @@ function stepCrew(c) {
       for (let k = 0; k < 5; k++) for (let q = 0; q < 2; q++) if (!SOLID[matAt(X + q, Y + k)]) setM(X + q, Y + k, LOAM);
       const bx = b.x - b.dx * 5; if (bodyFree(bx, floor(b.y - b.dy * 5))) { c.x = bx; c.y = floor(b.y - b.dy * 5); } snapDown(c, 5);
       if (c.at % 10 === 0) snd('dig', c.x, c.y, 0.5);
-      if (b.n >= (plus ? 56 : 44)) setAct(c, 'walk');
+      const under = matAt(X, Y + 5), top = b.dy < 0 && b.n > 12 && SOLID[under] && under !== LOAM; // a ramp ends where it reaches the surface
+      if (top || b.n >= (plus ? 56 : 44)) setAct(c, 'walk');
       break;
     }
     case 'rope': {

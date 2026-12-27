@@ -1,6 +1,8 @@
 """Watch crew orders work alone for ten minutes per seed and list where they get stuck."""
 from pw import *
 import sys, collections
+import os, pw  # URLARG: compare with another build
+if os.environ.get('BUILD'): pw.URL=pathlib.Path(os.environ['BUILD']).resolve().as_uri()
 g=Game(); job=sys.argv[1]; sid=sys.argv[2]; seeds=[int(x) for x in sys.argv[3].split(',')]; mins=int(sys.argv[4]) if len(sys.argv)>4 else 8
 g.ev("""(()=>{ window.STK=[]; window.HL=[]; const f=findPath; findPath=function(x0,y0,x1,y1,o){ const c=objs.find(q=>q.id==='CREW'&&q.x===x0&&q.y===y0); if(c&&c.wasStuck){ STK.push([tick,c.name,c.act,Math.round(x0),Math.round(y0),c.wasStuck]); c.wasStuck=null; } return f(x0,y0,x1,y1,o); };
  const gt=goTo; goTo=function(c,x,y,r,o){ if(c.stuckT>70&&c.path&&c.path[c.pi]) c.wasStuck=[c.path[c.pi], c.path.full, Math.round(x),Math.round(y)]; return gt(c,x,y,r,o); };

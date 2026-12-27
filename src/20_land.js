@@ -250,7 +250,7 @@ function looseGround(cx, cy, r) {
   const LIM = 3400, seeds = [];
   for (let a = 0; a < TAU; a += 0.16) for (const k of [1, 3]) seeds.push([floor(cx + cos(a) * (r + k)), floor(cy + sin(a) * (r + k))]);
   const base = stampN + 1; stampN += seeds.length + 2;
-  const firm = new Set();
+  const firm = new Set(), beds = objs.filter((o) => !o.gone && D(o).kind === 'building' && abs(o.x - cx) < r + 120);
   let id = base;
   for (const [sx, sy] of seeds) {
     if (sx < 1 || sy < 1 || sx >= W - 1 || sy >= H - 1) continue;
@@ -261,7 +261,7 @@ function looseGround(cx, cy, r) {
     let held = false;
     for (let q = 0; q < list.length && !held; q++) {
       const i = list[q], x = i % W;
-      if (x < 1 || x >= W - 1 || i >= N - W) { held = true; break; }
+      if (x < 1 || x >= W - 1 || i >= N - W || (mat[i] === GRANITE && beds.some((o) => inBed(o, x, (i / W) | 0)))) { held = true; break; } // a foundation carries what hangs on it
       for (const j of [i - 1, i + 1, i - W, i + W]) {
         if (j < 0 || !SOLID[mat[j]]) continue;
         if (stampA[j] >= base) { if (stampA[j] !== id && firm.has(stampA[j])) { held = true; break; } continue; }

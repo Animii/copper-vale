@@ -31,7 +31,7 @@ const fishIn = (n, x0, x1, y0, y1) => { for (let k = 0, t = 0; k < n && t < 400;
 const batsIn = (n) => { for (let k = 0, t = 0; k < n && t < 4000; t++) { const x = ri(W - 40) + 20, y = ri(H - 80) + 60; if (matAt(x, y) === AIR && under(x, y) && !solid(x, y + 10) && y > topY(x) + 60) { let q = y; while (q > 5 && !solid(x, q - 7)) q--; spawn('BAT', x, q, { hp: 12, hang: 1 }); k++; } } };
 function camp(x, crew, bag, o = {}) {
   const y = topY(x); levelGround(x, y, 32); decos = decos.filter((d) => abs(d[0] - x) > 34);
-  const h = spawn('HUT', x, y, { team: o.team || 0, bag: { ...bag } });
+  const h = spawn('HUT', x, y, { team: o.team || 0, bag: { ...bag } }); layBed(h);
   for (let k = 0; k < crew; k++) { const cx = x + 40 + k * 15; newCrew(o.team || 0, cx, topY(cx), { col: o.team || 0 }); }
   return h;
 }
@@ -49,7 +49,7 @@ const SCEN = {
     top: TURF, deposits: [[ROCK, 9, 8, 0.45, 0.95], [COAL, 3, 6, 0.4, 0.9]],
     carve() { paintBlob(EARTH, 690, 250, 90, 50); paintBlob(EARTH, 330, 308, 60, 96); paintBlob(GOLD, 772, 262, 34, 19); paintBlob(AIR, 330, 392, 56, 17); paintBlob(CRYS, 378, 398, 13, 11); for (let x = 640; x < 860; x++) for (let y = 0; y < 14; y++) { const i = x + (topY(x) + y) * W; if (mat[i] !== TURF) mat[i] = EARTH; } },
     setup() {
-      const h = camp(150, 1, { WOOD: 4, METAL: 2, KIT: 1, FLINT: 2 }); h.noSell = 1; const w = spawn('WINDMILL', 238, topY(238)); levelGround(238, w.y, 18);
+      const h = camp(150, 1, { WOOD: 4, METAL: 2, KIT: 1, FLINT: 2 }); h.noSell = 1; const w = spawn('WINDMILL', 238, topY(238)); levelGround(238, w.y, 18); layBed(w);
       for (const [x, y] of [[662, 226], [684, 240], [706, 252], [640, 222]]) spawn('FLINT', x, y, { stuck: 1 });
       for (const x of [345, 372]) spawn('TREE', x, topY(x) + 1, { con: 1, k: x === 345 ? 0 : 2 }); plant(9, [0, 1, 2], 430, 1060, [[610, 860]]);
       for (let k = 0; k < 5; k++) spawn('CRYS', 300 + k * 13, 398, {}); G.tut = 0; G.freeze = 0;
@@ -83,7 +83,7 @@ const SCEN = {
       for (const [x, y] of [[440, 850], [930, 850], [410, 690], [970, 690], [980, 520]]) { paintBlob(CRYS, x, y, 20, 15, x); }
       box(660, 372, 692, 900, WATER); for (const y of lv.slice(1)) box(420, y, 960, y + 34, WATER); box(420, 356, 960, 374, WATER); paintBlob(GOLD, 380, 352, 26, 14); paintBlob(GOLD, 1000, 354, 24, 14);
     },
-    setup() { camp(330, 3, { ...goodsStart, METAL: 5, WOOD: 10, KIT: 2 }); const m = spawn('WINDMILL', 430, topY(430)); levelGround(430, m.y, 18); plant(18, [0, 2, 3], 20, W - 20, [[290, 470], [640, 720]]); batsIn(5); fishIn(9, 430, 950, 360, 850); seedStuff({ FLINT: 34, ROCK: 40, LOAM: 16, GOLD: 8, TFLINT: 6, SULF: 6 }); for (let k = 0; k < 6; k++) spawn('CRYS', 480 + k * 80, 850); },
+    setup() { camp(330, 3, { ...goodsStart, METAL: 5, WOOD: 10, KIT: 2 }); const m = spawn('WINDMILL', 430, topY(430)); levelGround(430, m.y, 18); layBed(m); plant(18, [0, 2, 3], 20, W - 20, [[290, 470], [640, 720]]); batsIn(5); fishIn(9, 430, 950, 360, 850); seedStuff({ FLINT: 34, ROCK: 40, LOAM: 16, GOLD: 8, TFLINT: 6, SULF: 6 }); for (let k = 0; k < 6; k++) spawn('CRYS', 480 + k * 80, 850); },
     goals: () => [HAVE('PUMP'), { k: 'WATER', n: 30, t: 'Pump water out of the mine', f: () => floor(G.stats.pumped / 500) }, SELL('CRYS', 10)],
   },
   ember: {

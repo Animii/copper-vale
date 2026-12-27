@@ -4,6 +4,49 @@
 
 For offline play, [download the game](https://github.com/Animii/copper-vale/archive/refs/heads/main.zip), extract the ZIP and open `index.html` in a browser. Saves stay in the browser you used. The website and the downloaded file have separate save slots.
 
+## Skybound
+
+Choose **Plus → Skybound** to take the helm above a working mine. The hold starts with enough boards and copper bars for three relays, six stone for blasting and a gear for the Sky Crown. In local co-op you share the airship and switch back to separate miners on the ground.
+
+To bring an existing Plus settlement, take player one to the west mill with 2 boards, 1 copper bar and 1 gear. Choose **Menu → Skybound → Launch airship**. The launch uses those materials. Open **Cargo → Pack for relay** at the mill to load up before leaving.
+
+### Your first crossing
+
+1. Open **Atlas → Fly to Verdant Reach**. Your ship arrives at the west mill.
+2. Select **Aim at vein**. Once the ship stops, press **Charge**. One stone buys a blast. Keep clear of workers and buildings.
+3. When the dust settles, press **Winch** to pick up the loose jade. You need 3 for this island and 2 more for home. If you need another haul, try a second scoop or line up above another green seam.
+4. Choose **Dock → Works → Raise relay**. Each relay takes 3 local minerals, 2 boards and 1 copper bar. It can draw on the docked hold, the west mill and the active miners in reach of that mill.
+5. Keep the spare jade aboard or unload it at the mill. Under **Fleet → New air route**, choose the goods to ship to Copper Vale. You can set a return cargo and a reserve for each leg. Choose **Start flights** and leave the menus to let the world run.
+
+| Action | Touch or mouse | Keyboard |
+| --- | --- | --- |
+| Steer | Use the stick or tap to line up | WASD or arrows |
+| Drop a charge, collect cargo | Charge, Winch | X, Space |
+| Return to the mill | Dock | C |
+| Travel, transfer goods, build | Atlas, Cargo, Works | M, T, V |
+| Switch between ship and miners | Crew, then Menu → Airship | Z |
+| Pause | Menu | Escape |
+
+Tapping the landscape on a phone never starts digging or drops a charge. To dig on foot, hold **Dig** and aim. The **Below** tab lets you take over a miner in the workings beneath the eastern lodge. You can also climb down the ladder yourself.
+
+### Beyond the mill
+
+| Island | Relay upgrade | Underground expedition |
+| --- | --- | --- |
+| Verdant Reach | Jade unlocks a longer winch and forest regrowth | Guide water to the root garden with Rose. Crews recover health on dry ground. |
+| Cinder Crag | Fire opal unlocks automatic boring rigs | Build a bridge over lava and repair the forge with Rust. Crews take less heat damage. |
+| Frostmere | Ice quartz expands the hold and freight capacity | Swim beneath the ice with Drift and ring the drowned bell. Air lasts three times as long. |
+
+Finish all three underground expeditions to unlock crew balloons across the islands. You can tackle these expeditions in any order.
+
+After the Cinder Crag relay, load 2 boards, 1 gear and 2 stone into the airship. Choose **Works → Find site** and then **Works → Deploy rig**. The borer cuts a real shaft and spends stone to break hard layers. Use the winch to collect the bin, supply more stone in Works, or assign a miner to haul the output.
+
+Once all three relays are lit, bring 2 jade, 2 fire opal, 2 ice quartz and a gear to Copper Vale. Choose **Works → Raise Sky Crown**. Keep playing with a 60-item hold and six air routes. **Town orders** in Works or Fleet lets you build cottages, a market hall and a guildhouse on each hillside. Orders wait for supplies at the local mill. Turn on a finished guild to produce gears, boards, copper bars or jewelry income.
+
+Each island keeps its own terrain, miners, stores and machinery. While you play, crews on other islands work at one sixth of the local speed. Air freight, relay construction and town projects run at full speed. Pausing or closing the game stops the simulation.
+
+## Valley expeditions
+
 Choose **Plus → Solo → Working mine** to take over an operating yard. **Start expedition** begins on untouched ground. Both choices use the same terrain, physics, crew and machines.
 
 **Plus** starts with a wind pump and two tents. Upgrade them, connect the banks and set up automatic freight. It also offers automatic wiring, production queues, machine tenders, a soil drill, the survey map and a crystal hunt after the beacon. **Classic** starts with finished buildings and keeps the separate stores, safety decks, movable pipes and physical cargo. It uses manual wiring and one production batch at a time.
@@ -143,6 +186,10 @@ Rain adds water and helps put out flames. Storms bring lightning. Wind changes g
 
 ## Saves
 
-Menu → Save game stores one expedition in this browser. Regular Plus expeditions also autosave every minute in a separate slot. Old saves move the previous shared stock to the mill once. Existing packs, carts and buildings remain in place. Return to the title screen to load either slot. Open the same file at the same path in the same browser profile to continue. Private windows and embedded previews may block storage. Versus matches do not save.
+**Menu → Save game** writes to one manual slot shared by the solo and co-op campaigns. **Load save** restores that slot. Regular Plus expeditions also autosave every minute. Use **Load autosave** for those.
+
+Skybound saves in its own slot on arrival and every 30 seconds of play. Choose **Continue flight** to return. A new Skybound campaign replaces that flight autosave when it first saves. Your regular Plus autosave stays separate.
+
+Old saves move the previous shared stock to the mill once. Existing packs, carts and buildings remain in place. Open the same file at the same path in the same browser profile to continue. Private windows and embedded previews may block storage. Versus matches do not save.
 
 All artwork is drawn by the game. Sound effects use Web Audio. No external assets or downloads are required.

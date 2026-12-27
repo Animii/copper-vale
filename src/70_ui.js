@@ -133,7 +133,7 @@ const UI = {
       }
       if (!G.melee) set(u.coin, G.wealth[p.team] + '');
       let gt = ''; if (p.i === 0 && G.id === 'first' && G.tut < TUTOR.length) gt = ''; else if (G.goals.length && p.i === 0) { const L = G.goals.filter((g) => !g.hide); const cur = L.find((g) => !g.done) || L[0]; const row = (g) => `<span class="${g.done ? 'dn' : ''}">${g.t} <em>${min(g.n, g.f())}/${g.n}</em></span>`; gt = L.length ? (p.goalBig ? L.map(row).join('') : row(cur)) : ''; } set(u.goal, gt); u.goal.style.display = gt ? '' : 'none';
-      let tip = ''; if (G.id === 'first' && G.tut < TUTOR.length && !p.menu) tip = TUTOR[G.tut].t.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + (TOUCH ? { dig: 'Dig', throw: 'Throw', use: 'Enter', item: 'Build' }[k] || k : LABEL[p.i][k]) + '</kbd>'); else if (p.place && c) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); tip = DEF[p.place].name + ': ' + (pr || 'good spot') + '. Needs ' + costText(DEF[p.place].comp) + '.'; } set(u.tip, tip); u.tip.style.display = tip ? '' : 'none';
+      let tip = ''; if (G.id === 'first' && G.tut < TUTOR.length && !p.menu) tip = TUTOR[G.tut].t.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + (TOUCH ? { dig: 'Dig', throw: 'Throw', use: TUTOR[G.tut].btn || 'Enter', item: 'Build' }[k] || k : LABEL[p.i][k]) + '</kbd>'); else if (p.place && c) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); tip = DEF[p.place].name + ': ' + (pr || 'good spot') + '. Needs ' + costText(DEF[p.place].comp) + '.'; } set(u.tip, tip); u.tip.style.display = tip ? '' : 'none';
       set(u.log, G.log.filter((l) => tick - l.at < 170 && (l.team === p.team || G.melee)).slice(-3).map((l) => `<span>${l.t}</span>`).join(''));
     }
   },

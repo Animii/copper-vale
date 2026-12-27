@@ -255,6 +255,34 @@ function mount(c, d, hi = 9) { // over the top of a wall
   for (const k of [5, 4, 6]) for (let s = -1; s <= hi; s++) { const x = c.x + d * k, y = floor(c.y) - s; if (gnd(floor(x), y) && bodyFree(x, y) && bodyFree(c.x, min(c.y, y))) { c.x = x; c.y = y; c.vx = d * 0.8; c.vy = 0; setAct(c, 'walk'); return true; } }
   return false;
 }
+// Pushing against a ledge under a low roof and getting nowhere: look for a way the body
+// fits through, a pixel at a time, and clamber along it.
+function findLedge(c, d) {
+  const X = floor(c.x), Y = floor(c.y), key = (a, b) => (a + 8) * 32 + b + 24, from = new Map([[key(0, 0), null]]), Q = [[0, 0]];
+  for (let i = 0; i < Q.length; i++) {
+    const q = Q[i], [a, b] = q;
+    if (a >= 3 && b < 0 && gnd(X + a * d, Y + b) && (a > 11 || bodyFree(X + (a + 2) * d, Y + b - 2) || bodyFree(X + (a + 2) * d, Y + b))) { const P = []; for (let k = q; k; k = from.get(key(k[0], k[1]))) P.unshift([X + k[0] * d + 0.5, Y + k[1]]); return P; }
+    for (const [u, v] of [[1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [1, 1]]) { const m = a + u, n = b + v; if (m < -7 || m > 14 || n < -22 || n > 2 || from.has(key(m, n)) || !bodyFree(X + m * d, Y + n)) continue; from.set(key(m, n), q); Q.push([m, n]); }
+  }
+  return null;
+}
+function clamber(c) { // true while it moves the miner
+  const I = c.in, d = I.x;
+  if (c.ledge) {
+    if (d !== c.dir || I.jumpP || c.act !== 'scale') { c.ledge = null; if (c.act === 'scale') fall(c); return false; }
+    c.ledgeI += PHY.scale * (1 + rank(c) * 0.06) * (G.plus ? 1.15 : 1); const n = min(c.ledge.length - 1, floor(c.ledgeI)), [x, y] = c.ledge[n];
+    if (!bodyFree(x, y)) { c.ledge = null; fall(c); return false; }
+    c.x = x; c.y = y; c.vx = c.vy = 0; c.ph += 0.13;
+    if (n === c.ledge.length - 1) { c.ledge = null; c.stall = 0; c.vx = d * 0.8; setAct(c, 'walk'); }
+    return true;
+  }
+  if (!d || I.y > 0 || (c.act !== 'walk' && c.act !== 'scale' && c.act !== 'jump' && c.act !== 'hangle')) { c.stall = 0; c.best = null; return false; }
+  const b = c.best; if (!b || b[2] !== d) { c.best = [c.x * d, -c.y, d]; c.stall = 0; return false; }
+  if (c.x * d > b[0] + 0.5 || -c.y > b[1] + 0.5) { b[0] = max(b[0], c.x * d); b[1] = max(b[1], -c.y); c.stall = 0; return false; }
+  c.stall = (c.stall || 0) + 1; if (c.stall < 14 || c.act === 'jump' || (c.tried || 0) > tick) return false; c.tried = tick + 9 + (c.u % 3);
+  const P = findLedge(c, d); if (!P) return false;
+  c.ledge = P; c.ledgeI = 0; c.dir = d; c.vx = c.vy = 0; setAct(c, 'scale'); return true;
+}
 function stepCrew(c) {
   const I = c.in, plus = G.plus;
   c.at++; if (c.cool > 0) c.cool--;
@@ -290,6 +318,7 @@ function stepCrew(c) {
 
   if (c.guide && !G.isPlayer(c) && ['walk', 'jump', 'scale', 'hangle', 'swim', 'dig', 'chop', 'build'].includes(c.act)) { stepGuide(c); return; }
   if (c.guide) c.guide = 0;
+  if (clamber(c)) return;
   const v = O(c.tgt);
   switch (c.act) {
     case 'walk': case 'throw': case 'punch': case 'kneel': {
@@ -311,7 +340,8 @@ function stepCrew(c) {
         if (go && G.hostileNear && !c.cool && !held(c)) { const e = objs.find((o) => o.id === 'CREW' && alive(o) && !o.inside && G.hostile(o.team, c.team) && (o.x - c.x) * go > 0 && abs(o.x - c.x) < 11 && abs(o.y - c.y) < 9); if (e) { punch(c); break; } }
       }
       if (c.jq > 0) c.jq--;
-      const slow = wet ? 0.6 : 1;
+      const slow = wet ? 0.6 : 1, edge = I.y <= 0 && abs(c.vx) > 0.05 && plats.length ? shaftAhead(c, c.vx) : null;
+      if (edge) waitAtShaft(c, edge);
       if (abs(c.vx) > 0.05 && !stepSide(c, c.vx * slow, 4)) {
         const d = sign(c.vx); c.vx = 0;
         if (go === d && wallAt(c.x, c.y, d) && bodyFree(c.x, c.y - 1)) { grabWall(c, d); break; }
@@ -337,8 +367,7 @@ function stepCrew(c) {
             const d = sign(c.vx);
             if (tum) { if (sp > 5) hurt(c, sp, -1, 'fall'); c.vx *= -0.4; break; }
             if (c.at > 1 && I.y <= 0 && I.x !== -d && wallAt(c.x, c.y, d) && !c.noGrip) { if (c.vy > -2.4 && mount(c, d, 7)) return; if (c.vy > -1.6 || !bodyFree(c.x, c.y - 2)) { grabWall(c, d); return; } c.vx = 0.01 * d; }
-            else if (c.vy > 0 && bodyFree(nx, c.y - 1) && !solid(nx, c.y - 2)) { c.x = nx; c.y -= 1; } else c.vx = 0;
-            break;
+            else if (c.vy > 0 && bodyFree(nx, c.y - 1) && !solid(nx, c.y - 2)) { c.x = nx; c.y -= 1; } else c.vx = 0; // sideways is blocked, falling goes on
           }
         } else c.x = nx;
         const ny = c.y + c.vy / n;
@@ -366,6 +395,7 @@ function stepCrew(c) {
       if (c.vy < 0) {
         if (!bodyFree(c.x, ny)) { if (bodyFree(c.x - d, ny)) c.x -= d; else if (bodyFree(c.x - 2 * d, ny)) c.x -= 2 * d; else { ny = c.y; if (mount(c, d)) break; if (ceilAt(c.x, c.y) && I.y < 0) { setAct(c, 'hangle'); c.dir = -d; c.vy = 0; break; } } }
       } else if (c.vy > 0 && gnd(floor(c.x), floor(c.y))) { setAct(c, 'walk'); break; }
+      else if (c.vy > 0 && onPlat(floor(c.x), floor(c.y) + 1)) { c.y = floor(c.y) + 1; setAct(c, 'walk'); break; }
       if (bodyFree(c.x, ny)) c.y = ny;
       if (!wallAt(c.x, c.y, d)) { let ok = false; for (let k = 1; k <= 3; k++) if (bodyFree(c.x + d * k, c.y) && wallAt(c.x + d * k, c.y, d)) { c.x += d * k; ok = true; break; } if (!ok) { if (want <= 0 && mount(c, d)) break; if (want > 0 || !gnd(c.x, c.y)) { fall(c); c.vy = 0; } else setAct(c, 'walk'); break; } }
       c.ph += abs(c.vy) * 0.17; if (!plus && c.vy === 0) c.ph = floor(c.ph);
@@ -397,8 +427,9 @@ function stepCrew(c) {
       let ix = I.x, iy = I.y; if (ix) c.dir = ix; if (!ix && iy <= 0) ix = c.dir;
       const vx = ix * sp, vy = iy > 0 ? sp : iy < 0 ? -sp * 0.55 : 0;
       const r = digCircle(c.x + vx, c.y - PHY.pick + (iy > 0 ? vy + 1.4 : iy < 0 ? -2.6 : 0), PHY.pick, c); // going up leaves a lip to step on
-      let moved = false;
-      if (iy < 0) moved = stepSide(c, vx, 5);
+      let moved = false; const edge = iy <= 0 && vx && plats.length ? shaftAhead(c, vx) : null;
+      if (edge) waitAtShaft(c, edge);
+      else if (iy < 0) moved = stepSide(c, vx, 5);
       else if (bodyFree(c.x + vx, c.y + vy) && !(vy > 0 && gnd(floor(c.x + vx), floor(c.y)))) { c.x += vx; c.y += vy; moved = true; }
       else if (vx && bodyFree(c.x + vx, c.y) && iy <= 0) { c.x += vx; moved = true; }
       else if (vx && bodyFree(c.x + vx, c.y - 1)) { c.x += vx; c.y -= 1; moved = true; }
@@ -432,7 +463,7 @@ function stepCrew(c) {
       if (v.id === 'CASE') {
         if (abs(v.y - c.y) > 5 || abs(v.x - c.x) > 16) { c.tgt = 0; setAct(c, 'walk'); break; }
         c.y = floor(v.y) === floor(c.y) ? c.y : v.y; c.vx = 0; c.vy = 0;
-        if (I.x || I.jumpP) { c.tgt = 0; setAct(c, 'walk'); if (I.x) c.dir = I.x; }
+        if ((I.x && !I.y) || I.jumpP) { c.tgt = 0; setAct(c, 'walk'); if (I.x) c.dir = I.x; } // a crooked thumb still drives
         break;
       }
       if (I.jumpP) { c.tgt = 0; setAct(c, 'walk'); c.jq = 4; break; }
@@ -441,7 +472,7 @@ function stepCrew(c) {
       if (I.x) { c.dir = I.x; v.dir = I.x; }
       pushVehicle(v, I.x, 1 + rank(c) * 0.08);
       const tx = v.x - c.dir * off, dx = clamp(tx - c.x, -2.6, 2.6);
-      if (abs(dx) > 0.3) stepSide(c, dx, 6);
+      if (abs(dx) > 0.3 && !(plats.length && shaftAhead(c, dx))) stepSide(c, dx, 6);
       if (!snapDown(c, 7)) { c.y += 2; }
       if (abs(v.x - c.x) > d.w / 2 + 14 || abs(v.y - c.y) > 22 || (wet && head)) { c.tgt = 0; setAct(c, 'walk'); break; }
       c.vx = 0; c.ph += abs(v.vx) * 0.12;

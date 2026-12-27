@@ -569,10 +569,28 @@ function carry(k, dy) {
     if (o === k || o.cont || o.gone || abs(o.x - k.x) > 15) continue;
     const kd = D(o).kind;
     if (kd !== 'item' && kd !== 'vehicle' && kd !== 'crew' && kd !== 'digger') continue;
+    if (dy < 0 && o.id === 'CREW' && !o.inside && (o.act === 'jump' || o.act === 'tumble' || o.act === 'scale') && o.vy > dy && o.y < k.y + 1 && o.y >= k.y + dy) { const v = o.vy - dy; o.y = k.y + dy; o.vy = 0; o.ang = 0; land(o, o.act === 'scale' ? 0 : v); o.y = k.y + dy; continue; }
     if (o.stuck || (o.id === 'CREW' && (o.inside || o.act === 'scale' || o.act === 'hangle' || o.act === 'jump' || o.act === 'rope'))) continue;
     if (abs(o.y - k.y) <= 3 && o.vy >= -0.01) { o.y = k.y + dy; if (kd === 'item') o.rest = true; }
   }
   k.y += dy;
+}
+// Is the next step the open shaft of a lift, with the cage somewhere else?
+function shaftAhead(c, dx) {
+  const nx = c.x + dx;
+  for (const k of plats) {
+    if (abs(nx - k.x) > 16 || abs(c.x - k.x) <= 15 || abs(nx - k.x) >= abs(c.x - k.x) || abs(k.y - c.y) <= 4) continue;
+    const e = O(k.of); if (!e || c.y < e.y - 14) continue;
+    let floorNear = false; for (let y = 0; y < 22 && !floorNear; y++) if (solid(k.x + sign(c.x - k.x) * 13, c.y + y)) floorNear = true;
+    if (!floorNear) return k;
+  }
+  return null;
+}
+// Miners stop at the edge instead of strolling in. Down on the stick, or a jump, still goes in.
+function waitAtShaft(c, k) {
+  c.vx = 0; if (!G.isPlayer(c) || k.goal || objs.some((q) => q.tgt === k.u && q.act === 'push')) return;
+  if (!G.plus) return sayC(c, 'The cage is away. Call it.');
+  if ((c.rang || 0) < tick) { c.rang = tick + 40; if (callLift(c) && k.goal) sayC(c, 'Calling the cage'); }
 }
 function callLift(c) {
   // Standing at a shaft and asking for the cage.

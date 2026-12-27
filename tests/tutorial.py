@@ -59,9 +59,9 @@ def steer(s):
 until(lambda s: s["tut"] >= 5, ["KeyD", "KeyE"], 30, steer); lesson(4)
 g.p.wait_for_timeout(500)
 keys("KeyA"); g.p.wait_for_timeout(650); keys(); tap("KeyD"); g.p.wait_for_timeout(200)
-for i in range(4):
+for i in range(9):
     s = st()
-    if "FLINT" not in s["inv"]: break
+    if "FLINT" not in s["inv"]: g.p.wait_for_timeout(2200); s = st(); print("  given back", s["inv"])
     g.ev(f"(O(G.players[0].cur).sel={s['inv'].index('FLINT')})")
     tap("KeyQ"); g.p.wait_for_timeout(260); g.shot(f"boom{i}"); g.p.wait_for_timeout(1300)
     if st()["tut"] >= 6: break
@@ -72,6 +72,7 @@ until(lambda s: s["tut"] >= 7, ["KeyD"], 20, sweep); lesson(6)
 last = [0, 0]
 def home(s):
     # climb out: walk left, dig if a wall is in the way and not scaling
+    if s["inside"]: keys(); return  # a second press would leave again
     if s["x"] < 158 and s["x"] > 140: keys(); tap("KeyF"); g.p.wait_for_timeout(200); return
     keys("KeyA") if s["x"] > 150 else keys("KeyD")
 until(lambda s: s["tut"] >= 8, ["KeyA"], 60, home); lesson(7)

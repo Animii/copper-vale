@@ -145,7 +145,7 @@ const TUTOR = [
   { t: 'Sold! Open Stock and take the construction kit, wood and copper bars.', k: 'use', at: [150, 0], ok: () => (me().inv && invCount(me(), 'KIT') > 0) || objs.some((o) => o.id === 'ELEVATOR') },
   { t: 'Leave the hut and walk right. Press {item} to unpack the kit and place a lift past the windmill.', k: 'item', at: [312, 0], ok: () => objs.some((o) => o.id === 'ELEVATOR') },
   { t: 'Hold {dig} at the site to build. Fetch missing wood and copper bars from the hut.', k: 'dig', at: [312, 0], ok: () => G.stats.built.ELEVATOR > 0 },
-  { t: 'Step on the cage, press {use} to drive and steer down.', k: 'use', at: [312, 0], ok: () => plats.some((p) => p.y > 340) },
+  { t: 'Step on the cage, press {use} and steer down.', k: 'use', btn: 'Drive lift', at: [312, 0], ok: () => plats.some((p) => p.y > 340) },
   { t: 'The cage broke through. Get off and collect three crystals.', k: 'move', at: [330, 398], ok: () => (G.stats.got.CRYS || 0) >= 3 },
 ];
 
@@ -248,7 +248,7 @@ function stepGoals() {
   if (G.id === 'first' && G.tut < TUTOR.length) {
     if (TUTOR[G.tut].ok()) { G.tut++; snd('goal'); }
     // Wasted every flint? The lesson goes on anyway.
-    const c = me(); if (G.tut === 5 && tick % 60 === 0 && c.inv && !c.inside && c.inv.length < slots(c) && !objs.some((o) => o.id === 'FLINT') && !objs.some((o) => o.id === 'GOLD')) { give(c, 'FLINT'); sayC(c, 'One more in my pocket'); UI.refresh(); }
+    const c = me(); if (G.tut === 5 && tick % 60 === 0 && c.inv && !c.inside && c.inv.length < slots(c) && !invCount(c, 'FLINT') && !objs.some((o) => (o.id === 'FLINT' && !o.stuck && !o.cont) || o.id === 'GOLD')) { give(c, 'FLINT'); sayC(c, 'One more in my pocket'); UI.refresh(); }
   }
   if (G.over || !G.goals.length) return;
   if (S.fail) { const f = S.fail(); if (f && tick > 60) return endGame(false, f); }

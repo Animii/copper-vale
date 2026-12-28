@@ -45,7 +45,7 @@ function stepChunk(o) {
       for (const [a, b] of o.foot) if (solid(X + a, Y + b) || Y + b >= H - 1) hits++;
       if (hits > max(1, o.foot.length * 0.06) || Y > H) {
         for (let y = o.chh - 1; y >= 0; y--) for (let x = 0; x < o.cw; x++) { const m = o.m[x + y * o.cw]; if (m) { const a = X + x, b = floor(o.y) + y; if (!SOLID[matAt(a, b)] && b >= 0 && b < H) { const w = matAt(a, b); setM(a, b, m); if (LIQ[w] && rnd() < 0.4) pxs(a, floor(o.y) - 1, rr(-1, 1), -rr(1, 3), w); } } }
-        kill(o); snd('boom', o.x + o.cw / 2, o.y + o.chh, 0.4); shake(o.x, o.y, min(8, 2 + o.vy)); for (let q = 0; q < o.cw; q += 3) { smoke(o.x + q, o.y + o.chh, 1 + ri(3), 0, rr(-0.5, 0.5)); dust(o.x + q, o.y + o.chh - 2, abgr(0x8d6a43), rr(-2, 2), -rr(0.5, 2)); }
+        kill(o); snd('slam', o.x + o.cw / 2, o.y + o.chh, 0.4); shake(o.x, o.y, min(8, 2 + o.vy)); for (let q = 0; q < o.cw; q += 3) { smoke(o.x + q, o.y + o.chh, 1 + ri(3), 0, rr(-0.5, 0.5)); dust(o.x + q, o.y + o.chh - 2, abgr(0x8d6a43), rr(-2, 2), -rr(0.5, 2)); }
         return;
       }
     }
@@ -76,13 +76,13 @@ function stepWeather() {
   const water = S.cold ? SNOW : WATER;
   if (G.rain > 0.2) { const n = G.rain * W * 0.00035; for (let k = 0; k < 3; k++) if (rnd() < n / 3) pxs(rr(3, W - 3), 1, G.wind * 0.02, S.cold ? 1 : 5, water); if (S.storm && G.rain > 0.5 && rnd() < 0.0022 * S.storm) lightning(rr(30, W - 30)); }
   if (S.meteors && tick > 1500 && rnd() < S.meteors * (0.0006 + min(0.0024, tick * 6e-8))) spawn('METEOR', rr(60, W - 60), -20, { vx: rr(-1.6, 1.6), vy: 2.4 });
-  if (S.quake && tick > 2500 && rnd() < S.quake * 0.0003) { G.quake = 110; snd('rumble', W / 2, H / 2, 3); say(0, 'Earthquake!'); }
+  if (S.quake && tick > 2500 && rnd() < S.quake * 0.0003) { G.quake = 110; snd('quake', W / 2, H / 2, 3); say(0, 'Earthquake!'); }
   if (G.quake) { G.quake--; for (const p of G.players) p.shake = max(p.shake || 0, 3); if (G.quake % 6 === 0) { const x = rr(30, W - 30), y = rr(topY(x) + 30, H - 40); if (matAt(x, y) === EARTH) { const r = rr(3, 7); digCircle(x, y, r, null); looseGround(x, y, r); } } }
-  if (S.volcano && !G.erupt && tick > (S.volcano.from || 3000) && rnd() < 0.0006) { G.erupt = { x: S.volcano.x + rr(-20, 20), t: 260 + ri(240) }; say(0, 'The mountain is erupting!'); snd('rumble', G.erupt.x, topY(G.erupt.x), 3); }
+  if (S.volcano && !G.erupt && tick > (S.volcano.from || 3000) && rnd() < 0.0006) { G.erupt = { x: S.volcano.x + rr(-20, 20), t: 260 + ri(240) }; say(0, 'The mountain is erupting!'); snd('quake', G.erupt.x, topY(G.erupt.x), 3); }
   if (G.erupt) {
     const e = G.erupt, y = topY(e.x) - 2; e.t--;
     for (let k = 0; k < 2; k++) if (rnd() < 0.8) pxs(e.x + rr(-5, 5), y - 3, rr(-2.6, 2.6), -rr(3, 6.6), LAVA);
-    if (tick % 3 === 0) smoke(e.x + rr(-8, 8), y - 8, 5, 0x66, G.wind * 0.01, -1.4); if (tick % 40 === 0) { snd('rumble', e.x, y); shake(e.x, y, 3); }
+    if (tick % 3 === 0) smoke(e.x + rr(-8, 8), y - 8, 5, 0x66, G.wind * 0.01, -1.4); if (tick % 40 === 0) { snd('quake', e.x, y); shake(e.x, y, 3); }
     if (rnd() < 0.012) { const m = spawn('METEOR', e.x, y - 14, { vx: rr(-3, 3), vy: -5 }); m.up = 1; }
     if (e.t <= 0) G.erupt = null;
   }
@@ -290,7 +290,7 @@ const lootBy = (v) => objs.some((o) => !o.gone && !o.cont && !o.stuck && D(o).ki
 const cartNear = (c) => objs.find((v) => v.id === 'LORRY' && !v.gone && !v.trip && bagN(v.bag) < D(v).cap && !(v.skip2 > tick) && abs(v.x - c.x) < 420 && abs(v.y - c.y) < 60 && !pushed(v, c) && cartLift(v, c));
 function loadCart(c, v) {
   const r = goTo(c, v.x, v.y, 17); if (r === 'fail') v.skip2 = tick + 900; if (r !== 'there') return;
-  for (const o of c.inv.slice()) if (homeItem(o) && bagN(v.bag) < D(v).cap) { invUse2(c, o); put(v.bag, o.id); } v.lowX = v.x; v.lowY = floor(v.y); snd('clack', c.x, c.y); c.wait = 8;
+  for (const o of c.inv.slice()) if (homeItem(o) && bagN(v.bag) < D(v).cap) { invUse2(c, o); put(v.bag, o.id); } v.lowX = v.x; v.lowY = floor(v.y); snd('stow', c.x, c.y); c.wait = 8;
 }
 const invUse2 = (c, o) => { c.inv = c.inv.filter((q) => q !== o); c.sel = 0; o.cont = 0; kill(o); };
 function startTrip(c, home) {

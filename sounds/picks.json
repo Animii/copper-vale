@@ -1,0 +1,169 @@
+{
+ "dig": [
+  "B"
+ ],
+ "clink": [
+  "A"
+ ],
+ "drill": [
+  "C"
+ ],
+ "fuse": [
+  "A"
+ ],
+ "boom": [
+  "A"
+ ],
+ "crumble": [
+  "A"
+ ],
+ "slam": [
+  "E"
+ ],
+ "step": [
+  "E"
+ ],
+ "jump": [
+  "A"
+ ],
+ "thud": [
+  "C"
+ ],
+ "hit": [
+  "A"
+ ],
+ "ouch": [
+  "C"
+ ],
+ "death": [
+  "E"
+ ],
+ "eat": [
+  "A"
+ ],
+ "rank": [
+  "B"
+ ],
+ "take": [
+  "A"
+ ],
+ "knock": [
+  "B"
+ ],
+ "wood": [
+  "D"
+ ],
+ "stow": [
+  "A"
+ ],
+ "lever": [
+  "C"
+ ],
+ "mop": [
+  "E"
+ ],
+ "chop": [
+  "B"
+ ],
+ "creak": [
+  "C"
+ ],
+ "timber": [
+  "E"
+ ],
+ "hammer": [
+  "A"
+ ],
+ "done": [
+  "E"
+ ],
+ "door": [
+  "A"
+ ],
+ "clank": [
+  "E"
+ ],
+ "saw": [
+  "E"
+ ],
+ "furnace": [
+  "D"
+ ],
+ "forge": [
+  "D"
+ ],
+ "bubble": [
+  "E"
+ ],
+ "throw": [
+  "D"
+ ],
+ "coin": [
+  "A"
+ ],
+ "steam": [
+  "B"
+ ],
+ "pump": [
+  "E"
+ ],
+ "grind": [
+  "C"
+ ],
+ "hum": [
+  "B"
+ ],
+ "launch": [
+  "E"
+ ],
+ "rope": [
+  "A"
+ ],
+ "hook": [
+  "A"
+ ],
+ "ignite": [
+  "E"
+ ],
+ "fire": [
+  "C"
+ ],
+ "hiss": [
+  "D"
+ ],
+ "splash": [
+  "A"
+ ],
+ "thunder": [
+  "D"
+ ],
+ "quake": [
+  "A"
+ ],
+ "squeak": [
+  "B"
+ ],
+ "wind": [
+  "B"
+ ],
+ "rain": [
+  "A"
+ ],
+ "nope": [
+  "B"
+ ],
+ "goal": [
+  "B"
+ ],
+ "win": [
+  "B"
+ ],
+ "gem": [],
+ "bell": [],
+ "ui": [
+  "D"
+ ],
+ "lose": [
+  "E"
+ ]
+}

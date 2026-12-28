@@ -285,7 +285,7 @@ function dropChunk(list) {
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (m[x + y * w] && !(y + 1 < h && m[x + (y + 1) * w])) foot.push([x, y]);
   spawn('CHUNK', x0, y0, { cw: w, chh: h, m, spr: c, foot, vy: 0, wait: 5 });
   freeStuck((x0 + x1) / 2, (y0 + y1) / 2, max(w, h) / 2, 0);
-  snd('rumble', x0 + w / 2, y0 + h / 2);
+  snd('crumble', x0 + w / 2, y0 + h / 2);
 }
 function stampChunk(o) {
   for (let y = 0; y < o.chh; y++) for (let x = 0; x < o.cw; x++) { const m = o.m[x + y * o.cw]; if (m) setM(round(o.x) + x, round(o.y) + y, m); }

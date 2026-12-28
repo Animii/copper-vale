@@ -1,0 +1,21 @@
+
+/* the page for choosing sounds */
+:root { --side: 270px; --foot: 214px; }
+#app { inset: 0 0 var(--foot) var(--side); overflow: hidden; } #ui, .sheet { pointer-events: none; } #ui * { pointer-events: none !important; }
+.side { position: fixed; inset: 0 auto 0 0; width: var(--side); display: flex; flex-direction: column; background: #231a18; border-right: 3px solid var(--edge); }
+.side .list { flex: 1; overflow-y: auto; padding: 6px 8px 12px; min-height: 0; } .grp { color: var(--gold); font-weight: 700; padding: 12px 8px 4px; }
+.side .item { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; width: 100%; text-align: left; padding: 5px 8px; border-radius: 6px; } .side .item i { font-style: normal; color: var(--dim); } .side .item b { color: #9ff0b0; } .side .item:hover { background: #ffffff10; } .side .item.on { background: #6b4527; }
+.end { padding: 10px 12px 12px; display: grid; gap: 8px; border-top: 2px solid var(--edge); } .sum { font-size: 13px; color: var(--dim); } .end textarea { width: 100%; height: 62px; font: 12px/1.4 monospace; color: var(--ink); background: #120c10; border: 1px solid #ffffff30; border-radius: 6px; padding: 6px; resize: none; }
+.foot { position: fixed; inset: auto 0 0 var(--side); height: var(--foot); background: #33221a; border-top: 3px solid var(--edge); padding: 10px 14px; display: grid; gap: 8px; align-content: start; }
+.about { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; } .about h2 { font-size: 20px; } .about p { color: #dccdb4; }
+.takes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .take { background: var(--cell); border: 2px solid transparent; border-radius: 8px; overflow: hidden; display: grid; } .take.now { border-color: var(--gold); }
+.hear { display: flex; align-items: center; gap: 8px; padding: 7px 10px; min-width: 0; } .hear .ltr { font-size: 24px; font-weight: 700; } .wave { flex: 1; min-width: 0; width: 100%; height: 36px; opacity: .55; } .now .wave { opacity: 1; }
+.use { padding: 7px; background: #00000038; font-weight: 700; } .use:hover { background: #ffffff18; } .kept .use { background: #2f6b3c; }
+.opts { display: flex; gap: 6px; flex-wrap: wrap; } .opts .on { background: linear-gradient(#f0b23c, #c67a1e); color: #2a1608; }
+.opts .none { color: #ffb3a1; } .opts .none.on { background: #8a3526; color: #fff; } .side .item em { font-style: normal; color: #ffb3a1; }
+.gate { position: absolute; inset: 0; display: grid; place-items: center; background: #120c1080; z-index: 20; }
+@media (max-width: 760px) {
+  :root { --side: 0px; --foot: 418px; } .side { inset: auto 0 0 0; width: auto; height: 112px; border: 0; z-index: 2; } .side .list { display: flex; gap: 2px; overflow: auto hidden; padding: 6px; flex: none; } .grp { display: none; } .side .item { flex: none; width: auto; white-space: nowrap; }
+  .end { grid-template-columns: 1fr auto; align-items: center; padding: 6px 10px; } .end .big { font-size: 14px; padding: 7px 12px; } .end textarea { position: fixed; left: 10px; right: 10px; bottom: 116px; width: auto; }
+  .foot { padding: 8px 10px 118px; } .hear { flex-direction: column; gap: 0; padding: 4px; } .wave { height: 24px; flex: none; } .use { font-size: 12px; padding: 7px 2px; } .takes { gap: 4px; } .opts .chip { padding: 5px 8px; font-size: 13px; }
+}

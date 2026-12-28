@@ -180,7 +180,7 @@ function razeBuilding(o) {
   for (const k in d.comp) for (let i = 0; i < ceil(d.comp[k] / 2); i++) spawn(k, o.x + rr(-d.w, d.w) / 3, o.y - rr(4, d.h * 0.7), { vx: rr(-2, 2), vy: -rr(1, 3) });
   for (const k in o.bag) for (let i = 0; i < min(12, o.bag[k]); i++) if (DEF[k].kind === 'item') spawn(k, o.x + rr(-d.w, d.w) / 3, o.y - rr(4, 20), { vx: rr(-2, 2), vy: -rr(1, 3), fresh: 40 });
   for (let i = 0; i < 26; i++) smoke(o.x + rr(-d.w, d.w) / 2, o.y - rnd() * d.h, 2 + ri(4));
-  snd('rumble', o.x, o.y); shake(o.x, o.y, 5);
+  snd('crumble', o.x, o.y); shake(o.x, o.y, 5);
   if (o.id === 'ELEVATOR') { const c = O(o.case); if (c) kill(c); }
   for (const e of [O(o.in), O(o.out)]) if (e) dropAnywhere(e);
   G.lines = G.lines.filter((l) => l[0] !== o.u && l[1] !== o.u);
@@ -276,7 +276,7 @@ function strike(o, d, v) {
 }
 function contact(o, d, v) {
   if (d.boom && v > 1.5 && !o.safe) { burst(o); return true; }
-  if (v > 1.5) snd(o.id === 'WOOD' ? 'wood' : 'clack', o.x, o.y, min(1, v / 7));
+  if (v > 1.5) snd(o.id === 'WOOD' ? 'wood' : 'knock', o.x, o.y, min(1, v / 7));
   return false;
 }
 function burst(o) {
@@ -298,7 +298,7 @@ function catchFreight(v, d) {
     if (v.id === 'BLIMP' && o.y < v.y - 14) continue;
     if (v.id === 'LORRY' && o.rest) continue;
     if (D(o).boom && hypot(o.vx, o.vy) > 5) continue;
-    put(v.bag, o.id); kill(o); snd('clack', v.x, v.y, 0.5);
+    put(v.bag, o.id); kill(o); snd('stow', v.x, v.y, 0.5);
     if (bagN(v.bag) >= d.cap) return;
   }
 }
@@ -343,7 +343,7 @@ function fireCatapult(o, c) {
   if (c) c.sel = clamp(c.sel, 0, max(0, c.inv.length - 1));
   const a = o.aim ?? 0.9, dir = o.dir || 1, P = 6.4;
   release(it, o.x + dir * 6, o.y - 22, dir * cos(a) * P, -sin(a) * P, c); it.fresh = 14;
-  o.cool = 26; snd('whoosh', o.x, o.y);
+  o.cool = 26; snd('launch', o.x, o.y);
 }
 const boxFree = (x, y, w, h) => { for (let k = -w; k <= w; k += 6) if (solid(x + k, y - 1) || solid(x + k, y - h)) return false; for (let k = 1; k < h; k += 6) if (solid(x - w, y - k) || solid(x + w, y - k)) return false; return true; };
 function stepFlyer(o, d) {
@@ -482,7 +482,7 @@ function stepPower() {
       if (n.id === 'WINDMILL') gen += min(60, abs(G.wind) * 1.1);
       else {
         if (!(n.burn > 0) && want > 0) { const f = n.bag.COAL ? 'COAL' : n.bag.WOOD ? 'WOOD' : null; if (f) { put(n.bag, f, -1); n.burn = f === 'COAL' ? 1500 : 500; } }
-        if (n.burn > 0) { n.burn--; gen += 110; if (tick % 14 === 0) smoke(n.x + 21, n.y - 53, 2 + ri(3)); if (tick % 34 === 0) snd('chug', n.x, n.y); }
+        if (n.burn > 0) { n.burn--; gen += 110; if (tick % 14 === 0) smoke(n.x + 21, n.y - 53, 2 + ri(3)); if (tick % 34 === 0) snd('steam', n.x, n.y); }
       }
     }
     let store = 0; for (const n of mills) store += n.store || 0;
@@ -501,7 +501,7 @@ function stepBuilding(o, d) {
   if (o.con < 100) {
     if ((tick + o.u) % 12 === 0) for (const i of objs) { // materials tossed onto the site count
       if (i.gone || i.cont || i.stuck || D(i).kind !== 'item' || !near(i, o.x, o.y - 4, d.w / 2 + 4)) continue;
-      const left = siteLeft(o); if (left[i.id]) { put(o.got, i.id); kill(i); snd('clack', o.x, o.y); }
+      const left = siteLeft(o); if (left[i.id]) { put(o.got, i.id); kill(i); snd('stow', o.x, o.y); }
     }
     return;
   }
@@ -523,7 +523,7 @@ function stepBuilding(o, d) {
       const r = d.make[o.job.i]; o.busy = 1;
       if (!d.use || o.pow) {
         o.job.t++;
-        if (o.id === 'FOUNDRY') { if (tick % 10 === 0) smoke(o.x + 22, o.y - 60, 2 + ri(3)); if (tick % 60 === 0) snd('fire', o.x, o.y); } else if (tick % 40 === 0) snd(o.id === 'LAB' ? 'bubble' : 'hammer', o.x, o.y, 0.6);
+        if (o.id === 'FOUNDRY') { if (tick % 10 === 0) smoke(o.x + 22, o.y - 60, 2 + ri(3)); if (tick % 60 === 0) snd('furnace', o.x, o.y); } else if (tick % 40 === 0) snd(o.id === 'LAB' ? 'bubble' : 'forge', o.x, o.y, 0.6);
         if (o.job.t >= r.t) { for (let k = 0; k < r.n; k++) eject(o, r.out); G.stats.made[r.out] = (G.stats.made[r.out] || 0) + r.n; note(o.x, o.y - d.h - 4, (r.n > 1 ? r.n + ' ' : '') + DEF[r.out].name); snd('done', o.x, o.y); o.job = null; }
       }
     }
@@ -534,7 +534,7 @@ function stepBuilding(o, d) {
 }
 // A hut close enough to carry a whole load across.
 const dockAt = (v, team) => objs.find((h) => D(h).base && ready(h) && !h.gone && h.team === team && abs(h.x - v.x) < D(h).w / 2 + 45 && v.y > h.y - 80 && v.y < h.y + 30);
-function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('clack', h.x, h.y); return n; }
+function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('stow', h.x, h.y); return n; }
 function sell(o, id, n = 1) {
   n = min(n, o.bag[id] || 0); if (!n) return;
   put(o.bag, id, -n); G.wealth[o.team] += DEF[id].value * n; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += DEF[id].value * n;
@@ -549,7 +549,7 @@ function stepPump(o) {
   if (!src.length) return;
   o.busy = 1; if (!o.pow) return;
   o.stroke = (o.stroke || 0) + 0.2;
-  if (tick % 30 === 0) snd('chug', o.x, o.y, 0.6);
+  if (tick % 30 === 0) snd('pump', o.x, o.y, 0.6);
   const u = floor(b.x), v = floor(b.y);
   for (const [x, y] of src) { for (let r = 0; r < 7; r++) { const p = u + ri(5) - 2, q = v - r; if (matAt(p, q) === AIR && q > 0) { const m = matAt(x, y); setM(x, y, AIR); setM(p, q, m); G.stats.pumped++; break; } } }
 }

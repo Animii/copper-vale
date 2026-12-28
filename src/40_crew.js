@@ -191,10 +191,10 @@ function doUse(c) {
   else if (k.a === 'off') { const v = O(c.tgt); if (c.act === 'ride' && v && v.id === 'MOLE') { c.x = v.x; c.y = v.y; } c.tgt = 0; c.rope = null; setAct(c, c.act === 'push' || c.act === 'bridge' ? 'walk' : 'jump'); }
   else if (k.a === 'grab') grab(c, k.v);
   else if (k.a === 'board') { const n = objs.filter((o) => o.tgt === k.v.u && o.act === 'ride').length; if (n >= D(k.v).seats) return sayC(c, 'Full'); c.tgt = k.v.u; c.seat = n; setAct(c, 'ride'); }
-  else if (k.a === 'pump') { k.p.on = k.p.on ? 0 : 1; snd('clack', c.x, c.y); }
+  else if (k.a === 'pump') { k.p.on = k.p.on ? 0 : 1; snd('lever', c.x, c.y); }
   else if (k.a === 'call') callLift(c);
 }
-function grab(c, v) { c.tgt = v.u; setAct(c, 'push'); snd('clack', c.x, c.y, 0.5); }
+function grab(c, v) { c.tgt = v.u; setAct(c, 'push'); snd('lever', c.x, c.y, 0.5); }
 function enter(c, b) {
   c.inside = b.u; c.vx = c.vy = 0; setAct(c, 'walk'); snd('door', c.x, c.y);
   if (D(b).base) { for (const o of c.inv.filter((q) => q.id === 'GOLD' || q.id === 'MOP')) deposit(c, b, o); }
@@ -207,7 +207,7 @@ function deposit(c, b, o) {
   if (o.id === 'MOP') { G.stats.mops = (G.stats.mops || 0) + 1; note(b.x, b.y - 50, 'Mopkin safe!', '#ffd9a0'); snd('gem', b.x, b.y); kill(o); return; }
   kill(o);
   if (D(b).base && o.id === 'GOLD') { b.bag.GOLD = (b.bag.GOLD || 0) + 1; sell(b, 'GOLD', 1); } else put(b.bag, o.id);
-  snd('clack', b.x, b.y, 0.6);
+  snd('stow', b.x, b.y, 0.6);
 }
 function doThrow(c, power = 1) {
   const k = ctxThrow(c, 1); if (!k) return;
@@ -217,7 +217,7 @@ function doThrow(c, power = 1) {
   if (k.a === 'fire') { v.dir = c.dir; return fireCatapult(v, c); }
   if (k.a === 'store') return deposit(c, k.b, h);
   c.inv.splice(c.sel, 1); c.sel = clamp(c.sel, 0, max(0, c.inv.length - 1));
-  if (k.a === 'load') { if (bagN(v.bag) < D(v).cap && h.id !== 'INTAKE' && h.id !== 'OUTLET' && h.id !== 'MOP') { put(v.bag, h.id); kill(h); snd('clack', c.x, c.y); } else { c.inv.push(h); sayC(c, 'Will not fit'); } return; }
+  if (k.a === 'load') { if (bagN(v.bag) < D(v).cap && h.id !== 'INTAKE' && h.id !== 'OUTLET' && h.id !== 'MOP') { put(v.bag, h.id); kill(h); snd('stow', c.x, c.y); } else { c.inv.push(h); sayC(c, 'Will not fit'); } return; }
   const d = c.act === 'scale' ? -c.dir : c.dir, dn = c.in.y > 0;
   let [vx, vy] = throwVel(c, power); if (dn) { vx = d * 0.5; vy = 0.3; }
   if (c.act === 'hangle' || c.act === 'swim' || (c.act === 'ride' && !c.in.throwAim)) { vx = c.vx * 0.5; vy = 0.6; }
@@ -253,7 +253,7 @@ function doItem(c, arg) {
   else if (h.id === 'LOAM') { const dy = c.in.y < 0 ? -1 : c.in.y > 0 ? 1 : 0; invUse(c, 'LOAM'); c.br = { x: c.x + c.dir * 2, y: floor(c.y), dx: c.dir, dy: dy * 0.62, n: 0 }; setAct(c, 'bridge'); }
   else if (h.id === 'LINE') {
     const b = netNear(c); if (!b) return;
-    if (!h.a) { h.a = b.u; snd('clack', c.x, c.y); sayC(c, 'Now walk to the next machine'); }
+    if (!h.a) { h.a = b.u; snd('lever', c.x, c.y); sayC(c, 'Now walk to the next machine'); }
     else if (h.a === b.u) { h.a = 0; sayC(c, 'Cable rolled up'); }
     else if (connect(h.a, b.u)) { invUse(c, 'LINE'); note(b.x, b.y - D(b).h - 8, 'Cable connected', '#a8d8ff'); snd('done', c.x, c.y); }
     else sayC(c, 'Already connected');
@@ -261,9 +261,9 @@ function doItem(c, arg) {
     if (c.rope) { c.rope = null; setAct(c, 'jump'); return; }
     const ux = c.in.x ? c.dir : c.in.y < 0 ? 0 : c.dir * 0.8, uy = -1, L = hypot(ux, uy); let x = c.x, y = c.y - 14, hit = null;
     for (let i = 0; i < 125; i++) { x += ux / L; y += uy / L; if (solid(x, y)) { hit = i; break; } }
-    snd('whoosh', c.x, c.y);
+    snd('rope', c.x, c.y);
     if (hit === null || hit < 8) return sayC(c, 'Nothing to hook');
-    c.rope = { x, y, l: hypot(x - c.x, y - (c.y - 14)) }; setAct(c, 'rope'); c.y -= 1; snd('clink', x, y);
+    c.rope = { x, y, l: hypot(x - c.x, y - (c.y - 14)) }; setAct(c, 'rope'); c.y -= 1; snd('hook', x, y);
   }
 }
 function startSite(c, id, x, y) {
@@ -534,7 +534,7 @@ function stepCrew(c) {
     case 'drill': {
       const r = c.dr, h = held(c); c.vx = c.vy = 0; c.ph += 0.26;
       if (!r || !h || !CHARGES.includes(h.id) || I.jumpP || I.digP || I.itemP) { drillDone(c); break; }
-      if (c.at % 9 === 5) { sparks(r.x, r.y, 4); snd('clink', c.x, c.y, 0.7); dust(r.x, r.y, TEX[r.m][(floor(r.x) & 127) | ((floor(r.y) & 127) << 7)], -r.u, -1); }
+      if (c.at % 9 === 5) { sparks(r.x, r.y, 4); snd('drill', c.x, c.y, 0.7); dust(r.x, r.y, TEX[r.m][(floor(r.x) & 127) | ((floor(r.y) & 127) << 7)], -r.u, -1); }
       if (c.at < DRILLT) break;
       let q = 0; for (; q < HOLE; q++) { const m = matAt(r.x + r.u * (q + 5), r.y + r.v * (q + 5)); if (!SOLID[m] || m === GRANITE) break; } // not out through the far side
       const x = r.x + r.u * q, y = r.y + r.v * q; bore(r.x - r.u * 5, r.y - r.v * 5, x, y); setCharge(c, h, x, y, h.id === 'DYNA' ? 120 : 105); drillDone(c);
@@ -599,10 +599,10 @@ const costText = (n) => Object.keys(n).map((k) => n[k] + ' ' + DEF[k].name.toLow
 // Hand materials to a site: from the pack, the ground, a lorry, or the hut next door.
 function supply(c, s) {
   const left = siteLeft(s), k = Object.keys(left); if (!k.length) return;
-  for (const o of c.inv) if (left[o.id]) { invUse(c, o.id); put(s.got, o.id); snd('clack', c.x, c.y); return; }
+  for (const o of c.inv) if (left[o.id]) { invUse(c, o.id); put(s.got, o.id); snd('stow', c.x, c.y); return; }
   for (const o of objs) {
     if (o.gone || o.cont) continue;
-    if (D(o).kind === 'item' && !o.stuck && left[o.id] && near(o, s.x, s.y - 4, D(s).w / 2 + 16)) { put(s.got, o.id); kill(o); snd('clack', c.x, c.y); return; }
-    if ((o.id === 'LORRY' && near(o, s.x, s.y, D(s).w / 2 + 30)) || (o.id === 'HUT' && ready(o) && o.team === c.team && near(o, s.x, s.y, D(s).w / 2 + (G.plus ? 90 : 50)))) for (const q of k) if (o.bag[q]) { put(o.bag, q, -1); put(s.got, q); snd('clack', c.x, c.y); return; }
+    if (D(o).kind === 'item' && !o.stuck && left[o.id] && near(o, s.x, s.y - 4, D(s).w / 2 + 16)) { put(s.got, o.id); kill(o); snd('stow', c.x, c.y); return; }
+    if ((o.id === 'LORRY' && near(o, s.x, s.y, D(s).w / 2 + 30)) || (o.id === 'HUT' && ready(o) && o.team === c.team && near(o, s.x, s.y, D(s).w / 2 + (G.plus ? 90 : 50)))) for (const q of k) if (o.bag[q]) { put(o.bag, q, -1); put(s.got, q); snd('stow', c.x, c.y); return; }
   }
 }

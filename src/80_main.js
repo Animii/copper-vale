@@ -2,7 +2,7 @@
 const canvas = document.getElementById('view'), ctx = canvas.getContext('2d', { alpha: false });
 let last = 0, acc = 0, frame = 0, fps = 60;
 function resize() {
-  const k = devicePixelRatio || 1, w = max(200, round(innerWidth * k)), h = max(200, round(innerHeight * k)); canvas.width = w; canvas.height = h; if (!G) return;
+  const k = devicePixelRatio || 1, w = max(200, round((canvas.clientWidth || innerWidth) * k)), h = max(200, round((canvas.clientHeight || innerHeight) * k)); canvas.width = w; canvas.height = h; if (!G) return;
   const n = demo ? 1 : G.players.length, side = w >= h;
   G.players.forEach((p, i) => {
     const r = n < 2 ? { x: 0, y: 0, w, h } : side ? { x: i ? ceil(w / 2) + 1 : 0, y: 0, w: floor(w / 2) - 1, h } : { x: 0, y: i ? ceil(h / 2) + 1 : 0, w, h: floor(h / 2) - 1 };
@@ -149,7 +149,7 @@ function drawMap(p) {
 function stepCam(p) { const c = O(p.cur); if (!c) return; const b = c.inside && O(c.inside), port = p.vh > p.vw, off = TOUCH && !demo ? (port ? p.vh * 0.1 : p.vh * 0.05) : 0, look = (c.in.y || 0) * (c.act === 'walk' && !c.in.x ? 26 : 8); const tx = (b ? b.x : c.x) - p.vw / 2 + c.dir * 14, ty = (b ? b.y : c.y) - 14 - p.vh / 2 + off + look; p.cam.x += (tx - p.cam.x) * 0.11; p.cam.y += (ty - p.cam.y) * 0.13; p.cam.x = W < p.vw ? (W - p.vw) / 2 : clamp(p.cam.x, 0, W - p.vw); p.cam.y = clamp(p.cam.y, -90, max(-90, H - p.vh + (TOUCH && !demo ? p.vh * 0.22 : 12))); if (p.shake) { p.shake *= 0.88; if (p.shake < 0.4) p.shake = 0; } if (p.red) p.red--; }
 function loop(t) {
   requestAnimationFrame(loop); if (!last) last = t; const dt = min(200, t - last); last = t; if (!G) return; frame++; fps = lerp(fps, 1000 / max(1, dt), 0.05); readPads();
-  const run = !UI.modal || demo; if (run) { acc += dt; let n = 0; while (acc >= 28 && n++ < 6) { acc -= 28; if (demo) demoStep(); else for (const p of G.players) feed(p); stepGame(); for (const p of G.players) { p.ox = p.cam.x; p.oy = p.cam.y; stepCam(p); } if (!demo && tick % 2000 === 0) saveGame(); if (UI.modal && !demo) break; } if (n > 6) acc = 0; } alpha = run ? acc / 28 : 1; render(); if (frame % 5 === 0) UI.hud(); if (AC && amb && frame % 20 === 0) { const c = O(G.players[0].cur), u = c && under(c.x, c.y - 10) ? 0.25 : 1; amb.wind.g.gain.setTargetAtTime(demo || UI.modal ? 0 : (abs(G.wind) / 60) * 0.07 * u, AC.currentTime, 0.6); amb.rain.g.gain.setTargetAtTime(demo || UI.modal ? 0 : G.rain * 0.09 * u, AC.currentTime, 0.6); }
+  const run = !UI.modal || demo; if (run) { acc += dt; let n = 0; while (acc >= 28 && n++ < 6) { acc -= 28; if (demo) demoStep(); else for (const p of G.players) feed(p); stepGame(); for (const p of G.players) { p.ox = p.cam.x; p.oy = p.cam.y; stepCam(p); } if (!demo && tick % 2000 === 0) saveGame(); if (UI.modal && !demo) break; } if (n > 6) acc = 0; } alpha = run ? acc / 28 : 1; render(); if (frame % 5 === 0) UI.hud(); if (frame % 20 === 0) Sound.ambience();
 }
 function render() {
   if (G.players.length > 1) { ctx.fillStyle = '#120c10'; ctx.fillRect(0, 0, canvas.width, canvas.height); }

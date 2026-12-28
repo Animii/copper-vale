@@ -35,7 +35,7 @@ kbd { font: 700 11px/1 var(--font); background: #14101480; border: 1px solid #ff
 .bars b { font-size: 13px; line-height: 1; white-space: nowrap; } .bars small { font-weight: 400; color: var(--dim); font-size: 11px; }
 .bar { display: block; height: 6px; background: #000000a0; border-radius: 3px; overflow: hidden; } .bar i { display: block; height: 100%; background: #e2453a; } .bar i.low { background: #ff8a2a; } .bar.air { height: 4px; } .bar.air i { background: #67b6f2; }
 .coin { background: #1c161ab8; border-radius: 8px; padding: 6px 10px 6px 26px; font-weight: 700; font-size: 16px; line-height: 1.1; color: var(--gold); position: relative; } .coin::before { content: ""; position: absolute; left: 9px; top: 9px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #e8a81c 60%, #8a5a08); }
-.goal { background: #1c161ab8; border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.25; text-align: left; min-width: 0; } .goal span { display: block; } .goal em, .goals em { font-style: normal; color: var(--gold); font-weight: 700; margin-left: 4px; white-space: nowrap; } .dn { opacity: .55; text-decoration: line-through; }
+.goal { background: #1c161ab8; border-radius: 8px; padding: 6px 10px; font-size: 13px; line-height: 1.25; text-align: left; min-width: 0; } .goal span { display: block; } .goal .gap { color: #b8f0a8; } .goal em, .goals em { font-style: normal; color: var(--gold); font-weight: 700; margin-left: 4px; white-space: nowrap; } .dn { opacity: .55; text-decoration: line-through; }
 .sys { margin-left: auto; display: flex; gap: 6px; }
 .tip { position: absolute; left: 50%; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: min(94%, 460px); background: #2a2018e8; border: 2px solid var(--edge); border-radius: 8px; padding: 8px 13px; font-size: 15px; text-align: center; text-wrap: balance; pointer-events: none; }
 .log { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(60px + env(safe-area-inset-top)); display: grid; gap: 2px; font-size: 13px; pointer-events: none; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
@@ -579,6 +579,11 @@ function spriteBuildings() {
     p.rect(1, 27, 28, 3, PT.planks(0xa9743f, 17, 3)); for (const x of [1, 27]) p.rect(x, 3, 2, 25, 0x7a5a38); p.rect(0, 1, 30, 3, PT.metal(0x8a8f9c, 17)); p.line(3, 4, 15, 1, 0x5a5e6a); p.rect(13, 0, 4, 2, 0x5a5e6a);
     p.line(2, 17, 27, 17, 0x7a5a38, 1); for (let x = 2; x < 29; x += 4) p.poly([[x, 28], [x + 3, 28], [x + 1.5, 30]], 0xb9bec9);
   });
+  B('DEPOT', 66, 46, (p) => { // an open shed with a hoist beam, room for ore on the right
+    p.rect(7, 15, 52, 26, lit(PT.boards(0x5a4030, 31, 5), 7, 52)); p.rect(10, 19, 15, 22, 0x2a1c16); p.rect(28, 30, 30, 1, 0x3a2618); p.rect(28, 21, 30, 1, 0x3a2618);
+    p.poly([[1, 13], [63, 9], [65, 15], [3, 19]], (x, y) => shade(PT.planks(ROOF, 31, 4)(x, y), 1.15 - (y - 9) * 0.03)); for (const x of [5, 25, 58]) p.rect(x, 16, 3, 26, lit(PT.boards(OAK, 32, 3), x, 3)); p.line(25, 25, 34, 17, DARKOAK, 2); p.line(58, 25, 50, 16, DARKOAK, 2);
+    p.rect(3, 40, 60, 6, PT.stone(STONE, 31, 5)); p.line(17, 14, 17, 21, 0x5a5e6a, 1); p.ball(17, 24, 3, 3.4, 0x4a3020); p.ball(17, 24, 2, 2.4, 0xffcf66, { amb: 1 });
+  });
   B('LORRY', 28, 17, (p) => { p.poly([[0, 1], [28, 1], [25, 13], [3, 13]], (x, y) => shade(PT.metal(0x8b8f9b, 18)(x, y), 1.14 - x * 0.012 - (y > 11 ? 0.2 : 0))); p.rect(0, 0, 28, 2, 0x5f636f); for (const x of [6, 13, 20]) p.rect(x, 3, 1, 9, 0x5f636f); });
   B('TRAIN', 30, 21, (p) => { // a small engine with its tub in one piece, short enough for the cage
     p.poly([[0, 8], [14, 8], [13, 17], [2, 17]], (x, y) => shade(PT.metal(0x7d8494, 22)(x, y), 1.14 - x * 0.02 - (y > 15 ? 0.2 : 0))); p.rect(0, 7, 14, 2, 0x565b68); p.rect(13, 14, 4, 2, 0x4a4650);
@@ -1056,6 +1061,7 @@ bd('SAWMILL', { name: 'Sawmill', w: 72, h: 50, door: -3, comp: { WOOD: 4, METAL:
 bd('FOUNDRY', { name: 'Foundry', w: 68, h: 58, door: -15, comp: { ROCK: 5, WOOD: 3 }, flam: 0.002, hp: 160, desc: 'Smelts copper bars from ore and coal.', make: [{ out: 'METAL', n: 2, need: { ORE: 2, COAL: 1 }, t: 260, auto: 1 }, { out: 'STEEL', n: 2, need: { IRON: 2, COAL: 1 }, t: 300, auto: 1 }] });
 bd('WORKSHOP', { name: 'Workshop', w: 74, h: 54, door: 18, comp: { WOOD: 5, METAL: 3 }, use: 20, net: 1, desc: 'Builds vehicles, kits and tools. Needs power.', make: [{ out: 'KIT', n: 1, need: { WOOD: 2, METAL: 1 }, t: 200 }, { out: 'LINE', n: 1, need: { METAL: 1 }, t: 140 }, { out: 'ROPE', n: 1, need: { WOOD: 1, METAL: 1 }, t: 160 }, { out: 'LAMP', n: 3, need: { METAL: 1 }, t: 120 }, { out: 'LORRY', n: 1, need: { METAL: 2 }, t: 320 }, { out: 'CATAPULT', n: 1, need: { WOOD: 3, METAL: 1 }, t: 360 }, { out: 'BLIMP', n: 1, need: { WOOD: 6, METAL: 4 }, t: 700 }, { out: 'MOLE', n: 1, need: { METAL: 6, CRYS: 2 }, t: 800 }, { out: 'PLUNGER', n: 1, need: { WOOD: 1, METAL: 1 }, t: 180 }, { out: 'PROP', n: 4, need: { WOOD: 2 }, t: 120 }, { out: 'CHUTE', n: 2, need: { WOOD: 2 }, t: 120 }, { out: 'RAIL', n: 4, need: { STEEL: 1 }, t: 140 }, { out: 'TRAIN', n: 1, need: { STEEL: 4, METAL: 2 }, t: 600 }] });
 bd('ELEVATOR', { name: 'Lift', w: 38, h: 60, comp: { WOOD: 4, METAL: 2 }, use: 25, net: 1, desc: 'Sinks its own shaft. Carries miners and lorries. Needs power.' });
+bd('DEPOT', { name: 'Depot', w: 60, h: 44, door: -17, comp: { WOOD: 5, ROCK: 3 }, claim: 1, dock: 1, desc: 'Goes beside a shaft, down in the mine. Sends ore up with the lift. Supplies come down to it.' });
 bd('PUMP', { name: 'Pump', w: 28, h: 32, comp: { WOOD: 2, METAL: 2 }, use: 22, net: 1, desc: 'Carry the intake into the water and the outlet away from it. Needs power.' });
 bd('STEAM', { name: 'Steam engine', w: 62, h: 52, door: -17, comp: { ROCK: 5, METAL: 3 }, gen: 2, net: 1, flam: 0.002, hp: 160, desc: 'Burns coal or wood for steady power.' });
 bd('LAB', { name: 'Powder lab', w: 50, h: 60, door: -11, comp: { ROCK: 5, METAL: 2 }, use: 15, net: 1, flam: 0.004, hp: 140, desc: 'Turns sulphur into explosives. Needs power.', make: [{ out: 'FLINT', n: 4, need: { SULF: 1, ROCK: 1 }, t: 150 }, { out: 'TFLINT', n: 3, need: { SULF: 1, COAL: 1 }, t: 170 }, { out: 'SFLINT', n: 2, need: { SULF: 2, COAL: 1 }, t: 220 }, { out: 'DYNA', n: 2, need: { SULF: 1, WOOD: 1 }, t: 180 }] });
@@ -1063,7 +1069,7 @@ bd('COTTAGE', { name: 'Cottage', w: 46, h: 42, comp: { WOOD: 4 }, town: 1, desc:
 bd('STORE', { name: 'Trading post', w: 62, h: 46, comp: { WOOD: 5 }, town: 1, desc: 'Pays better.' });
 bd('TAVERN', { name: 'Tavern', w: 66, h: 56, comp: { WOOD: 6 }, town: 1, desc: 'Everybody sleeps better.' });
 bd('HALL', { name: 'Town hall', w: 74, h: 84, comp: { ROCK: 8 }, town: 1, flam: 0.002, hp: 200, desc: 'It was a camp once.' });
-const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'ELEVATOR', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
+const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'ELEVATOR', 'DEPOT', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
 
 function spawn(id, x, y, o = {}) {
   const n = { u: uidN++, id, x, y, vx: 0, vy: 0, px: x, py: y, ...o };
@@ -1444,9 +1450,11 @@ function placeProblem(id, x, y) {
   let lo = -99, hi = 99;
   for (let k = -half + 3; k <= half - 3; k += 4) { const f = footing(x + k, y, 11); if (f === null || !solid(x + k, f)) return 'Needs level ground'; lo = max(lo, y - f); hi = min(hi, y - f); }
   if (lo - hi > 9) return 'Too steep here';
-  for (let k = -half + 4; k <= half - 4; k += 5) for (let j = 12; j < d.h - 4; j += 5) if (solid(x + k, y - j)) return 'Something is in the way';
+  const own = deepSite(x, y); // down in the mine the site digs its own room
+  for (let k = -half + 4; k <= half - 4; k += 5) for (let j = 12; j < d.h - 4; j += 5) if (solid(x + k, y - j) && (!own || matAt(x + k, y - j) === GRANITE)) return own ? 'Granite is in the way' : 'Something is in the way';
   if (liquid(x, y - 6)) return 'Under water';
   for (const o of objs) if (D(o).kind === 'building' && abs(o.x - x) < (D(o).w + d.w) / 2 - 3 && abs(o.y - y) < 40) return 'Too close to the ' + D(o).name.toLowerCase();
+  if (d.dock) { if (!own) return 'It goes down into the mine'; const k = plats.find((p) => O(p.of) && O(p.of).y < y - 40 && abs(p.x - x) < 90); if (!k) return 'Needs a shaft beside it that comes down to this floor'; if (abs(k.x - x) < half + 17) return 'Keep the shaft free'; }
   return '';
 }
 function levelGround(x, y, half) { for (let k = -half; k <= half; k++) { for (let j = 0; j < 12; j++) { const X = floor(x + k); if (SOLID[matAt(X, y - 1 - j)] && DIGF[matAt(X, y - 1 - j)]) setM(X, y - 1 - j, AIR); if (j < 11 && !SOLID[matAt(X, y + j)]) setM(X, y + j, EARTH); } } }
@@ -1476,6 +1484,7 @@ function finishBuilding(o) {
     // Plus crews string the first cable themselves.
     let best = null, bd2 = 340;
     for (const q of objs) if (q !== o && ready(q) && D(q).net && q.team === o.team) { const r = hypot(q.x - o.x, q.y - o.y); if (r < bd2) { bd2 = r; best = q; } }
+    if (!best && deepMode()) best = shaftHere(o); // far down: along the tunnel and up the shaft
     if (best) { G.lines.push([best.u, o.u]); note(o.x, o.y - d.h - 16, 'Cable connected', '#a8d8ff'); }
   }
 }
@@ -1539,13 +1548,14 @@ function stepBuilding(o, d) {
       }
     }
   }
-  if (o.id === 'PUMP') stepPump(o);
+  if (o.id === 'PUMP') stepPump(o); if (d.dock) stepDepot(o);
   if (o.id === 'WINDMILL') o.spin = (o.spin || 0) + G.wind * 0.0022;
   if (d.base && (tick + o.u) % 25 === 0) for (const k of Object.keys(o.bag)) if (k === 'GOLD') sell(o, 'GOLD', o.bag.GOLD);
 }
 // A hut close enough to carry a whole load across.
-const dockAt = (v, team) => objs.find((h) => D(h).base && ready(h) && !h.gone && h.team === team && abs(h.x - v.x) < D(h).w / 2 + 45 && v.y > h.y - 80 && v.y < h.y + 30);
-function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); homeGot(h, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('stow', h.x, h.y); return n; }
+// A depot also takes what stops at its shaft, on either side of it.
+const dockAt = (v, team) => objs.find((h) => (D(h).base || D(h).dock) && ready(h) && !h.gone && h.team === team && v.y > h.y - (D(h).dock ? 34 : 80) && v.y < h.y + 30 && (abs(h.x - v.x) < D(h).w / 2 + (D(h).dock ? 24 : 45) || (D(h).dock && shaftOf(h) && abs(shaftOf(h).x - v.x) < 52)));
+function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (!D(h).base) continue; homeGot(h, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('stow', h.x, h.y); return n; }
 function sell(o, id, n = 1) {
   n = min(n, o.bag[id] || 0); if (!n) return;
   put(o.bag, id, -n); const m = priceOf(id) * n; G.wealth[o.team] += m; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += m;
@@ -1567,7 +1577,7 @@ function stepPump(o) {
 
 // ------------------------------------------------------------------ lift
 function stepCase(o) {
-  const e = O(o.of); if (!e) { kill(o); plats = plats.filter((p) => p !== o); return; }
+  const e = O(o.of); if (!e) { if (o.load) for (const id in o.load) for (let k = o.load[id]; k > 0; k--) spawn(id, o.x + rr(-10, 10), o.y - 4, { vy: -1 }); kill(o); plats = plats.filter((p) => p !== o); return; }
   const rider = objs.find((c) => c.tgt === o.u && c.act === 'push');
   let want = 0;
   if (rider) { want = sign(rider.in.y); if (want) o.goal = 0; if (G.isPlayer(rider)) { o.hold = tick + 70; if (o.crew) o.goal = 0; } }
@@ -1585,7 +1595,7 @@ function stepCase(o) {
     for (let v = floor(o.y); v <= y; v++) for (let x = x0; x < x1; x++) { const m = matAt(x, v); if (!SOLID[m]) continue; if (DIGF[m]) soft++; else if (m === ROCK) hard++; else stop = m; }
     if (crank && (hard || (soft && !deepMode()))) { // in Deep Claim a hand crank gets through earth, slowly
       mv = 0; o.vy = 0; o.stall = 1; }
-    else if (stop) { if (o.goal && !o.crew) note(o.x, o.y - 24, MATNAME[stop] + ' in the way', '#ffd0a0'); mv = 0; o.vy = 0; o.goal = 0; if (tick % 30 === 0) { sparks(o.x + rr(-12, 12), o.y + 1, 4); snd('clink', o.x, o.y); if (rider) sayC(rider, MATNAME[stop] + '. Blast it out of the way.'); } }
+    else if (stop) { if (stop === GRANITE && G.gaps && (rider || mine)) draught(o.x, o.y + 10); if (o.goal && !o.crew) note(o.x, o.y - 24, MATNAME[stop] + ' in the way', '#ffd0a0'); mv = 0; o.vy = 0; o.goal = 0; if (tick % 30 === 0) { sparks(o.x + rr(-12, 12), o.y + 1, 4); snd('clink', o.x, o.y); if (rider) sayC(rider, MATNAME[stop] + (stop === GRANITE ? '. No way through.' : '. Blast it out of the way.')); } }
     else if (hard || soft) {
       const last = o.goal && !o.crew && !crank && o.goal - o.y < 23;
       mv = o.goal && !last ? 0 : crank ? 0.35 : hard ? (tick % (deepMode() ? 8 : 5) === 0 ? 1 : 0) : 0.7;
@@ -1598,6 +1608,7 @@ function stepCase(o) {
   if (mine && !o.goal) o.hold = max(o.hold || 0, tick + 200); // stopped short, but it still came for the player
   if (mv) carry(o, mv);
   if (o.vy && tick % 24 === 0) snd('hum', o.x, o.y, 0.5);
+  if (o.load) stepLoad(o, e);
   if (o.vy || o.goal) o.tail = 0; else if ((tick + o.u) % 12 === 0) hangRope(o);
 }
 function carry(k, dy) {
@@ -1755,7 +1766,7 @@ function ctxThrow(c, act = 0) {
   if (c.act === 'ride' && v && v.bag) { if (h) return { t: v.id === 'BLIMP' ? 'Drop' : 'Load', a: v.id === 'BLIMP' ? 'throw' : 'load' }; return null; }
   if (h) {
     const b = c.act === 'walk' && doorNear(c, 8);
-    if (b && (D(b).base || (D(b).make && D(b).make.some((m) => m.need[h.id])) || (b.id === 'STEAM' && (h.id === 'COAL' || h.id === 'WOOD'))) && h.id !== 'INTAKE' && h.id !== 'OUTLET') return { t: h.id === 'MOP' ? 'Bring home' : D(b).base ? 'Store' : 'Put in', a: 'store', b };
+    if (b && (D(b).base || D(b).dock || (D(b).make && D(b).make.some((m) => m.need[h.id])) || (b.id === 'STEAM' && (h.id === 'COAL' || h.id === 'WOOD'))) && h.id !== 'INTAKE' && h.id !== 'OUTLET') return { t: h.id === 'MOP' ? 'Bring home' : D(b).base || D(b).dock ? 'Store' : 'Put in', a: 'store', b };
     return batClose(c, act) ? { t: 'Punch', a: 'punch' } : { t: 'Throw', a: 'throw' };
   }
   if (batClose(c, act)) return { t: 'Punch', a: 'punch' };
@@ -1879,14 +1890,14 @@ function grab(c, v) { c.tgt = v.u; setAct(c, 'push'); snd('lever', c.x, c.y, 0.5
 function enter(c, b) {
   c.inside = b.u; c.vx = c.vy = 0; setAct(c, 'walk'); snd('door', c.x, c.y);
   if (D(b).base) { for (const o of c.inv.filter((q) => q.id === 'GOLD' || q.id === 'MOP')) deposit(c, b, o); }
-  else for (const o of c.inv.slice()) if ((D(b).make && D(b).make.some((m) => m.need[o.id])) || (b.id === 'STEAM' && (o.id === 'COAL' || o.id === 'WOOD'))) deposit(c, b, o);
+  else for (const o of c.inv.slice()) if ((D(b).dock && HAULS().includes(o.id)) || (D(b).make && D(b).make.some((m) => m.need[o.id])) || (b.id === 'STEAM' && (o.id === 'COAL' || o.id === 'WOOD'))) deposit(c, b, o);
   G.onEnter(c, b);
 }
 function leave(c) { const b = O(c.inside); c.inside = 0; if (b) { c.x = b.x + D(b).door; c.y = b.y; } setAct(c, 'walk'); snd('door', c.x, c.y); }
 function deposit(c, b, o) {
   c.inv = c.inv.filter((q) => q !== o); c.sel = clamp(c.sel, 0, max(0, c.inv.length - 1)); o.cont = 0;
   if (o.id === 'MOP') { G.stats.mops = (G.stats.mops || 0) + 1; note(b.x, b.y - 50, 'Mopkin safe!', '#ffd9a0'); snd('gem', b.x, b.y); kill(o); return; }
-  kill(o); if (!o.old) homeGot(b, o.id);
+  kill(o); if (!o.old && !D(b).dock) homeGot(b, o.id);
   if (D(b).base && o.id === 'GOLD') { b.bag.GOLD = (b.bag.GOLD || 0) + 1; sell(b, 'GOLD', 1); } else put(b.bag, o.id);
   snd('stow', b.x, b.y, 0.6);
 }
@@ -1950,7 +1961,7 @@ function doItem(c, arg) {
 }
 function startSite(c, id, x, y) {
   if (!invUse(c, 'KIT') && !G.freeKit) return null;
-  const d = DEF[id]; levelGround(x, y, d.w / 2);
+  const d = DEF[id]; if (deepSite(x, y)) carveRoom(x, y, d); levelGround(x, y, d.w / 2);
   const s = spawn(id, x, y, { con: 1, team: c.team, got: {} }); s.con = 2; layBed(s);
   decos = decos.filter((q) => abs(q[0] - x) > d.w / 2 + 4 || abs(q[1] - y) > 20);
   snd('hammer', x, y); return s;
@@ -2276,6 +2287,7 @@ function stepCrew(c) {
   if (c.act !== 'ride' && c.act !== 'push' && !(c.act === 'winch' && c.at < 90) && !bodyFree(c.x, c.y)) { let ok = false; for (let s = 1; s < 12 && !ok; s++) for (const [a, b] of [[0, -s], [s, 0], [-s, 0], [s, -s], [-s, -s]]) if (bodyFree(c.x + a, c.y + b)) { c.x += a; c.y += b; ok = true; break; } if (!ok) { digCircle(c.x, c.y - 10, 8, null); hurt(c, 0.25, -1, 'crush'); c.bur = (c.bur || 0) + 1; if (c.bur > 100 && plus && alive(c)) { c.bur = 0; for (let y = floor(c.y) - 20; y < floor(c.y); y++) for (let x = floor(c.x) - 4; x < floor(c.x) + 5; x++) if (matAt(x, y) === ROCK) { setM(x, y, AIR); if (rnd() < 0.2) dust(x, y, abgr(0x8a8078)); } snd('thud', c.x, c.y); sayC(c, 'Phew!'); } } else c.bur = 0; }
 }
 function clink(c, m) {
+  if (m === GRANITE && G.gaps && G.isPlayer(c)) draught(c.x, c.y);
   const a = c.in.y > 0 ? 1 : c.in.y < 0 ? -1 : 0; sparks(c.x + c.dir * 8, c.y - 9 + a * 8, 5); snd('clink', c.x, c.y);
   sayC(c, m === GRANITE ? 'Granite. No way through.' : MATNAME[m] + (G.plus && held(c) && CHARGES.includes(held(c).id) ? '! Drill a charge in.' : '! Needs a flint.'));
 }
@@ -2555,6 +2567,7 @@ const reserve = (c, o) => { o.res = c.u; o.resT = tick + 260; };
 const openFor = (c, o) => !o.res || o.res === c.u || o.resT < tick || !alive(O(o.res));
 const homeItem = (o) => D(o).value >= 2 && o.id !== 'LOAM' && o.id !== 'LAMP' && !o.fuse && !o.wire && (!SPANS[o.id] || o.id === 'LOAM') && o.id !== 'PROP' && o.id !== 'PLUNGER' && !o.fire && !D(o).animal;
 function bringHome(c) {
+  const s = deepMode() && sinkFor(c); if (s) { const r = goHome(c, s.x + D(s).door, s.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (!isHose(o)) deposit(c, s, o); c.wait = 12; } else if (r === 'fail') s.skip = tick + 900; return; }
   const b = baseOf(c.team); if (!b) { c.wait = 90; sayC(c, 'No hut to bring this to'); return; }
   const r = goHome(c, b.x, b.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (o.id !== 'INTAKE' && o.id !== 'OUTLET') deposit(c, b, o); snd('door', c.x, c.y, 0.5); c.wait = 12; }
 }
@@ -2575,9 +2588,9 @@ function haul(c) {
   if (rider(c)) { const v = objs.find((q) => q.trip && !q.gone && (q.trip.by === c.u || (q.trip.t < tick - 90 && !c.inv.length))) || (!c.inv.length && startTrip(c, home)); if (v) return cartJob(c, v, home); }
   if (!full && G.plus && !c.inv.length && supplyShops(c)) return;
   if (c.inv.some((o) => o.id === 'ORE' || o.id === 'IRON' || o.id === 'COAL') && G.plus && supplyShops(c)) return;
-  if (!full && fetchLoose(c, (o) => homeItem(o) && abs(o.x - home.x) < 900, 700, rider(c) ? byLift(c) : null)) return;
+  if (!full && fetchLoose(c, (o) => homeItem(o) && abs(o.x - home.x) < (G.gaps ? 1800 : 900) && !(deepMode() && trainsTake(o)), G.gaps ? 1700 : 700, rider(c) ? byLift(c) : null)) return;
   if (c.inv.length) { const v = rider(c) && cartNear(c); return v && (rawIn(v) || lootBy(v)) ? loadCart(c, v) : bringHome(c); }
-  idleAt(c, home);
+  idleAt(c, (deepMode() && sinkFor(c)) || home);
 }
 // Loot on a deep level is not far away when the lift goes there.
 function byLift(c) {
@@ -2586,10 +2599,10 @@ function byLift(c) {
 }
 // ---- the lorry on a deep level: fill it, take it up, empty it at the hut and put it back where it stood
 const RAWS = ['SUNG', 'GOLD', 'CRYS', 'IRON', 'ORE', 'SULF', 'COAL', 'ROCK'], rawIn = (v) => RAWS.reduce((n, k) => n + (v.bag[k] || 0), 0);
-const cartLift = (v, c) => plats.find((k) => { const e = O(k.of); return runs(k, c) && v.y > e.y + 60 && abs(v.x - k.x) < 420 && liftStops(k).some((s) => abs(s[1] - v.y) < 40); });
+const cartLift = (v, c) => plats.find((k) => { const e = O(k.of), h = baseOf(c.team); return runs(k, c) && h && abs(h.y - e.y) < 120 && v.y > e.y + 60 && abs(v.x - k.x) < 420 && liftStops(k).some((s) => abs(s[1] - v.y) < 40); });
 const pushed = (v, c) => objs.some((q) => q !== c && q.id === 'CREW' && q.tgt === v.u && q.act === 'push' && alive(q));
 const lootBy = (v) => objs.some((o) => !o.gone && !o.cont && !o.stuck && D(o).kind === 'item' && abs(o.x - v.x) < 380 && abs(o.y - v.y) < 60 && homeItem(o) && !(o.skip > tick));
-const cartNear = (c) => objs.find((v) => ((v.id === 'LORRY' && !v.trip) || (v.id === 'TRAIN' && v.run && v.run.go === 'idle')) && !v.gone && bagN(v.bag) < D(v).cap && !(v.skip2 > tick) && abs(v.x - c.x) < 420 && abs(v.y - c.y) < 60 && !pushed(v, c) && (v.run || cartLift(v, c)));
+const cartNear = (c) => objs.find((v) => ((v.id === 'LORRY' && !v.trip) || (v.id === 'TRAIN' && v.run && v.run.go === 'idle')) && !v.gone && bagN(v.bag) < D(v).cap && !(v.skip2 > tick) && abs(v.x - c.x) < 420 && abs(v.y - c.y) < 60 && !pushed(v, c) && (v.run || cartLift(v, c) || (deepMode() && depotFor(v, c.team))));
 function loadCart(c, v) {
   const r = goTo(c, v.x, v.y, 17); if (r === 'fail') v.skip2 = tick + 900; if (r !== 'there') return;
   for (const o of c.inv.slice()) if (homeItem(o) && bagN(v.bag) < D(v).cap) { invUse2(c, o); put(v.bag, o.id); } v.lowX = v.x; v.lowY = floor(v.y); snd('stow', c.x, c.y); c.wait = 8;
@@ -2599,6 +2612,11 @@ function startTrip(c, home) {
   if (home === c || c.act !== 'walk' || (c.path && (c.path[c.pi] || [])[2] === 5)) return null;
   for (const v of objs) {
     if (v.id !== 'LORRY' || v.gone || v.trip || v.skip > tick || !rawIn(v) || byPlayer(v, 350) || pushed(v, c)) continue;
+    const dep = deepMode() && depotFor(v, c.team);
+    if (dep) { // its own level has a depot: no need for the long way
+      if (bagN(v.bag) < D(v).cap && (lootBy(v) || objs.some((q) => q.id === 'CREW' && q !== c && alive(q) && q.job === 'haul' && !G.isPlayer(q) && q.inv.length && abs(q.x - v.x) < 420 && abs(q.y - v.y) < 60))) continue;
+      if (farOff(v, c) > 900 || objs.some((o) => o.fuse && !o.gone && hypot(o.x - v.x, o.y - v.y) < 150)) continue; v.trip = { dep: dep.u, x: v.x, y: v.y, go: 'dep', by: c.u, t: tick, pT: tick, p: [0, 0, 0, 0] }; return v;
+    }
     const low = cartLift(v, c), k = low || (v.lowY !== undefined && plats.find((q) => runs(q, c) && abs(v.x - q.x) < 420 && abs(v.y - O(q.of).y) < 60)); // loaded by the crew and carried up with the cage
     if (!k || abs(home.x - k.x) > 600 || parkedOn(k) || (onLift(v, k) && (k.goal || abs(k.vy) > 0.05))) continue;
     if (low && bagN(v.bag) < D(v).cap && (lootBy(v) || objs.some((q) => q.id === 'CREW' && q !== c && alive(q) && q.job === 'haul' && !G.isPlayer(q) && q.inv.length && abs(q.x - v.x) < 420 && abs(q.y - v.y) < 60))) continue;
@@ -2609,6 +2627,7 @@ function startTrip(c, home) {
   return null;
 }
 function cartJob(c, v, home) {
+  if (v.trip.dep) return depotTrip(c, v, O(v.trip.dep) || { gone: 1 });
   const T = v.trip, k = O(T.k), e = k && O(k.of), quit = (t, n) => { v.trip = 0; v.skip = tick + n; if (k && k.res === c.u) k.resT = 0; if (c.act === 'push') c.in.useP = 1; if (t) sayC(c, t); };
   if (!k || k.gone || !e || !ready(e) || home === c) return quit('', 2400);
   if (pushed(v, c)) return quit('', 700); // somebody else has it now
@@ -2676,7 +2695,7 @@ function mineJob(c) {
   }
   if (c.inv.length >= slots(c) && !fl) return bringHome(c);
   if (!fl) {
-    if (fetchLoose(c, (o) => LOOT(o) && hypot(o.x - b.x, o.y - b.y) < 700, 420)) return;
+    if (fetchLoose(c, (o) => LOOT(o) && hypot(o.x - b.x, o.y - b.y) < (G.gaps ? 1600 : 700), 420)) return;
     const r = goTo(c, b.x, b.y, 8); if (r === 'fail') c.wait = 120; if (r !== 'there') return;
     for (const o of c.inv.slice()) if (homeItem(o)) deposit(c, b, o);
     if (!b.bag.FLINT && G.wealth[c.team] < 10 && b.bag.ORE > 2) sell(b, 'ORE', min(6, b.bag.ORE)); // broke: sell some ore for powder
@@ -2685,7 +2704,7 @@ function mineJob(c) {
   }
   if (!c.seam || !isMine(c.seam[0], c.seam[1])) {
     c.bad = (c.bad || []).filter((q) => q[2] > tick); let bs = null, bd1 = 1e9;
-    for (let k = 0; k < 1400; k++) { const x = floor(clamp(b.x + rr(-620, 620), 8, W - 9)), y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12)); if (!MINES.includes(mat[x + y * W])) continue; if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue; const d = hypot(x - b.x, (y - b.y) * 1.3) * 0.5 + hypot(x - c.x, (y - c.y) * 1.3) + (mat[x + y * W] === GOLD ? 0 : mat[x + y * W] === CRYS ? 20 : 70); if (d > bd1) continue; const rich = richness(x, y), e = d + max(0, 0.7 - rich) * 420; if (e < bd1 && rich > 0.2 && !objs.some((q) => D(q).kind === 'building' && abs(q.x - x) < D(q).w / 2 + 30 && y < q.y + 50)) { bd1 = e; bs = [x, y]; } }
+    for (let k = 0; k < 1400; k++) { const x = floor(clamp(b.x + rr(-1, 1) * (G.gaps ? 950 : 620), 8, W - 9)), y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12)); if (!MINES.includes(mat[x + y * W])) continue; if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue; const d = hypot(x - b.x, (y - b.y) * 1.3) * 0.5 + hypot(x - c.x, (y - c.y) * 1.3) + (mat[x + y * W] === GOLD ? 0 : mat[x + y * W] === CRYS ? 20 : 70); if (d > bd1) continue; const rich = richness(x, y), e = d + max(0, 0.7 - rich) * 420; if (e < bd1 && rich > 0.2 && !objs.some((q) => D(q).kind === 'building' && abs(q.x - x) < D(q).w / 2 + 30 && y < q.y + 50)) { bd1 = e; bs = [x, y]; } }
     c.seam = bs; c.path = null; if (!bs) { sayC(c, 'No ore in reach'); c.wait = 200; return; }
   }
   let touch = null; for (let a = 0; a < 14 && !touch; a++) { const x = c.x + cos((a / 14) * TAU) * 11, y = c.y - 9 + sin((a / 14) * TAU) * 13; if (isMine(x, y) && richness(x, y) > 0.16) touch = [x, y]; }
@@ -2918,12 +2937,12 @@ function stepRails() {
   if (bad) { G.rails = R.filter((t) => !t.off); tieIx = null; }
 }
 function track(x, y, d) { // follow the rails: how long, and do they reach a lift or a hut?
-  let k = round(x / TIE), miss = 0, n = 0, px = x, py = y, dock = 0;
+  let k = round(x / TIE), miss = 0, n = 0, px = x, py = y, dock = 0, dockY = 0;
   for (let i = 0; i < 700; i++, k += d) {
-    const t = tieAt(k, py, 9); if (t) { [px, py] = t; miss = 0; n++; if (!dock && dockAt({ x: px, y: py }, 0)) dock = px; continue; }
-    const s = shaftAt(k * TIE, py); if (s) return { n, x: px, y: py, k: s, dock }; if (++miss > 3) break;
+    const t = tieAt(k, py, 9); if (t) { [px, py] = t; miss = 0; n++; if (!dock && dockAt({ x: px, y: py }, 0)) { dock = px; dockY = py; } continue; }
+    const s = shaftAt(k * TIE, py); if (s) return { n, x: px, y: py, k: s, dock, dockY }; if (++miss > 3) break;
   }
-  return { n, x: px, y: py, k: null, dock };
+  return { n, x: px, y: py, k: null, dock, dockY };
 }
 
 // ---- the ore train
@@ -2931,6 +2950,7 @@ const lowTrack = (k) => liftStops(k).filter((s) => s[1] > O(k.of).y + 40 && trac
 const HAULS = () => RAWS.filter((k) => k !== 'ROCK');
 function trainPlan(v) { // where is home from here? A text says what is missing.
   const x = v.x, y = floor(v.y), L = track(x, y, -1), R = track(x, y, 1); if (L.n + R.n < 2) return 'It needs rails under its wheels'; const here = dockAt(v, 0);
+  const dep = here ? D(here).dock : [L, R].some((q) => q.dock && D(dockAt({ x: q.dock, y: q.dockY }, 0)).dock); if (dep) return { k: 0, home: here ? (abs(L.x - x) > abs(R.x - x) ? 1 : -1) : L.dock ? -1 : 1, go: 'out' }; // back and forth to the depot
   if (here || L.dock || R.dock) { const d = here && !L.dock && !R.dock ? 0 : L.dock ? -1 : 1, k = L.k || R.k; if (k) { const s = lowTrack(k); if (s) return { k: k.u, top: here && abs(k.x - x) < 24 ? 0 : -sign(k.x - x), away: sign(s[0] - k.x), low: s[1], go: 'out' }; } return { k: 0, home: here ? (abs(L.x - x) > abs(R.x - x) ? 1 : -1) : d, go: 'out' }; }
   const s = L.k ? -1 : R.k ? 1 : 0, k = L.k || R.k; if (!s) return 'The rails must lead to the lift or to the hut'; const e = O(k.of); if (!ready(e)) return 'The lift is not finished';
   if (dockAt({ x: k.x, y: e.y }, 0)) return { k: k.u, top: 0, away: -s, low: y, go: 'out' };
@@ -2950,9 +2970,9 @@ function stepTrain(v) {
   const up = !k || v.y < e.y + 40, gap = k ? abs(v.x - k.x) : 1e9, still = k && !k.goal && abs(k.vy) < 0.05, on = k && gap < 4 && abs(k.y - v.y) <= 4;
   const go = (d, top = 2.4) => { const X = v.x + d * 9, ahead = [0, 1, 2, 3].some((q) => tieAt(round(X / TIE) + q * d, v.y, 10 + q)) || (k && abs(X - k.x) < 26 && abs(k.y - v.y) <= 5); if (!ahead) { hold(); return false; } v.dir = d; v.grab = 1; v.vx = clamp(v.vx + d * 0.13, -top, top); if (tick % 22 === 0) snd('steam', v.x, v.y, 0.6); if (tick % 7 === 0) smoke(v.x + d * 10, v.y - 20, 1 + ri(2)); return true; };
   const dock = up && dockAt(v, team);
-  if (r.go === 'home' && dock) { const m = unloadAll(v, dock, H1); if (m) { note(v.x, v.y - 26, m + ' pieces home', '#ffe9a0'); G.stats.hauled = (G.stats.hauled || 0) + m; r.trips++; } r.go = 'out'; r.wait = 36; return; }
+  if (r.go === 'home' && dock) { const m = unloadAll(v, dock, H1); if (m) { note(v.x, v.y - 26, m + (D(dock).base ? ' pieces home' : ' pieces'), '#ffe9a0'); if (D(dock).base) G.stats.hauled = (G.stats.hauled || 0) + m; r.trips++; } r.go = 'out'; r.wait = 36; return; }
   if (!k) { // rails all the way
-    if (r.go === 'home') { if (!go(r.home)) haltTrain(v, 'the rails to the hut are broken'); return; } if (r.go === 'out') { if (v.jam || !go(-r.home)) { r.go = 'idle'; r.idle = tick; } return; }
+    if (r.go === 'home') { if (!go(r.home)) haltTrain(v, 'the rails home are broken'); return; } if (r.go === 'out') { if (v.jam || !go(-r.home)) { r.go = 'idle'; r.idle = tick; } return; }
   } else {
     if (gap < 130 && r.go !== 'idle') keepCage(k, v);
     const want = r.go === 'home' ? e.y : r.low; if (on && !still) return hold();
@@ -2971,7 +2991,7 @@ function stepTrain(v) {
 
 // ---- the lift only goes as deep as its cable, and what you find down there makes a longer one
 const CABLES = [{ y: 1010, k: 'IRON', n: 10 }, { y: 1350, k: 'CRYS', n: 8 }];
-const cable0 = () => (deepMode() ? CABLES.find((q) => (G.home[q.k] || 0) < q.n) : null), cableEnd = () => { const q = cable0(); return q ? q.y : H - 8; };
+const cable0 = () => (deepMode() && !G.gaps ? CABLES.find((q) => (G.home[q.k] || 0) < q.n) : null), cableEnd = () => { const q = cable0(); return q ? q.y : H - 8; };
 const cableText = () => { const q = cable0(); return q ? 'The cable ends here. ' + q.n + ' ' + DEF[q.k].name.toLowerCase() + ' at home make a longer one (' + (G.home[q.k] || 0) + ')' : ''; };
 
 // ---- what gets unlocked by the first piece that comes home
@@ -2997,7 +3017,7 @@ const placeName = () => (deepMode() ? PLACES[min(4, G.town)] : 'Hut');
 const priceOf = (id) => (deepMode() && G.town >= 2 ? round(DEF[id].value * 1.2) : DEF[id].value);
 function newOrder(was = '') { // never the same thing twice running, or you would chop wood all day
   const has = new Set(G.orders.map((o) => o.id)), able = WANTS.filter((w) => !has.has(w[0]) && (w[0] !== was || G.deals < 1) && (!w[3] || G.home[w[3]])), next = WANTS.find((w) => w[3] && !has.has(w[0]) && !G.home[w[3]]), tease = next && !G.orders.some((o) => o.far); // one of the three always asks for something from farther down
-  const w = tease ? next : able.length ? pick(able) : next || WANTS.find((q) => !has.has(q[0])); if (!w) return; const n = round(lerp(w[1], w[2], rnd()) * (1 + min(1, G.deals * 0.06)));
+  const w = tease ? next : able.length ? pick(able) : next || WANTS.find((q) => !has.has(q[0])); if (!w) return; const n = round(lerp(w[1], w[2], rnd()) * (1 + min(1, G.deals * 0.06)) * (G.gaps && w[3] && !tease ? 1.5 : 1)); // a mine with levels can bring more
   G.orders.push({ id: w[0], n, pay: round((DEF[w[0]].value * n * (tease ? 2 : 1.7) + (tease ? 50 : 20)) / 5) * 5, far: tease ? 1 : 0, got: 0 });
 }
 function deliver(h, o) {
@@ -3069,9 +3089,137 @@ function drawPlan(g, c, p) { // where the chute or the rails would go
 
 function stepClaim() {
   if (tick % 16 === 0) sortGear(); waveOver();
-  if (!deepMode()) return; stepRoofs(); stepRails(); if (tick % 50 === 0) grow(baseOf(0));
+  if (!deepMode()) return; stepRoofs(); stepRails(); stepDown(); if (tick % 45 === 0) stepCables(); if (G.gaps && tick % 15 === 0) stepGaps(); if (tick % 50 === 0) grow(baseOf(0));
   if (tick % 20 === 0) for (const p of G.players) { const c = O(p.cur); if (!c || !alive(c)) continue; const k = under(c.x, c.y - 8) ? layerAt(c.y) : 0; if (k > G.deepest) { G.deepest = k; G.banner = { t: '<b>' + G.S.layers[k].name + '</b>, ' + metres(c.y) + ' m down. ' + G.S.layers[k].t, until: tick + 520 }; snd('goal'); } }
 }
+
+// ==== 54_depot.js
+// ------------------------------------------------------------ a mine with levels
+// Granite lies under every layer and has a single gap. The way down is a tunnel to that gap
+// and another lift. A depot beside a shaft sends up whatever crew, lorries and trains bring.
+
+// ---- the granite and its gaps
+const gapOf = (y) => (G.gaps || []).find((q) => q.y > y - 20); // the one on the way down from here
+const lifts = () => objs.filter((o) => o.id === 'ELEVATOR' && ready(o));
+const through = (q) => lifts().some((e) => abs(e.x - q.x) < q.w + 8 && e.y < q.y && q.y - e.y < 420);
+function draught(x, y) { // granite stopped somebody: which way is the gap?
+  const q = (G.gaps || []).find((g) => abs(g.y - y) < 60); if (!q || q.seen || abs(x - q.x) < q.w || (G.banner && G.banner.until > tick + 150)) return; q.seen = 1; // one message at a time
+  G.banner = { t: `<b>Granite, all the way across.</b> But you feel a draught from the ${q.x > x ? 'right' : 'left'}. The only gap is ${round(abs(q.x - x) / 10)} m over there: dig a tunnel to it.`, until: tick + 700 }; snd('goal');
+}
+function stepGaps() {
+  for (const p of G.players) {
+    const c = O(p.cur), q = c && alive(c) && !c.inside && gapOf(c.y); if (!q || q.found) continue; const up = q.y - c.y;
+    if (abs(c.x - q.x) < q.w && up < 90) { q.found = q.seen = 1; G.banner = { t: `<b>The gap in the granite!</b> ${G.plus ? 'A lift gets through here.' : ''} The site digs its own room, and the power cable comes along the tunnel.`, until: tick + 700 }; snd('goal'); }
+    else if (up < 46 && up > 0 && under(c.x, c.y - 8) && [2, 6, 10].some((k) => matAt(c.x, c.y + k) === GRANITE)) draught(c.x, c.y);
+  }
+}
+function gapHint(c) { // for the goal bar
+  const q = G.gaps && c && under(c.x, c.y - 8) && gapOf(c.y); if (!q || !q.seen || through(q) || q.y - c.y > 330) return ''; const d = q.x - c.x; return abs(d) < 24 ? '' : `Gap in the granite <em>${d < 0 ? '← ' : ''}${round(abs(d) / 10)} m${d > 0 ? ' →' : ''}</em>`;
+}
+
+// ---- building underground: the site digs its own room
+const deepSite = (x, y) => deepMode() && under(floor(x), floor(y) - 6) && y > topY(x) + 60;
+function carveRoom(x, y, d) {
+  const got = {}, hw = floor(d.w / 2) + 5, h = d.h + 4;
+  for (let Y = y - h; Y < y; Y++) for (let X = x - hw; X <= x + hw; X++) {
+    if (X < 2 || X > W - 3) continue; const cut = 9 - (Y - (y - h)); if (cut > 0 && abs(X - x) > hw - cut) continue; // corners stay round
+    const m = matAt(X, Y); if (!SOLID[m] || m === GRANITE) continue; got[m] = (got[m] || 0) + 1; setM(X, Y, AIR); if (rnd() < 0.03) dust(X, Y, TEX[m][(X & 127) | ((Y & 127) << 7)]);
+  }
+  for (const m in got) { const q = YIELD_BLAST[m]; if (q && +m !== ROCK) for (let k = floor(got[m] / q[1]); k > 0; k--) spawn(q[0], x + rr(-hw, hw) * 0.7, y - 6, { vy: -1, fresh: 20 }); }
+  for (const o of objs) if (o.stuck && !o.gone && abs(o.x - x) <= hw + 4 && o.y > y - h - 6 && o.y < y + 6) { o.stuck = 0; o.x = clamp(o.x, x - hw + 4, x + hw - 4); o.y = y - 1; o.vx = o.vy = 0; } // a flint in the wall is put down, not dropped
+  freeStuck(x, y - h / 2, max(hw, h / 2) + 2, 0); snd('crumble', x, y);
+}
+// The lift whose shaft comes down to this level: that is where the power comes from.
+function shaftHere(o) {
+  let b = null, d0 = 1e9; for (const k of plats) { const e = O(k.of); if (!e || !ready(e) || e === o || e.team !== o.team || e.y > o.y - 60) continue; if (!liftStops(k).some((s) => abs(s[1] - o.y) < 90)) continue; const d = abs(k.x - o.x); if (d < d0) { d0 = d; b = e; } }
+  return b;
+}
+function stepCables() { // a lift that was built before its tunnel reached a shaft gets its cable as soon as it does
+  if (!G.plus) return; for (const e of lifts()) { if (e.y < topY(e.x) + 60 || G.lines.some((l) => l[0] === e.u || l[1] === e.u)) continue; const b = shaftHere(e); if (b && connect(b.u, e.u)) { note(e.x, e.y - D(e).h - 16, 'Cable connected', '#a8d8ff'); snd('clank', e.x, e.y); } }
+}
+function noCable(x, y) { // for the placing tip
+  return deepSite(x, y) && !shaftHere({ x, y, team: 0 }) ? '. No shaft reaches this floor yet, so no power until a tunnel does' : '';
+}
+function cableWay(g, u, v, c) { // along the tunnel and up the shaft, not straight through the rock
+  const [t, b] = u.y < v.y ? [u, v] : [v, u]; if (!deepMode() || t.id !== 'ELEVATOR' || b.y - t.y < 90 || abs(b.x - t.x) < 40) return false;
+  const y = b.y - D(b).h * 0.6, x = t.x + sign(b.x - t.x) * 16; ln(g, x, t.y - 30, x, y - 4, c); const n = max(1, round(abs(b.x - x) / 70)); for (let k = 0; k < n; k++) cable(g, lerp(x, b.x, k / n), y - 4, lerp(x, b.x, (k + 1) / n), y - 4, c, 0.06); return true;
+}
+
+// ---- the depot
+const SKIP = 40, HEAP = 60; // what the cage takes in one go, and how much may lie about at the top
+function shaftOf(o) { // the lift that stops beside a depot
+  if (o.lkT !== undefined && tick >= o.lkT && tick - o.lkT < 30) return o.lk ? O(o.lk) || null : null; let b = null, d0 = 96;
+  for (const k of plats) { const e = O(k.of), d = abs(k.x - o.x); if (!e || k.gone || !ready(e) || e.team !== o.team || e.y > o.y - 40 || d > d0) continue; if (liftStops(k).some((s) => abs(s[1] - o.y) < 26)) { b = k; d0 = d; } }
+  o.lk = b ? b.u : 0; o.lkT = tick; return b;
+}
+const stopAt = (k, y) => { const L = liftStops(k); return L.length ? L.reduce((a, b) => (abs(b[1] - y) < abs(a[1] - y) ? b : a))[1] : y; };
+const depots = (team = 0) => objs.filter((o) => o.id === 'DEPOT' && !o.gone && ready(o) && o.team === team);
+function upTop(k) { // who takes the load at the upper end: the hut, another depot, or nobody
+  const e = O(k.of); return objs.find((h) => D(h).base && ready(h) && !h.gone && h.team === e.team && abs(h.x - e.x) < 300 && abs(h.y - e.y) < 90) || depots(e.team).find((d) => abs(d.x - e.x) < 96 && abs(d.y - e.y) < 40) || null;
+}
+const heapAt = (e) => objs.filter((o) => !o.gone && !o.cont && HAULS().includes(o.id) && abs(o.x - e.x) < 70 && abs(o.y - e.y) < 30).length;
+function hops(d, n = 1) { // how many shafts to the hut, 0 when the way is cut
+  const k = shaftOf(d); if (!k || n > 6) return 0; const h = upTop(k), e = O(k.of); if (h && D(h).base) return n;
+  const q = h && h !== d && shaftOf(h) ? h : depots(d.team).find((o) => o !== d && abs(o.y - e.y) < 90 && shaftOf(o)); return q ? hops(q, n + 1) : 0;
+}
+const depotLoad = (o) => HAULS().reduce((n, k) => n + (o.bag[k] || 0), 0);
+function stepDepot(o) {
+  if ((tick + o.u) % 6) return; const n = depotLoad(o), k = n ? shaftOf(o) : null; if (!k) { o.since = 0; return; } if (!o.since) o.since = tick;
+  if (k.load || (n < 10 && tick - o.since < 420) || o.pause > tick || !cageFree(k, o)) return;
+  const y = stopAt(k, o.y); if (!upTop(k) && heapAt(O(k.of)) > HEAP) { o.full = tick; return; }
+  if (abs(k.y - y) > 3 || abs(k.vy) > 0.05) { keepCage(k, o); sendCage(k, floor(y)); return; }
+  keepCage(k, o); const L = {}; let m = 0; for (const id of HAULS()) while (o.bag[id] && m < SKIP) { put(o.bag, id, -1); put(L, id); m++; }
+  k.load = L; k.loadT = tick + 26; k.loadBy = o.u; o.since = 0; o.pause = tick + 60; snd('stow', k.x, k.y); snd('stow', k.x + 6, k.y);
+}
+function stepLoad(k, e) { // the cage with ore on it
+  if (k.goal || abs(k.vy) > 0.05) return;
+  if (abs(k.y - e.y) <= 2) { if (tick >= (k.loadT || 0)) tipOut(k, e); return; }
+  if (tick >= (k.loadT || 0) && tick % 8 === 0 && cageFree(k, { u: k.loadBy })) sendCage(k, floor(e.y));
+}
+function tipOut(k, e) {
+  const L = k.load, n = bagN(L), h = upTop(k); k.load = 0; G.stats.lifted = (G.stats.lifted || 0) + n; snd('clank', k.x, k.y, 0.6);
+  if (h && D(h).base) { e.ropeTo = h.u; const v = { bag: L }, ids = Object.keys(L), t = 14 + abs(h.x - e.x) / 3; for (let i = 0; i < min(6, ceil(n / 7)); i++) parts.push({ k: 8, id: ids[i % ids.length], x: e.x, y: e.y - 44, x1: h.x, y1: h.y - 40, vx: 0, vy: 0, l: t + i * 9, m: t }); unloadAll(v, h, null); note(h.x, h.y - 56, n + ' pieces home', '#ffe9a0'); G.stats.hauled = (G.stats.hauled || 0) + n; return; }
+  if (h) { for (const id in L) put(h.bag, id, L[id]); note(h.x, h.y - 50, '+' + n, '#ffe9a0'); snd('stow', h.x, h.y); return; }
+  let s = 0; const near1 = depots(e.team).filter((d) => abs(d.y - e.y) < 90).sort((a, b) => abs(a.x - e.x) - abs(b.x - e.x))[0], want = near1 ? sign(near1.x - e.x) : 0; // nobody there: a heap beside the shaft, on the side it has to go
+  for (const q of [want || 1, -(want || 1)]) if (!s && gnd(floor(e.x + q * 32), floor(e.y) + 1) && bodyFree(e.x + q * 32, e.y)) s = q; if (!s) s = want || 1;
+  for (const id in L) for (let i = 0; i < L[id]; i++) spawn(id, e.x + s * rr(27, 42), e.y - rr(5, 17), { vx: s * rr(0, 0.5), vy: -0.4, fresh: 10 });
+}
+function depotInfo(o) {
+  const k = shaftOf(o); if (!k) return 'No lift stops here. The shaft must come down to this floor.'; const h = upTop(k), e = O(k.of);
+  if (!h && heapAt(e) > HEAP) return 'The heap at the top of the shaft has to go first.'; return (e.pow || !e.busy ? '' : 'No power, the cage crawls. ') + 'Ore goes up with the lift, ' + (h ? (D(h).base ? 'straight to the hut.' : 'to the depot up there.') : 'and waits in a heap at the top.');
+}
+// Supplies come the other way. The hut packs them, the cages bring them.
+function sendDown(d, id) { const n = hops(d); G.down.push({ id, to: d.u, at: tick + 150 + n * 170 }); snd('bell', d.x, d.y, 0.5); }
+function stepDown() {
+  if (!G.down.length) return; for (const q of G.down) { if (tick < q.at) continue; q.done = 1; const d = O(q.to), h = baseOf(0); if (d && ready(d)) { put(d.bag, q.id); note(d.x, d.y - 50, DEF[q.id].name, '#ffe9a0'); snd('stow', d.x, d.y); } else if (h) put(h.bag, q.id); }
+  if (G.down.some((q) => q.done)) { G.down = G.down.filter((q) => !q.done); for (const p of G.players) { const c = O(p.cur), b = c && c.inside && O(c.inside); if (b && b.id === 'DEPOT' && p.menu) UI.building(p, c, b); } }
+}
+
+// ---- what the crew makes of it
+const farOff = (o, c) => abs(o.x - c.x) + abs(o.y - c.y) * 2.5;
+function sinkFor(c) { // the depot, when it is closer than the hut
+  const h = baseOf(c.team); let b = null, d0 = h ? farOff(h, c) : 1e9; for (const d of depots(c.team)) if (!(d.skip > tick) && shaftOf(d)) { const q = farOff(d, c); if (q < d0) { d0 = q; b = d; } } return b;
+}
+const depotFor = (v, team) => depots(team).filter((d) => abs(d.y - v.y) < 60 && abs(d.x - v.x) < 1000 && shaftOf(d)).sort((a, b) => abs(a.x - v.x) - abs(b.x - v.x))[0];
+const trainsTake = (o) => G.rails.length > 0 && HAULS().includes(o.id) && onTrack(o) && objs.some((v) => v.id === 'TRAIN' && v.run && !v.gone && abs(v.y - o.y) < 70 && abs(v.x - o.x) < 900);
+function depotTrip(c, v, d) { // the lorry on its own level: push it to the depot, empty it, bring it back
+  const T = v.trip, quit = (n) => { v.trip = 0; v.skip = tick + n; if (c.act === 'push') c.in.useP = 1; };
+  if (!ready(d) || d.gone || pushed(v, c)) return quit(600); T.by = c.u; T.t = tick;
+  const p = T.p; if (hypot(v.x - p[0], v.y - p[1]) > 5 || hypot(c.x - p[2], c.y - p[3]) > 5) { T.p = [v.x, v.y, c.x, c.y]; T.pT = tick; } else if (tick - T.pT > 500) return quit(3000);
+  if (c.act !== 'push' || c.tgt !== v.u) { const r = goTo(c, v.x, v.y, 15); if (r === 'fail') quit(2400); else if (r === 'there' && c.act === 'walk') grab(c, v); return; }
+  if (T.go === 'dep') { if (dockAt(v, c.team) === d) { const n = unloadAll(v, d, RAWS); if (n) note(v.x, v.y - 26, n + ' pieces', '#ffe9a0'); T.go = 'back'; c.wait = 14; } else c.in.x = sign(d.x - v.x); return; }
+  if (abs(v.x - T.x) < 6 || v.jam) return quit(0); c.in.x = sign(T.x - v.x);
+}
+
+// ---- what there is to do
+const mineGoals = () => [
+  BROUGHT('ORE', 10, 'Bring home 10 copper ore'),
+  { k: 'gap', n: 1, f: () => (G.gaps[0].found ? 1 : 0), get t() { return G.gaps[0].seen ? 'Tunnel to the gap in the granite' : 'Go down until granite stops you'; } },
+  { k: 'lifts', n: 2, t: 'Build a second lift, down through the gap', f: () => lifts().length },
+  { k: 'depot', n: 1, t: 'Build a depot beside a shaft', f: () => depots().length },
+  BROUGHT('IRON', 40, 'Bring home 40 iron ore'), BROUGHT('CRYS', 25, 'Bring home 25 crystals'), BROUGHT('SUNG', 40, 'Bring home 40 sun gold'),
+  { k: 'town', n: 10, t: 'Fill 10 orders at the hut', f: () => G.deals },
+];
 
 // ==== 60_scen.js
 // ------------------------------------------------------------- scenarios
@@ -3252,7 +3400,7 @@ function selectCrew(p, c) {
 }
 function say(team, t) { if (!G) return; G.log.push({ t, at: tick, team }); if (G.log.length > 5) G.log.shift(); }
 
-const newState = () => ({ home: {}, roofs: [], rails: [], orders: [], deals: 0, town: 0, deepest: 0, banner: null, wave: null }); // older saves do not have these
+const newState = () => ({ home: {}, roofs: [], rails: [], orders: [], deals: 0, town: 0, deepest: 0, banner: null, wave: null, down: [] }); // older saves do not have these
 function newGame(id, o = {}) {
   const S = SCEN[id]; S.seed = o.seed || (S.random ? 1 + floor(Math.random() * 1e8) : 1000 + ORDER.indexOf(id) * 77);
   objs = []; byId = new Map(); uidN = 1; plats = []; parts = []; drops = []; burning = []; burnT.clear(); decos = []; tick = 0;
@@ -3358,41 +3506,61 @@ function endGame(win, text) { if (G.over) return; G.over = win ? 1 : 2; if (win 
 // that stops you, and the veins get thicker on the way down.
 SCEN.claim = {
   name: 'Deep Claim', tag: 'The long dig', sky: BLUE, w: 1800, h: 2000, plusOnly: 1, random: 1, start: 700, level: 290, roofs: 900, crew: 3, coins: 80, rain: 0.4, storm: 0.5,
-  desc: 'Five layers down to the sun gold. Every layer holds something new, and something that stops you. Fill orders and the camp grows into a town.',
+  desc: 'Five layers down to the sun gold, with granite between them. Find the gaps, sink new shafts, lay rails to the big veins and watch the mine and the town grow.',
   layers: [
     { y: 0, name: 'Topsoil', t: '' },
-    { y: 560, name: 'Copper belt', tint: [1.1, 0.86, 0.74], t: 'Long copper veins, and flooded caves between them. A pump clears those.' },
-    { y: 900, name: 'Hard rock', tint: [0.72, 0.78, 0.92], t: 'Iron and thick gold. No pick gets through rock here: drill and blast. Big rooms need pit props, or the roof comes down.' },
+    { y: 560, name: 'Copper belt', tint: [1.1, 0.86, 0.74], t: 'Copper. Small veins here, the big one lies off to a side. A pump clears flooded caves.' },
+    { y: 900, name: 'Hard rock', tint: [0.72, 0.78, 0.92], t: 'Iron and thick gold. Rock has to be drilled and blasted, and big rooms need pit props, or the roof comes down.' },
     { y: 1260, name: 'Gas caves', tint: [0.66, 0.9, 0.8], t: 'Crystals. The green haze explodes: open a way up and let it out before you blast.' },
     { y: 1600, name: 'The heat', tint: [0.86, 0.5, 0.46], t: 'The sun gold lies under a lake of lava. Water turns lava into rock: bring some down.' },
   ],
   ground(x) { const s = this.seed; return flat(292 + rough(x / 2.2, s, 120) + rough(x, s + 1, 36), 290, x, 520, 1120, 120); },
   top: TURF,
+  // what blobs lie about, before the veins
   deposits: [[ROCK, 20, 18, 0.05, 0.36, 2, 1], [SAND, 8, 11, 0.03, 0.15, 3, 1], [GRANITE, 7, 16, 0.4, 0.95, 3, 1], [AIR, 10, 22, 0.09, 0.36, 3, 1], [AIR, 9, 24, 0.39, 0.56, 3, 1], [AIR, 7, 28, 0.18, 0.34, 3, 1, WATER], [AIR, 5, 24, 0.58, 0.75, 3, 1], [AIR, 10, 26, 0.58, 0.75, 3, 1, GAS], [AIR, 6, 24, 0.79, 0.95, 4, 1, LAVA], [AIR, 2, 14, 0.3, 0.5, 3, 1, OIL]],
   carve() {
-    const sd = this.seed, c = this.start, up = () => rr(-0.28, 0.28), side = () => (rnd() < 0.5 ? 1 : -1);
+    const sd = this.seed, S0 = this.start + 109, up = () => rr(-0.28, 0.28), side = () => (rnd() < 0.5 ? 1 : -1), d1 = side();
+    // The way down: under every layer lies granite with a single gap, each time somewhere else.
+    const g1 = S0 + d1 * rr(380, 520), g2 = g1 - d1 * rr(620, 800), g3 = g2 + d1 * rr(500, 680), gaps = (G.gaps = [[g1, 886], [g2, 1246], [g3, 1586]].map(([x, y]) => ({ x: round(x), y, w: 62 }))), entry = [S0, g1, g2, g3];
     for (let y = 860; y < H - 26; y++) for (let x = 1; x < W - 1; x++) { // how much of a layer is rock
-      const i = x + y * W; if (mat[i] !== EARTH) continue; const w = y + WOB[x], k = w < 900 ? 9 : w < 1260 ? 0.33 : w < 1600 ? 0.54 : 0.44;
+      const i = x + y * W; if (mat[i] !== EARTH) continue; const w = y + WOB[x], k = w < 900 ? 9 : w < 1260 ? 0.36 : w < 1600 ? 0.54 : 0.44;
       if (k < 1 && noise(x / 46, y / 30, 1 << 20, sd + 11) * 0.7 + noise(x / 15, y / 11, 1 << 20, sd + 12) * 0.3 > k) mat[i] = ROCK;
     }
-    const some = (m, n, y0, y1, l0, l1, a, b) => { for (let k = 0; k < n; k++) { const d = side(), len = rr(l0, l1), x = clamp((k + rnd()) * (W / n), d > 0 ? 20 : len + 20, d > 0 ? W - len - 20 : W - 20); seam(m, x, rr(y0, y1), len, a * rr(0.85, 1.15), b * rr(0.85, 1.15), d, up()); } };
+    // Small veins all over a layer, but not where you come in.
+    const some = (m, n, y0, y1, l0, l1, a, b, l = -1) => { for (let k = 0; k < n; k++) { const d = side(), len = rr(l0, l1), x = clamp((k + rnd()) * (W / n), d > 0 ? 20 : len + 20, d > 0 ? W - len - 20 : W - 20), y = rr(y0, y1), r0 = a * rr(0.85, 1.15), r1 = b * rr(0.85, 1.15), t = up(); if (l >= 0 && max(x, x + d * len) > entry[l] - 260 && min(x, x + d * len) < entry[l] + 260) continue; seam(m, x, y, len, r0, r1, d, t); } };
+    // The big ones: a whole body of ore, worth rails and a train.
+    const lode = (m, x, y, rx, ry) => { const s = ri(1e6); x = clamp(x, rx + 30, W - rx - 30); for (let Y = floor(y - ry * 1.5); Y < y + ry * 1.5; Y++) for (let X = floor(x - rx * 1.4); X < x + rx * 1.4; X++) { if (X < 2 || X > W - 3) continue; const i = X + Y * W, q = mat[i]; if (!bg[i] || q === GRANITE || q === TURF) continue; if (hypot((X - x) / rx, (Y - y) / ry) + (noise(X / 30, Y / 17, 1 << 20, s) - 0.5) * 0.75 + (noise(X / 6, Y / 6, 1 << 20, s + 1) - 0.5) * 0.22 < 0.92) mat[i] = m; } };
     some(COAL, 7, 390, 540, 110, 190, 5, 8); some(GOLD, 4, 410, 540, 60, 100, 6, 8);
-    some(ORE, 9, 600, 870, 200, 340, 8, 12); some(GOLD, 5, 580, 880, 110, 180, 8, 11); some(SULF, 5, 580, 880, 80, 130, 5, 8); some(COAL, 4, 580, 860, 120, 200, 7, 9);
-    some(IRON, 9, 930, 1230, 240, 380, 9, 13); some(GOLD, 6, 930, 1240, 200, 320, 12, 16); some(COAL, 4, 930, 1230, 140, 220, 8, 10);
-    some(CRYS, 10, 1290, 1580, 90, 160, 6, 9); some(GOLD, 2, 1290, 1580, 200, 300, 13, 17); some(SULF, 5, 1290, 1580, 100, 160, 7, 9); some(IRON, 4, 1290, 1580, 200, 300, 10, 13);
+    some(ORE, 7, 600, 850, 90, 150, 6, 9, 0); some(GOLD, 5, 580, 860, 80, 130, 8, 11, 0); some(SULF, 5, 580, 860, 80, 130, 5, 8); some(COAL, 4, 580, 850, 120, 200, 7, 9);
+    some(IRON, 6, 940, 1210, 90, 150, 7, 9, 1); some(GOLD, 6, 940, 1210, 110, 170, 12, 16, 1); some(COAL, 4, 940, 1210, 140, 220, 8, 10);
+    some(CRYS, 6, 1300, 1550, 60, 100, 6, 8, 2); some(GOLD, 3, 1300, 1550, 140, 200, 13, 17, 2); some(SULF, 5, 1300, 1550, 100, 160, 7, 9); some(IRON, 3, 1300, 1550, 120, 180, 9, 12, 2);
     some(GOLD, 2, 1640, 1930, 220, 340, 14, 18); some(CRYS, 4, 1640, 1930, 120, 180, 8, 10);
-    // Close to the hut there is always a first piece of everything the first hours need.
-    seam(GOLD, c + 150, 392, 70, 6, 8, 1, 0.15); seam(COAL, c + 72, 400, 130, 5, 8, -1, 0.2); seam(GOLD, c - 60, 470, 80, 6, 8, -1, 0.2); seam(ORE, c + 146, 628, 280, 8, 12, 1, 0.1); seam(ORE, c + 66, 660, 200, 8, 11, -1, 0.15); seam(IRON, c + 144, 950, 330, 9, 13, 1, 0.1); seam(CRYS, c + 40, 1318, 130, 7, 9, -1, 0.1);
-    for (let y = 300; y < 1600; y++) for (let x = c + 80; x < c + 138; x++) { const i = x + y * W, m = mat[i]; if (y < 900 ? m !== TURF && bg[i] : m === GRANITE || (y < 1000 && SOLID[m] && m !== EARTH)) mat[i] = y < 900 ? EARTH : ROCK; } // room for a first shaft beside the hut
-    for (let y = 300; y < 900; y++) for (const [x0, d] of [[c + 79, -1], [c + 138, 1]]) { let n = 0; while (n < 20 && mat[x0 + n * d + y * W] !== EARTH) n++; if (n < 20) for (let k = 0; k < n; k++) if (bg[x0 + k * d + y * W] && mat[x0 + k * d + y * W] !== TURF) mat[x0 + k * d + y * W] = EARTH; } // and no slivers beside it
+    lode(ORE, S0 - d1 * rr(440, 600), rr(690, 790), 150, 44); lode(IRON, g1 - d1 * rr(330, 430), rr(1020, 1130), 165, 44); lode(CRYS, g2 + d1 * rr(270, 350), rr(1390, 1490), 120, 38); lode(GOLD, g2 - d1 * rr(330, 430), rr(1380, 1500), 110, 36);
+    // Close to where you come in there is a small vein of what the layer has, enough to get going.
+    seam(GOLD, S0 + 41, 392, 70, 6, 8, 1, 0.15); seam(COAL, S0 - 37, 400, 130, 5, 8, -1, 0.2); seam(GOLD, S0 - 169, 470, 80, 6, 8, -1, 0.2); seam(ORE, S0 + 37, 628, 130, 8, 10, 1, 0.1); seam(ORE, S0 - 43, 700, 90, 7, 9, -1, 0.15);
+    seam(IRON, g1 + d1 * 60, 985, 120, 8, 10, d1, 0.1); seam(CRYS, g2 - d1 * 55, 1345, 80, 7, 9, -d1, 0.1);
+    for (let y = 300; y < 880; y++) for (let x = S0 - 29; x < S0 + 29; x++) { const i = x + y * W; if (mat[i] !== TURF && bg[i]) mat[i] = EARTH; } // room for a first shaft beside the hut
+    for (let y = 300; y < 880; y++) for (const [x0, d] of [[S0 - 30, -1], [S0 + 29, 1]]) { let n = 0; while (n < 20 && mat[x0 + n * d + y * W] !== EARTH) n++; if (n < 20) for (let k = 0; k < n; k++) if (bg[x0 + k * d + y * W] && mat[x0 + k * d + y * W] !== TURF) mat[x0 + k * d + y * W] = EARTH; } // and no slivers beside it
     // The lake of lava, and the sun gold below it.
-    const lx = rr(480, W - 480), ly = 1752, oval = (rx, up2, dn, f) => { for (let x = floor(lx - rx); x <= lx + rx; x++) { const q = sqrt(max(0, 1 - ((x - lx) / rx) ** 2)), n = 0.75 + noise(x / 26, 4, 1 << 20, sd) * 0.45 + noise(x / 7, 5, 1 << 20, sd) * 0.1; for (let y = floor(ly - up2 * q * n); y <= ly + dn * q * n; y++) mat[x + y * W] = f(y); } };
+    const lx = clamp(g3 - d1 * rr(430, 560), 345, W - 345), ly = 1752, oval = (rx, up2, dn, f) => { for (let x = floor(lx - rx); x <= lx + rx; x++) { const q = sqrt(max(0, 1 - ((x - lx) / rx) ** 2)), n = 0.75 + noise(x / 26, 4, 1 << 20, sd) * 0.45 + noise(x / 7, 5, 1 << 20, sd) * 0.1; for (let y = floor(ly - up2 * q * n); y <= ly + dn * q * n; y++) mat[x + y * W] = f(y); } };
     oval(320, 70, 96, () => ROCK); oval(250, 44, 44, (y) => (y > ly - 6 ? LAVA : AIR)); seam(LODE, lx - 330, 1868, 660, 19, 27, 1, 0, 0.2);
+    // Through the hard layers runs a band of soft ground, down on the granite, from one shaft to the next gap. Here and there a wall of rock crosses it: one good charge each.
+    [[g1, g2, 1246, 4], [g2, g3, 1586, 4]].forEach(([a, b, yg, n], j) => {
+      const x0 = round(min(a, b)), x1 = round(max(a, b)), s = sd + 31 + j, L = (x1 - x0 - 150) / n, wall = []; for (let k = 0; k < n; k++) wall.push([x0 + 75 + (k + rr(0.25, 0.75)) * L, rr(10, 17)]);
+      for (let x = x0 - 40; x <= x1 + 40; x++) { const c = yg - 40 + (noise(x / 90, j, 1 << 20, s) - 0.5) * 14, h = (27 + noise(x / 24, j, 1 << 20, s + 5) * 12) * sqrt(clamp(min(x - x0 + 44, x1 + 44 - x) / 44, 0, 1)); for (let y = floor(c - h); y < c + 44 * min(1, h / 27); y++) { const i = x + y * W, m = mat[i]; if ((m !== ROCK && m !== GRANITE) || wall.some(([w, r]) => abs(x - w + (noise(y / 13, w, 1 << 20, s + 9) - 0.5) * 12) < r)) continue; mat[i] = EARTH; } }
+    });
+    // The granite, and its gaps. Around a gap the ground is dry and soft enough for a lift.
+    gaps.forEach((q, n) => {
+      const wave = (x) => q.y + (noise(x / 120, n, 1 << 20, sd + 21) - 0.5) * 26 + (noise(x / 17, n, 1 << 20, sd + 22) - 0.5) * 8, thick = (x) => 17 + noise(x / 40, n, 1 << 20, sd + 23) * 11;
+      for (let x = 0; x < W; x++) { const a = wave(x), t = thick(x), k = abs(x - q.x) - q.w - (noise(a / 5, x / 60, 1 << 20, sd + 24) - 0.5) * 10; if (k > 0) for (let y = floor(a - t / 2); y <= a + t / 2; y++) mat[x + y * W] = GRANITE; }
+      for (let x = q.x - q.w; x <= q.x + q.w; x++) for (let y = q.y - 76; y < q.y + 30; y++) { const i = x + y * W, m = mat[i]; if (m === GRANITE || !SOLID[m]) mat[i] = EARTH; }
+      for (let x = q.x - 34; x <= q.x + 34; x++) for (let y = q.y + 24; y < q.y + 330 && y < H - 30; y++) { const i = x + y * W, m = mat[i], d = abs(x - q.x); if (d <= 24 && (m === GRANITE || LIQ[m])) mat[i] = ROCK; if (mat[i] === ROCK && d < 20 + noise(y / 15, n, 1 << 20, sd + 25 + (x > q.x ? 9 : 0)) * 14 && noise(y / 21, x / 60, 1 << 20, sd + 26) < 0.6) mat[i] = EARTH; } // the fault goes on below it: softer ground, with some hard sheets
+    });
   },
   setup() {
     const { COAL: _, ...bag } = goodsStart; camp(this.start, 3, { ...bag, KIT: 2, WOOD: 10 }); plant(40, [0, 1, 2, 3], 20, W - 20, [[656, 800]]); spawn('LORRY', 796, topY(796)); batsIn(14); seedStuff({ FLINT: 60, ROCK: 40, LOAM: 26, TFLINT: 16, SFLINT: 6, GOLD: 20 }); claimStart();
   },
-  goals: () => [BROUGHT('ORE', 10, 'Bring home 10 copper ore'), BROUGHT('IRON', 10, 'Bring home 10 iron ore'), BROUGHT('CRYS', 8, 'Bring home 8 crystals'), BROUGHT('SUNG', 20, 'Bring home 20 sun gold'), { k: 'town', n: TOWN.length, t: 'Fill orders until the camp is a town', f: () => G.town }],
+  goals: () => G.gaps ? mineGoals() : [BROUGHT('ORE', 10, 'Bring home 10 copper ore'), BROUGHT('IRON', 10, 'Bring home 10 iron ore'), BROUGHT('CRYS', 8, 'Bring home 8 crystals'), BROUGHT('SUNG', 20, 'Bring home 20 sun gold'), { k: 'town', n: TOWN.length, t: 'Fill orders at the hut, every few of them bring a house', f: () => G.town }],
 };
 
 // ==== 65_sound.js
@@ -3517,6 +3685,9 @@ function icon(id, s = 0) { // small canvas copy of a sprite
   c.style.aspectRatio = c.width + '/' + c.height; if (s) { c.style.width = c.width * s + 'px'; c.style.height = c.height * s + 'px'; } return c;
 }
 let PORT = [], demo = false;
+function roomFor(a, b) { // moves a box down when the one above it has grown into it
+  a.style.marginTop = ''; const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(), k = a.offsetHeight ? p.height / a.offsetHeight : 1, d = q.bottom + 4 - p.top; if (q.height && p.left < q.right && q.left < p.right && d > 0 && p.top >= q.top) a.style.marginTop = ceil(d / (k || 1)) + 'px';
+}
 const UI = {
   modal: null, mapOn: false,
   init() {
@@ -3573,8 +3744,8 @@ const UI = {
         else { const d = ctxDig(c), t = ctxThrow(c), s = ctxUse(c), i = ctxItem(c); lab('dig', d && d.t); lab('throw', t && t.t); lab('use', s && s.t); lab('item', i && i.t); lab('jump', c.inside ? null : 'Jump'); u.b.item.classList.toggle('dim', !!(i && i.off)); }
       }
       if (!G.melee) set(u.coin, G.wealth[p.team] + '');
-      let gt = ''; if (p.i === 0 && G.id === 'first' && G.tut < TUTOR.length) gt = ''; else if (G.goals.length && p.i === 0) { const L = G.goals.filter((g) => !g.hide); const cur = L.find((g) => !g.done) || L[0]; const row = (g) => `<span class="${g.done ? 'dn' : ''}">${g.t} <em>${min(g.n, g.f())}/${g.n}</em></span>`; gt = L.length ? (p.goalBig ? L.map(row).join('') : row(cur)) : ''; } set(u.goal, gt); u.goal.style.display = gt ? '' : 'none';
-      let tip = ''; if (G.id === 'first' && G.tut < TUTOR.length && !p.menu) tip = TUTOR[G.tut].t.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + (TOUCH ? { dig: 'Dig', throw: 'Throw', use: TUTOR[G.tut].btn || 'Enter', item: 'Build' }[k] || k : LABEL[p.i][k]) + '</kbd>'); else if (p.place && c) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); tip = DEF[p.place].name + ': ' + (pr || 'good spot' + (p.place === 'ELEVATOR' && G.plus ? shaftNote(round(c.x), floor(c.y)) : '')) + '. Needs ' + costText(DEF[p.place].comp) + '.'; } else if (p.span && c && held(c) && SPANS[held(c).id]) { const Z = SPANS[held(c).id]; tip = Z.tip(Z.plan(c, p.span.t)); } else if (c && !p.menu && gear.length && boxTip(c)) tip = boxTip(c); else if (c && !p.menu && hoseTip(c)) tip = hoseTip(c); else if (G.banner && G.banner.until > tick && !p.menu) tip = G.banner.t; set(u.tip, tip); u.tip.style.display = tip ? '' : 'none';
+      let gt = ''; if (p.i === 0 && G.id === 'first' && G.tut < TUTOR.length) gt = ''; else if (G.goals.length && p.i === 0) { const L = G.goals.filter((g) => !g.hide); const cur = L.find((g) => !g.done), hint = gapHint(c); const row = (g) => `<span class="${g.done ? 'dn' : ''}">${g.t} <em>${min(g.n, g.f())}/${g.n}</em></span>`; gt = L.length ? (p.goalBig ? L.map(row).join('') : cur ? row(cur) : '<span>All goals reached</span>') + (hint ? `<span class="gap">${hint}</span>` : '') : ''; } set(u.goal, gt); u.goal.style.display = gt ? '' : 'none';
+      let tip = ''; if (G.id === 'first' && G.tut < TUTOR.length && !p.menu) tip = TUTOR[G.tut].t.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + (TOUCH ? { dig: 'Dig', throw: 'Throw', use: TUTOR[G.tut].btn || 'Enter', item: 'Build' }[k] || k : LABEL[p.i][k]) + '</kbd>'); else if (p.place && c) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); tip = DEF[p.place].name + ': ' + (pr || 'good spot' + (p.place === 'ELEVATOR' && G.plus ? shaftNote(round(c.x), floor(c.y)) + noCable(round(c.x), floor(c.y)) : '')) + '. Needs ' + costText(DEF[p.place].comp) + '.'; } else if (p.span && c && held(c) && SPANS[held(c).id]) { const Z = SPANS[held(c).id]; tip = Z.tip(Z.plan(c, p.span.t)); } else if (c && !p.menu && gear.length && boxTip(c)) tip = boxTip(c); else if (c && !p.menu && hoseTip(c)) tip = hoseTip(c); else if (G.banner && G.banner.until > tick && !p.menu) tip = G.banner.t; set(u.tip, tip); u.tip.style.display = tip ? '' : 'none'; if (tip && (u.tipT !== tip || tick % 20 === 0)) { u.tipT = tip; roomFor(u.tip, u.goal); roomFor(u.log, u.tip); } else if (!tip && u.tipT) { u.tipT = ''; u.log.style.marginTop = ''; }
       set(u.log, G.log.filter((l) => tick - l.at < 170 && (l.team === p.team || G.melee)).slice(-3).map((l) => `<span>${l.t}</span>`).join(''));
     }
   },
@@ -3597,12 +3768,21 @@ const UI = {
   pickSel(p) { const m = p.menu, it = m && m.items[m.sel]; if (!it) return; if (it.off) { snd('nope'); m.inf.innerHTML = `<b>${it.off}</b>`; return; } it.f(); snd('ui'); },
   building(p, c, b) {
     const d = D(b); if (d.base) return this.base(p, c, b, p.baseTab || (deepMode() ? 'Orders' : 'Buy'));
+    if (d.dock) return this.depot(p, c, b, p.menu ? p.depotTab || 'Stock' : 'Stock');
     const bagRow = () => Object.keys(b.bag).map((k) => b.bag[k] + ' ' + DEF[k].name.toLowerCase()).join(', ') || 'empty';
     const items = [];
     (d.make || []).forEach((r, i) => { if (!offered(r.out)) return; const n = (b.queue || []).filter((q) => q === i).length; items.push({ ic: r.out, n: (r.n > 1 ? r.n + ' ' : '') + DEF[r.out].name, d: costText(r.need) + (r.auto ? ', starts by itself' : ''), r: b.job && b.job.i === i ? round((b.job.t / r.t) * 100) + '%' : n ? '+' + n : '', off: locked(r.out), f: () => { (b.queue = b.queue || []).length < 6 && b.queue.push(i); this.pull(c, b, r); this.building(p, c, b); } }); });
     for (const k in b.bag) items.push({ ic: k, n: 'Take ' + DEF[k].name.toLowerCase(), d: b.bag[k] + ' inside', r: b.bag[k], f: () => { if (c.inv.length >= slots(c)) return sayC(c, 'Hands full'); put(b.bag, k, -1); give(c, k); this.building(p, c, b); } });
     if (b.id === 'WINDMILL' || b.id === 'STEAM') items.unshift({ ic: b.id, n: d.gen ? 'Output ' + (b.netGen || 0) : '', d: 'Wind ' + round(abs(G.wind)) + ', stored ' + round(b.store || 0), f: () => {} });
     this.open(p, { title: d.name, list: 1, items, sel: p.menu ? p.menu.sel : 0, none: 'Bring raw material to the door.', foot: () => (d.use ? (b.pow ? 'Power on. ' : 'No power. ') : '') + 'Inside: ' + bagRow(), key: 'b' });
+  },
+  depot(p, c, b, tab) { // ore goes up by itself, everything else can wait here. Supplies come down from the hut.
+    p.depotTab = tab; const go = (t) => () => { p.menu = null; this.depot(p, c, b, t); }, again = () => { this.depot(p, c, b, tab); this.refresh(); }, sel = p.menu ? p.menu.sel : 0, items = [], h = baseOf(c.team), way = hops(b), coming = {};
+    for (const q of G.down) if (q.to === b.u) coming[q.id] = (coming[q.id] || 0) + 1; const soon = Object.keys(coming).map((k) => coming[k] + ' ' + DEF[k].name.toLowerCase()).join(', ');
+    if (tab === 'Stock') { for (const k in b.bag) items.push({ ic: k, n: DEF[k].name, d: HAULS().includes(k) ? 'On its way up. Take one' : 'Take one', r: b.bag[k], off: c.inv.length >= slots(c) ? 'Your pack is full' : '', f: () => { if (!b.bag[k]) return again(); put(b.bag, k, -1); give(c, k).old = 1; again(); } }); for (const o of c.inv) if (!isHose(o) && o.id !== 'MOP') items.push({ ic: o.id, n: 'Put away ' + D(o).name.toLowerCase(), d: 'Leave it here', r: '↓', f: () => { deposit(c, b, o); again(); } }); }
+    else if (way && h) { for (const k in h.bag) if (DEF[k].kind === 'item' && !HAULS().includes(k)) items.push({ ic: k, n: DEF[k].name, d: 'From the hut, one comes down', r: h.bag[k], f: () => { if (!h.bag[k]) return again(); put(h.bag, k, -1); sendDown(b, k); again(); } });
+      for (const k of BUY) { const e = DEF[k]; if (h.bag[k] || e.kind !== 'item' || HAULS().includes(k) || !offered(k) || locked(k)) continue; const cost = ceil(e.value); items.push({ ic: k, n: 'Buy ' + e.name.toLowerCase(), d: e.desc, r: cost + 'c', off: G.wealth[p.team] < cost ? 'Not enough coins' : '', f: () => { G.wealth[p.team] -= cost; snd('coin'); sendDown(b, k); again(); } }); } }
+    this.open(p, { title: 'Depot', tabs: [['Stock', go('Stock'), tab === 'Stock'], ['From the hut', go('Hut'), tab === 'Hut']], items, sel, foot: () => (soon ? 'Coming down: ' + soon + '. ' : '') + (tab === 'Hut' ? G.wealth[p.team] + ' coins' : depotInfo(b)), none: tab === 'Hut' ? 'Nothing can come down: the way to the hut is not finished.' : 'Empty. Bring ore here and the lift takes it up.' });
   },
   pull(c, b, r) { // take what is missing from your hands, Plus also from a nearby hut
     for (const o of c.inv.slice()) if (r.need[o.id] && (b.bag[o.id] || 0) < r.need[o.id]) deposit(c, b, o); if (!G.plus) return; const h = baseOf(c.team); if (h && abs(h.x - b.x) < 420) for (const k in r.need) while ((b.bag[k] || 0) < r.need[k] && h.bag[k]) { put(h.bag, k, -1); put(b.bag, k); }
@@ -3620,13 +3800,13 @@ const UI = {
   },
   cargo(p, c, v) { // what a lorry, blimp, mole or catapult carries
     const items = [], h = dockAt(v, c.team), n = bagN(v.bag), cap = D(v).cap, sel = p.menu ? p.menu.sel : 0, here = () => c.tgt === v.u && !v.gone, again = () => { this.cargo(p, c, v); this.refresh(); };
-    if (h && n) items.push({ ic: 'HUT', n: 'Unload everything', d: 'Into the hut. Gold is sold right away.', r: n, f: () => { if (!here()) return; say(p.team, unloadAll(v, h) + ' items unloaded'); again(); } });
+    if (h && n) items.push({ ic: 'HUT', n: 'Unload everything', d: D(h).base ? 'Into the hut. Gold is sold right away.' : 'Into the depot. The lift takes it up.', r: n, f: () => { if (!here()) return; say(p.team, unloadAll(v, h) + ' items unloaded'); again(); } });
     for (const k in v.bag) items.push({ ic: k, n: 'Take ' + DEF[k].name.toLowerCase(), d: 'Into your pack', r: v.bag[k], off: c.inv.length >= slots(c) ? 'Your pack is full' : '', f: () => { if (!here() || !v.bag[k]) return again(); put(v.bag, k, -1); give(c, k); again(); } });
     for (const o of c.inv) if (o.id !== 'INTAKE' && o.id !== 'OUTLET' && o.id !== 'MOP') items.push({ ic: o.id, n: 'Load ' + D(o).name.toLowerCase(), d: 'From your pack', r: '↓', off: n >= cap ? 'It is full' : '', f: () => { if (!here() || !c.inv.includes(o)) return again(); c.inv = c.inv.filter((q) => q !== o); c.sel = clamp(c.sel, 0, max(0, c.inv.length - 1)); o.cont = 0; put(v.bag, o.id); kill(o); snd('stow', c.x, c.y); again(); } });
-    this.open(p, { title: D(v).name, items, sel, cargo: v.u, foot: () => n + ' of ' + cap + ' loaded. Pack ' + c.inv.length + '/' + slots(c) + (h ? '' : '. Bring it to a hut to unload it all.'), none: 'Nothing in it yet.' });
+    this.open(p, { title: D(v).name, items, sel, cargo: v.u, foot: () => n + ' of ' + cap + ' loaded. Pack ' + c.inv.length + '/' + slots(c) + (h ? '' : (deepMode() ? '. A hut or a depot takes it all.' : '. Bring it to a hut to unload it all.')), none: 'Nothing in it yet.' });
   },
   buildMenu(p, c) {
-    const L = BUILDS.map((k) => ({ ic: k, n: DEF[k].name, d: locked(k) || DEF[k].desc, r: costText(DEF[k].comp).replace(/copper bar/g, 'bar'), off: locked(k), f: () => { p.menu = null; if (p.win) { p.win.remove(); p.win = null; } p.place = k; this.refresh(); } }));
+    const L = BUILDS.filter(offered).map((k) => ({ ic: k, n: DEF[k].name, d: locked(k) || DEF[k].desc, r: costText(DEF[k].comp).replace(/copper bar/g, 'bar'), off: locked(k), f: () => { p.menu = null; if (p.win) { p.win.remove(); p.win = null; } p.place = k; this.refresh(); } }));
     this.open(p, { title: 'Build', list: 1, items: L, foot: () => 'The kit marks the site. Materials follow.' });
   },
   place(p, c) { const id = p.place, x = round(c.x), y = floor(c.y), pr = placeProblem(id, x, y); if (pr) { sayC(c, pr); snd('nope'); return; } if (startSite(c, id, x, y)) { p.place = null; say(p.team, DEF[id].name + ' marked out'); this.refresh(); } },
@@ -3743,6 +3923,7 @@ function charred(id, k) { // burnt copy of a tree, made once
   const q = id + '~' + ceil(k * 4); if (!SPR[q]) { const s = SPR[id], c = mkCanvas(s.w, s.h), g = c.getContext('2d'); g.drawImage(s.c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(24,20,22,${ceil(k * 4) * 0.21})`; g.fillRect(0, 0, s.w, s.h); SPR[q] = { ...s, c }; } return q;
 }
 let P = null, VX = 0, VY = 0;
+function drawPile(g, bag, x, y, row, max) { let k = 0; for (const q in bag) { const s = SPR[q]; if (s) for (let j = 0; j < bag[q] && k < max; j++, k++) { const r = floor(k / row); g.drawImage(s.c, round(x + (k % row) * 4 + r * 2 - s.ox), round(y - r * 4 - s.oy)); } } }
 function drawBuilding(g, o, d, x, y) {
   const s = SPR[o.id];
   if (o.con < 100) {
@@ -3752,7 +3933,8 @@ function drawBuilding(g, o, d, x, y) {
   }
   g.drawImage(s.c, round(x - s.ox), round(y - s.oy));
   if (o.id === 'WINDMILL') { rot(g, 'SAILS', x, y - 43, o.spin || 0); } else if (o.id === 'SAWMILL') rot(g, 'SAW', x + 23, y - 14, o.sawA || 0); else if (o.id === 'HUT') { spr(g, 'FLAG' + (o.team ? 1 : 0), x - 22, y - 26); }
-  else if (o.id === 'ELEVATOR') { const c = O(o.case); rot(g, 'WHEEL', x, y - 40, c ? c.y * 0.12 : 0); if (c) { const cy = lerp(c.py, c.y, alpha); g.fillStyle = '#3a3036'; g.fillRect(round(x) - 4, round(y - 38), 1, max(0, cy - 28 - y + 38)); g.fillRect(round(x) + 3, round(y - 38), 1, max(0, cy - 28 - y + 38)); if (cy > y + 4) { for (const q of [-15, 14]) { g.fillStyle = '#4a3826'; g.fillRect(round(x) + q, y, 1, cy - y); } for (let b = y + 20; b < cy - 32; b += 40) { g.fillStyle = '#6a4a2c'; g.fillRect(round(x) - 15, b, 30, 2); } } } }
+  else if (o.id === 'DEPOT') { const n = bagN(o.bag); drawPile(g, o.bag, x - 4, y - 5, 7, 21); if (n) P.labels.push([n, x + 11 - VX, y - d.h - 7 - VY, '#ffe9a0', 0.9, 1]); }
+  else if (o.id === 'ELEVATOR') { const c = O(o.case); if (o.ropeTo && O(o.ropeTo)) { const h = O(o.ropeTo); ln(g, x, y - 46, h.x, h.y - 42, '#3a3036'); } rot(g, 'WHEEL', x, y - 40, c ? c.y * 0.12 : 0); if (c) { const cy = lerp(c.py, c.y, alpha); g.fillStyle = '#3a3036'; g.fillRect(round(x) - 4, round(y - 38), 1, max(0, cy - 28 - y + 38)); g.fillRect(round(x) + 3, round(y - 38), 1, max(0, cy - 28 - y + 38)); if (cy > y + 4) { for (const q of [-15, 14]) { g.fillStyle = '#4a3826'; g.fillRect(round(x) + q, y, 1, cy - y); } for (let b = y + 20; b < cy - 32; b += 40) { g.fillStyle = '#6a4a2c'; g.fillRect(round(x) - 15, b, 30, 2); } } } }
   else if (o.id === 'PUMP' && o.busy && o.pow) { g.fillStyle = '#e8eef8'; g.fillRect(round(x) - 6, round(y - 27 + sin(o.stroke) * 3), 3, 5); }
   if (d.use && o.con >= 100 && o.busy && !o.pow && tick % 40 < 26) { g.fillStyle = '#ffdf4a'; const X = round(x), Y = round(y - d.h - 9); g.fillRect(X, Y, 2, 4); g.fillRect(X - 1, Y + 3, 3, 1); g.fillRect(X - 1, Y + 4, 2, 4); }
 }
@@ -3768,11 +3950,11 @@ function drawView(p) {
   if (G.rails.length) drawRails(g, vx, vy, vw, vh);
   for (const o of L[0]) { const n = 'TREE' + (o.k || 0), j = o.shake ? (o.shake-- & 1 ? 1 : -1) : 0; const n2 = o.char ? charred(n, o.char) : n; if (o.fall || o.con < 1) rot(g, n2, o.dx + j, o.dy, o.ang || 0, o.con, o.con); else spr(g, n2, o.dx + j, o.dy); }
   for (const o of L[1]) drawBuilding(g, o, D(o), o.dx, o.dy);
-  for (const [a, b] of G.lines) { const u = O(a), v = O(b); if (u && v) { const live = u.pow && v.pow; cable(g, u.x, u.y - D(u).h * 0.82, v.x, v.y - D(v).h * 0.82, live ? '#2c2a36' : '#5a5560'); if (live && (u.busy || v.busy)) { const t = (frame % 60) / 60; g.fillStyle = '#ffe98a'; const s = min(30, hypot(v.x - u.x, v.y - u.y) * 0.12); g.fillRect(round(lerp(u.x, v.x, t)), round(lerp(u.y - D(u).h * 0.82, v.y - D(v).h * 0.82, t) + s * 4 * t * (1 - t)), 2, 2); } } }
+  for (const [a, b] of G.lines) { const u = O(a), v = O(b); if (u && v) { const live = u.pow && v.pow; if (cableWay(g, u, v, live ? '#2c2a36' : '#5a5560')) continue; cable(g, u.x, u.y - D(u).h * 0.82, v.x, v.y - D(v).h * 0.82, live ? '#2c2a36' : '#5a5560'); if (live && (u.busy || v.busy)) { const t = (frame % 60) / 60; g.fillStyle = '#ffe98a'; const s = min(30, hypot(v.x - u.x, v.y - u.y) * 0.12); g.fillRect(round(lerp(u.x, v.x, t)), round(lerp(u.y - D(u).h * 0.82, v.y - D(v).h * 0.82, t) + s * 4 * t * (1 - t)), 2, 2); } } }
   for (const o of objs) if (o.id === 'PUMP' && ready(o)) for (const e of [O(o.in), O(o.out)]) if (e) { const c = e.cont ? O(e.cont) : e; if (c) cable(g, o.x + (e.id === 'INTAKE' ? -9 : 11), o.y - 8, c.x, c.y - (e.cont ? 10 : 8), e.id === 'INTAKE' ? '#4a5f8c' : '#9a6a2a', 0.2); }
   for (const o of L[2]) {
     if (D(o).kind === 'gear') drawGear(g, o);
-    else if (o.id === 'CASE') { if (o.tail) drawRope(g, o); spr(g, 'CASE', o.dx, o.dy + 3); }
+    else if (o.id === 'CASE') { if (o.tail) drawRope(g, o); spr(g, 'CASE', o.dx, o.dy + 3); if (o.load) drawPile(g, o.load, o.dx - 10, o.dy, 6, 17); }
     else if (o.id === 'TRAIN') drawTrain(g, o);
     else if (o.id === 'TRUNK') rot(g, 'TRUNK', o.dx, o.dy - 3, (o.ang || 0) + PI / 2, 0.9, 0.9);
     else if (o.id === 'LORRY') { g.save(); g.translate(round(o.dx), round(o.dy)); g.rotate(o.ang || 0); const n = bagN(o.bag); let k = 0; for (const q in o.bag) for (let j = 0; j < o.bag[q] && k < 14; j++, k++) { const s = SPR[q]; if (s) g.drawImage(s.c, -12 + (k % 7) * 3 - s.ox + 3, -15 - floor(k / 7) * 3 - s.oy + 4 - (n > 20 ? 2 : 0)); } const s = SPR.LORRY; g.drawImage(s.c, -s.ox, -s.oy - 3); g.restore(); for (const a of [-8, 8]) rot(g, 'ROLLER', o.dx + a * cos(o.ang || 0), o.dy - 4 + a * sin(o.ang || 0), o.roll || 0); }
@@ -3796,7 +3978,7 @@ function drawView(p) {
     if (!vis(q.x, q.y, 60)) continue; const x = round(q.x), y = round(q.y);
     if (q.k === 0 || q.k === 3) { const c = q.c; g.fillStyle = `rgb(${c & 255},${(c >> 8) & 255},${(c >> 16) & 255})`; g.fillRect(x, y, 1 + (q.l > 26 ? 1 : 0), 1); }
     else if (q.k === 1) { const s = SPR['SMOKE' + clamp(q.s + (q.l < 50 ? 1 : 0), 0, 5)]; g.globalAlpha = min(0.75, q.l / 70); g.drawImage(s.c, x - s.ox, y - s.oy); g.globalAlpha = 1; } else if (q.k === 2) { g.globalAlpha = min(1, q.l / 7); spr(g, 'FLAME' + ((q.f + floor(q.l / 4)) & 3), x, y); g.globalAlpha = 1; }
-    else if (q.k === 5) { g.globalAlpha = q.l / q.m; g.drawImage(tinted(0xffe9a0), x - q.r, y - q.r, q.r * 2, q.r * 2); g.drawImage(glow, x - q.r * 0.6, y - q.r * 0.6, q.r * 1.2, q.r * 1.2); g.globalAlpha = 1; } else if (q.k === 6) { g.fillStyle = '#bfe4ff'; g.fillRect(x, y, 2, 2); } else if (q.k === 7) { for (let i = 1; i < q.pts.length; i++) { ln(g, q.pts[i - 1][0], q.pts[i - 1][1], q.pts[i][0], q.pts[i][1], '#ffffff', q.l > 5 ? 2 : 1); } }
+    else if (q.k === 5) { g.globalAlpha = q.l / q.m; g.drawImage(tinted(0xffe9a0), x - q.r, y - q.r, q.r * 2, q.r * 2); g.drawImage(glow, x - q.r * 0.6, y - q.r * 0.6, q.r * 1.2, q.r * 1.2); g.globalAlpha = 1; } else if (q.k === 8) { if (q.l <= q.m) { const t = 1 - q.l / q.m, X = round(lerp(q.x, q.x1, t)), Y = round(lerp(q.y, q.y1, t)); g.fillStyle = '#3a3036'; g.fillRect(X, Y - 2, 1, 6); g.fillStyle = '#5f3c22'; g.fillRect(X - 6, Y + 4, 13, 7); g.fillStyle = '#a9743f'; g.fillRect(X - 5, Y + 5, 11, 5); if (SPR[q.id]) { spr(g, q.id, X - 2, Y + 6); spr(g, q.id, X + 3, Y + 6); } } } else if (q.k === 6) { g.fillStyle = '#bfe4ff'; g.fillRect(x, y, 2, 2); } else if (q.k === 7) { for (let i = 1; i < q.pts.length; i++) { ln(g, q.pts[i - 1][0], q.pts[i - 1][1], q.pts[i][0], q.pts[i][1], '#ffffff', q.l > 5 ? 2 : 1); } }
   }
   if (G.rain > 0.05) { const n = G.rain * 70 * (vw / 400); g.fillStyle = G.S.cold ? '#ffffffc0' : '#b9d6f080'; for (let i = 0; i < n; i++) { const x = vx + ((hash(i, frame >> 1, 3) * vw) | 0), y = vy + ((hash(i, frame >> 1, 4) * vh) | 0); if (!under(x, y) && matAt(x, y) === AIR) g.fillRect(x, y, 1, G.S.cold ? 1 : 5); } }
   g.restore(); drawDark(g, p, vx, vy, night); g.save(); g.translate(-vx, -vy);
@@ -3821,7 +4003,7 @@ const rr2 = (n) => (Math.random() - 0.5) * n;
 function drawMap(p) {
   const r = p.rect, k = min((r.w * 0.86) / W, (r.h * 0.74) / H), w = W * k, h = H * k, x = r.x + (r.w - w) / 2, y = r.y + (r.h - h) / 2 + r.h * 0.03; ctx.fillStyle = '#1a1216f0'; ctx.fillRect(x - 8, y - 8, w + 16, h + 16); ctx.fillStyle = '#7fa4c4'; ctx.fillRect(x, y, w, h); ctx.imageSmoothingEnabled = true;
   for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) { const q = chunks[cx + cy * cw]; if (q.d || !q.c) flushChunk(q, cx, cy); const sw = min(CS, W - cx * CS), sh = min(CS, H - cy * CS); ctx.drawImage(q.c, 0, 0, sw, sh, x + cx * CS * k, y + cy * CS * k, sw * k + 0.6, sh * k + 0.6); }
-  if (deepMode()) { const f = max(10, r.z * 5); ctx.font = `700 ${round(f)}px "Trebuchet MS", Verdana, sans-serif`; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineWidth = f * 0.3; ctx.strokeStyle = '#120c10'; G.S.layers.forEach((q, i) => { const Y = y + (i ? q.y : G.S.level) * k; if (i) { ctx.fillStyle = '#fff6c850'; ctx.fillRect(x, Y, w, max(1, r.z * 0.4)); } const t = i > G.deepest ? '?' : q.name; ctx.strokeText(t, x + 6, Y + f * 1.25); ctx.fillStyle = i > G.deepest ? '#b9b0a4' : '#fff2c8'; ctx.fillText(t, x + 6, Y + f * 1.25); }); ctx.textAlign = 'center'; }
+  if (deepMode()) { const f = max(10, r.z * 5); ctx.font = `700 ${round(f)}px "Trebuchet MS", Verdana, sans-serif`; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineWidth = f * 0.3; ctx.strokeStyle = '#120c10'; G.S.layers.forEach((q, i) => { const Y = y + (i ? q.y : G.S.level) * k; if (i) { ctx.fillStyle = '#fff6c850'; ctx.fillRect(x, Y, w, max(1, r.z * 0.4)); } const t = i > G.deepest ? '?' : q.name; ctx.strokeText(t, x + 6, Y + f * 1.25); ctx.fillStyle = i > G.deepest ? '#b9b0a4' : '#fff2c8'; ctx.fillText(t, x + 6, Y + f * 1.25); }); ctx.textAlign = 'center'; for (const q of G.gaps || []) if (q.seen) { const X = x + q.x * k, Y = y + q.y * k; ctx.fillStyle = '#8dff7a'; ctx.strokeText('gap', X, Y + f * 0.35); ctx.fillText('gap', X, Y + f * 0.35); } }
   const dot = (o, c, s) => { ctx.fillStyle = '#120c10'; ctx.fillRect(x + o.x * k - s - 1, y + (o.y - 6) * k - s - 1, s * 2 + 2, s * 2 + 2); ctx.fillStyle = c; ctx.fillRect(x + o.x * k - s, y + (o.y - 6) * k - s, s * 2, s * 2); }, u = max(2, r.z * 0.8); for (const o of objs) { if (o.cont) continue; const d = D(o); if (d.kind === 'building') dot(o, '#ffb03a', u * 1.2); else if (d.kind === 'vehicle' && o.id !== 'TRUNK') dot(o, '#c9ccd6', u); else if (d.kind === 'flyer' || d.kind === 'digger') dot(o, '#e6d6b0', u); else if (o.id === 'MOP') dot(o, '#ffd9a0', u * 0.8); else if (o.id === 'CREW' && alive(o)) dot(o, o.u === p.cur ? '#ffff6a' : css(SHIRT[o.col]), u * 1.1); }
 }
 

@@ -176,7 +176,7 @@ function selectCrew(p, c) {
 }
 function say(team, t) { if (!G) return; G.log.push({ t, at: tick, team }); if (G.log.length > 5) G.log.shift(); }
 
-const newState = () => ({ home: {}, roofs: [], rails: [], orders: [], deals: 0, town: 0, deepest: 0, banner: null, wave: null }); // older saves do not have these
+const newState = () => ({ home: {}, roofs: [], rails: [], orders: [], deals: 0, town: 0, deepest: 0, banner: null, wave: null, down: [] }); // older saves do not have these
 function newGame(id, o = {}) {
   const S = SCEN[id]; S.seed = o.seed || (S.random ? 1 + floor(Math.random() * 1e8) : 1000 + ORDER.indexOf(id) * 77);
   objs = []; byId = new Map(); uidN = 1; plats = []; parts = []; drops = []; burning = []; burnT.clear(); decos = []; tick = 0;

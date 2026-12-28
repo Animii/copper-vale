@@ -114,7 +114,7 @@ function ctxThrow(c, act = 0) {
   if (c.act === 'ride' && v && v.bag) { if (h) return { t: v.id === 'BLIMP' ? 'Drop' : 'Load', a: v.id === 'BLIMP' ? 'throw' : 'load' }; return null; }
   if (h) {
     const b = c.act === 'walk' && doorNear(c, 8);
-    if (b && (D(b).base || (D(b).make && D(b).make.some((m) => m.need[h.id])) || (b.id === 'STEAM' && (h.id === 'COAL' || h.id === 'WOOD'))) && h.id !== 'INTAKE' && h.id !== 'OUTLET') return { t: h.id === 'MOP' ? 'Bring home' : D(b).base ? 'Store' : 'Put in', a: 'store', b };
+    if (b && (D(b).base || D(b).dock || (D(b).make && D(b).make.some((m) => m.need[h.id])) || (b.id === 'STEAM' && (h.id === 'COAL' || h.id === 'WOOD'))) && h.id !== 'INTAKE' && h.id !== 'OUTLET') return { t: h.id === 'MOP' ? 'Bring home' : D(b).base || D(b).dock ? 'Store' : 'Put in', a: 'store', b };
     return batClose(c, act) ? { t: 'Punch', a: 'punch' } : { t: 'Throw', a: 'throw' };
   }
   if (batClose(c, act)) return { t: 'Punch', a: 'punch' };
@@ -238,14 +238,14 @@ function grab(c, v) { c.tgt = v.u; setAct(c, 'push'); snd('lever', c.x, c.y, 0.5
 function enter(c, b) {
   c.inside = b.u; c.vx = c.vy = 0; setAct(c, 'walk'); snd('door', c.x, c.y);
   if (D(b).base) { for (const o of c.inv.filter((q) => q.id === 'GOLD' || q.id === 'MOP')) deposit(c, b, o); }
-  else for (const o of c.inv.slice()) if ((D(b).make && D(b).make.some((m) => m.need[o.id])) || (b.id === 'STEAM' && (o.id === 'COAL' || o.id === 'WOOD'))) deposit(c, b, o);
+  else for (const o of c.inv.slice()) if ((D(b).dock && HAULS().includes(o.id)) || (D(b).make && D(b).make.some((m) => m.need[o.id])) || (b.id === 'STEAM' && (o.id === 'COAL' || o.id === 'WOOD'))) deposit(c, b, o);
   G.onEnter(c, b);
 }
 function leave(c) { const b = O(c.inside); c.inside = 0; if (b) { c.x = b.x + D(b).door; c.y = b.y; } setAct(c, 'walk'); snd('door', c.x, c.y); }
 function deposit(c, b, o) {
   c.inv = c.inv.filter((q) => q !== o); c.sel = clamp(c.sel, 0, max(0, c.inv.length - 1)); o.cont = 0;
   if (o.id === 'MOP') { G.stats.mops = (G.stats.mops || 0) + 1; note(b.x, b.y - 50, 'Mopkin safe!', '#ffd9a0'); snd('gem', b.x, b.y); kill(o); return; }
-  kill(o); if (!o.old) homeGot(b, o.id);
+  kill(o); if (!o.old && !D(b).dock) homeGot(b, o.id);
   if (D(b).base && o.id === 'GOLD') { b.bag.GOLD = (b.bag.GOLD || 0) + 1; sell(b, 'GOLD', 1); } else put(b.bag, o.id);
   snd('stow', b.x, b.y, 0.6);
 }
@@ -309,7 +309,7 @@ function doItem(c, arg) {
 }
 function startSite(c, id, x, y) {
   if (!invUse(c, 'KIT') && !G.freeKit) return null;
-  const d = DEF[id]; levelGround(x, y, d.w / 2);
+  const d = DEF[id]; if (deepSite(x, y)) carveRoom(x, y, d); levelGround(x, y, d.w / 2);
   const s = spawn(id, x, y, { con: 1, team: c.team, got: {} }); s.con = 2; layBed(s);
   decos = decos.filter((q) => abs(q[0] - x) > d.w / 2 + 4 || abs(q[1] - y) > 20);
   snd('hammer', x, y); return s;
@@ -635,6 +635,7 @@ function stepCrew(c) {
   if (c.act !== 'ride' && c.act !== 'push' && !(c.act === 'winch' && c.at < 90) && !bodyFree(c.x, c.y)) { let ok = false; for (let s = 1; s < 12 && !ok; s++) for (const [a, b] of [[0, -s], [s, 0], [-s, 0], [s, -s], [-s, -s]]) if (bodyFree(c.x + a, c.y + b)) { c.x += a; c.y += b; ok = true; break; } if (!ok) { digCircle(c.x, c.y - 10, 8, null); hurt(c, 0.25, -1, 'crush'); c.bur = (c.bur || 0) + 1; if (c.bur > 100 && plus && alive(c)) { c.bur = 0; for (let y = floor(c.y) - 20; y < floor(c.y); y++) for (let x = floor(c.x) - 4; x < floor(c.x) + 5; x++) if (matAt(x, y) === ROCK) { setM(x, y, AIR); if (rnd() < 0.2) dust(x, y, abgr(0x8a8078)); } snd('thud', c.x, c.y); sayC(c, 'Phew!'); } } else c.bur = 0; }
 }
 function clink(c, m) {
+  if (m === GRANITE && G.gaps && G.isPlayer(c)) draught(c.x, c.y);
   const a = c.in.y > 0 ? 1 : c.in.y < 0 ? -1 : 0; sparks(c.x + c.dir * 8, c.y - 9 + a * 8, 5); snd('clink', c.x, c.y);
   sayC(c, m === GRANITE ? 'Granite. No way through.' : MATNAME[m] + (G.plus && held(c) && CHARGES.includes(held(c).id) ? '! Drill a charge in.' : '! Needs a flint.'));
 }

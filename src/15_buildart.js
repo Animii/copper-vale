@@ -83,6 +83,11 @@ function spriteBuildings() {
     p.rect(1, 27, 28, 3, PT.planks(0xa9743f, 17, 3)); for (const x of [1, 27]) p.rect(x, 3, 2, 25, 0x7a5a38); p.rect(0, 1, 30, 3, PT.metal(0x8a8f9c, 17)); p.line(3, 4, 15, 1, 0x5a5e6a); p.rect(13, 0, 4, 2, 0x5a5e6a);
     p.line(2, 17, 27, 17, 0x7a5a38, 1); for (let x = 2; x < 29; x += 4) p.poly([[x, 28], [x + 3, 28], [x + 1.5, 30]], 0xb9bec9);
   });
+  B('DEPOT', 66, 46, (p) => { // an open shed with a hoist beam, room for ore on the right
+    p.rect(7, 15, 52, 26, lit(PT.boards(0x5a4030, 31, 5), 7, 52)); p.rect(10, 19, 15, 22, 0x2a1c16); p.rect(28, 30, 30, 1, 0x3a2618); p.rect(28, 21, 30, 1, 0x3a2618);
+    p.poly([[1, 13], [63, 9], [65, 15], [3, 19]], (x, y) => shade(PT.planks(ROOF, 31, 4)(x, y), 1.15 - (y - 9) * 0.03)); for (const x of [5, 25, 58]) p.rect(x, 16, 3, 26, lit(PT.boards(OAK, 32, 3), x, 3)); p.line(25, 25, 34, 17, DARKOAK, 2); p.line(58, 25, 50, 16, DARKOAK, 2);
+    p.rect(3, 40, 60, 6, PT.stone(STONE, 31, 5)); p.line(17, 14, 17, 21, 0x5a5e6a, 1); p.ball(17, 24, 3, 3.4, 0x4a3020); p.ball(17, 24, 2, 2.4, 0xffcf66, { amb: 1 });
+  });
   B('LORRY', 28, 17, (p) => { p.poly([[0, 1], [28, 1], [25, 13], [3, 13]], (x, y) => shade(PT.metal(0x8b8f9b, 18)(x, y), 1.14 - x * 0.012 - (y > 11 ? 0.2 : 0))); p.rect(0, 0, 28, 2, 0x5f636f); for (const x of [6, 13, 20]) p.rect(x, 3, 1, 9, 0x5f636f); });
   B('TRAIN', 30, 21, (p) => { // a small engine with its tub in one piece, short enough for the cage
     p.poly([[0, 8], [14, 8], [13, 17], [2, 17]], (x, y) => shade(PT.metal(0x7d8494, 22)(x, y), 1.14 - x * 0.02 - (y > 15 ? 0.2 : 0))); p.rect(0, 7, 14, 2, 0x565b68); p.rect(13, 14, 4, 2, 0x4a4650);

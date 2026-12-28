@@ -176,12 +176,12 @@ function stepRails() {
   if (bad) { G.rails = R.filter((t) => !t.off); tieIx = null; }
 }
 function track(x, y, d) { // follow the rails: how long, and do they reach a lift or a hut?
-  let k = round(x / TIE), miss = 0, n = 0, px = x, py = y, dock = 0;
+  let k = round(x / TIE), miss = 0, n = 0, px = x, py = y, dock = 0, dockY = 0;
   for (let i = 0; i < 700; i++, k += d) {
-    const t = tieAt(k, py, 9); if (t) { [px, py] = t; miss = 0; n++; if (!dock && dockAt({ x: px, y: py }, 0)) dock = px; continue; }
-    const s = shaftAt(k * TIE, py); if (s) return { n, x: px, y: py, k: s, dock }; if (++miss > 3) break;
+    const t = tieAt(k, py, 9); if (t) { [px, py] = t; miss = 0; n++; if (!dock && dockAt({ x: px, y: py }, 0)) { dock = px; dockY = py; } continue; }
+    const s = shaftAt(k * TIE, py); if (s) return { n, x: px, y: py, k: s, dock, dockY }; if (++miss > 3) break;
   }
-  return { n, x: px, y: py, k: null, dock };
+  return { n, x: px, y: py, k: null, dock, dockY };
 }
 
 // ---- the ore train
@@ -189,6 +189,7 @@ const lowTrack = (k) => liftStops(k).filter((s) => s[1] > O(k.of).y + 40 && trac
 const HAULS = () => RAWS.filter((k) => k !== 'ROCK');
 function trainPlan(v) { // where is home from here? A text says what is missing.
   const x = v.x, y = floor(v.y), L = track(x, y, -1), R = track(x, y, 1); if (L.n + R.n < 2) return 'It needs rails under its wheels'; const here = dockAt(v, 0);
+  const dep = here ? D(here).dock : [L, R].some((q) => q.dock && D(dockAt({ x: q.dock, y: q.dockY }, 0)).dock); if (dep) return { k: 0, home: here ? (abs(L.x - x) > abs(R.x - x) ? 1 : -1) : L.dock ? -1 : 1, go: 'out' }; // back and forth to the depot
   if (here || L.dock || R.dock) { const d = here && !L.dock && !R.dock ? 0 : L.dock ? -1 : 1, k = L.k || R.k; if (k) { const s = lowTrack(k); if (s) return { k: k.u, top: here && abs(k.x - x) < 24 ? 0 : -sign(k.x - x), away: sign(s[0] - k.x), low: s[1], go: 'out' }; } return { k: 0, home: here ? (abs(L.x - x) > abs(R.x - x) ? 1 : -1) : d, go: 'out' }; }
   const s = L.k ? -1 : R.k ? 1 : 0, k = L.k || R.k; if (!s) return 'The rails must lead to the lift or to the hut'; const e = O(k.of); if (!ready(e)) return 'The lift is not finished';
   if (dockAt({ x: k.x, y: e.y }, 0)) return { k: k.u, top: 0, away: -s, low: y, go: 'out' };
@@ -208,9 +209,9 @@ function stepTrain(v) {
   const up = !k || v.y < e.y + 40, gap = k ? abs(v.x - k.x) : 1e9, still = k && !k.goal && abs(k.vy) < 0.05, on = k && gap < 4 && abs(k.y - v.y) <= 4;
   const go = (d, top = 2.4) => { const X = v.x + d * 9, ahead = [0, 1, 2, 3].some((q) => tieAt(round(X / TIE) + q * d, v.y, 10 + q)) || (k && abs(X - k.x) < 26 && abs(k.y - v.y) <= 5); if (!ahead) { hold(); return false; } v.dir = d; v.grab = 1; v.vx = clamp(v.vx + d * 0.13, -top, top); if (tick % 22 === 0) snd('steam', v.x, v.y, 0.6); if (tick % 7 === 0) smoke(v.x + d * 10, v.y - 20, 1 + ri(2)); return true; };
   const dock = up && dockAt(v, team);
-  if (r.go === 'home' && dock) { const m = unloadAll(v, dock, H1); if (m) { note(v.x, v.y - 26, m + ' pieces home', '#ffe9a0'); G.stats.hauled = (G.stats.hauled || 0) + m; r.trips++; } r.go = 'out'; r.wait = 36; return; }
+  if (r.go === 'home' && dock) { const m = unloadAll(v, dock, H1); if (m) { note(v.x, v.y - 26, m + (D(dock).base ? ' pieces home' : ' pieces'), '#ffe9a0'); if (D(dock).base) G.stats.hauled = (G.stats.hauled || 0) + m; r.trips++; } r.go = 'out'; r.wait = 36; return; }
   if (!k) { // rails all the way
-    if (r.go === 'home') { if (!go(r.home)) haltTrain(v, 'the rails to the hut are broken'); return; } if (r.go === 'out') { if (v.jam || !go(-r.home)) { r.go = 'idle'; r.idle = tick; } return; }
+    if (r.go === 'home') { if (!go(r.home)) haltTrain(v, 'the rails home are broken'); return; } if (r.go === 'out') { if (v.jam || !go(-r.home)) { r.go = 'idle'; r.idle = tick; } return; }
   } else {
     if (gap < 130 && r.go !== 'idle') keepCage(k, v);
     const want = r.go === 'home' ? e.y : r.low; if (on && !still) return hold();
@@ -229,7 +230,7 @@ function stepTrain(v) {
 
 // ---- the lift only goes as deep as its cable, and what you find down there makes a longer one
 const CABLES = [{ y: 1010, k: 'IRON', n: 10 }, { y: 1350, k: 'CRYS', n: 8 }];
-const cable0 = () => (deepMode() ? CABLES.find((q) => (G.home[q.k] || 0) < q.n) : null), cableEnd = () => { const q = cable0(); return q ? q.y : H - 8; };
+const cable0 = () => (deepMode() && !G.gaps ? CABLES.find((q) => (G.home[q.k] || 0) < q.n) : null), cableEnd = () => { const q = cable0(); return q ? q.y : H - 8; };
 const cableText = () => { const q = cable0(); return q ? 'The cable ends here. ' + q.n + ' ' + DEF[q.k].name.toLowerCase() + ' at home make a longer one (' + (G.home[q.k] || 0) + ')' : ''; };
 
 // ---- what gets unlocked by the first piece that comes home
@@ -255,7 +256,7 @@ const placeName = () => (deepMode() ? PLACES[min(4, G.town)] : 'Hut');
 const priceOf = (id) => (deepMode() && G.town >= 2 ? round(DEF[id].value * 1.2) : DEF[id].value);
 function newOrder(was = '') { // never the same thing twice running, or you would chop wood all day
   const has = new Set(G.orders.map((o) => o.id)), able = WANTS.filter((w) => !has.has(w[0]) && (w[0] !== was || G.deals < 1) && (!w[3] || G.home[w[3]])), next = WANTS.find((w) => w[3] && !has.has(w[0]) && !G.home[w[3]]), tease = next && !G.orders.some((o) => o.far); // one of the three always asks for something from farther down
-  const w = tease ? next : able.length ? pick(able) : next || WANTS.find((q) => !has.has(q[0])); if (!w) return; const n = round(lerp(w[1], w[2], rnd()) * (1 + min(1, G.deals * 0.06)));
+  const w = tease ? next : able.length ? pick(able) : next || WANTS.find((q) => !has.has(q[0])); if (!w) return; const n = round(lerp(w[1], w[2], rnd()) * (1 + min(1, G.deals * 0.06)) * (G.gaps && w[3] && !tease ? 1.5 : 1)); // a mine with levels can bring more
   G.orders.push({ id: w[0], n, pay: round((DEF[w[0]].value * n * (tease ? 2 : 1.7) + (tease ? 50 : 20)) / 5) * 5, far: tease ? 1 : 0, got: 0 });
 }
 function deliver(h, o) {
@@ -327,6 +328,6 @@ function drawPlan(g, c, p) { // where the chute or the rails would go
 
 function stepClaim() {
   if (tick % 16 === 0) sortGear(); waveOver();
-  if (!deepMode()) return; stepRoofs(); stepRails(); if (tick % 50 === 0) grow(baseOf(0));
+  if (!deepMode()) return; stepRoofs(); stepRails(); stepDown(); if (tick % 45 === 0) stepCables(); if (G.gaps && tick % 15 === 0) stepGaps(); if (tick % 50 === 0) grow(baseOf(0));
   if (tick % 20 === 0) for (const p of G.players) { const c = O(p.cur); if (!c || !alive(c)) continue; const k = under(c.x, c.y - 8) ? layerAt(c.y) : 0; if (k > G.deepest) { G.deepest = k; G.banner = { t: '<b>' + G.S.layers[k].name + '</b>, ' + metres(c.y) + ' m down. ' + G.S.layers[k].t, until: tick + 520 }; snd('goal'); } }
 }

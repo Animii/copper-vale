@@ -17,10 +17,15 @@ Inspired by the Clonk series. All art and code here are original. Recorded sound
 
 A Plus game about one deep mine, twice as deep as the other maps and new every time. It has five layers, and each has its own ore and its own trouble: topsoil, a copper belt with flooded caves, hard rock with iron and falling roofs, gas caves with crystal, and the heat with one vein of sun gold.
 
-- The first piece of something new that reaches the hut unlocks buildings and tools. Iron and crystal also make the lift cable longer.
+- Granite lies between the layers, with a single gap in each sheet, somewhere else every time. The way down is a tunnel to the gap and another lift. The site digs its own room, and the power cable follows the tunnel.
+- Near a shaft there are only small veins. The big ones lie 30 to 60 metres off to a side, far enough for rails and a train.
+- A depot beside a shaft takes what crew, lorries and trains bring and sends it up with the lift: into the hut, into a depot up there, or onto a heap at the top. The hut sends supplies down to it.
+- The first piece of something new that reaches the hut unlocks buildings and tools.
 - Rooms blasted open in hard rock come down after a warning, unless pit props hold the roof.
-- Rails carry an ore train that takes the lift by itself.
+- Rails carry an ore train that runs to a depot, or takes the lift by itself.
 - Orders at the hut pay more than selling, and every few of them the camp grows by a house.
+
+A claim that was saved before the granite came in keeps its old map and its old goals.
 
 Blasted a pit too deep to climb out of? Call the lift from down there: the cage comes as far as it can and lets a rope down to you, round corners too.
 
@@ -37,6 +42,7 @@ Blasted a pit too deep to climb out of? Call the lift from down there: the cage 
 | `40_crew` | movement, throwing, building, everything a miner does |
 | `50_life` | animals, weather, path finding, crew orders, bots |
 | `52_claim` | blasting box, chutes, roofs, rails, ore train, orders, the growing town |
+| `54_depot` | the granite and its gaps, building underground, the depot, supplies |
 | `60_scen` | scenarios, lessons, goals |
 | `65_claim` | the Deep Claim map |
 | `65_sound` | sound playback, and the old synthesized sounds |
@@ -53,4 +59,4 @@ Blasted a pit too deep to climb out of? Call the lift from down there: the cage 
 
 `tests/audition.py` checks that every scene plays its sound with all five takes.
 
-Tests need Python and Playwright: `python tests/tutorial.py` plays the tutorial with real key presses, `tests/feel.py` measures movement, `tests/skills.py`, `tests/systems.py`, `tests/bots.py`, `tests/mobile.py` and `tests/flow.py` cover the rest. `tests/claim.py` is for Deep Claim.
+Tests need Python and Playwright: `python tests/tutorial.py` plays the tutorial with real key presses, `tests/feel.py` measures movement, `tests/skills.py`, `tests/systems.py`, `tests/bots.py`, `tests/mobile.py` and `tests/flow.py` cover the rest. `tests/claim.py` and `tests/mine.py` are for Deep Claim.

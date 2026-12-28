@@ -261,6 +261,7 @@ const reserve = (c, o) => { o.res = c.u; o.resT = tick + 260; };
 const openFor = (c, o) => !o.res || o.res === c.u || o.resT < tick || !alive(O(o.res));
 const homeItem = (o) => D(o).value >= 2 && o.id !== 'LOAM' && o.id !== 'LAMP' && !o.fuse && !o.wire && (!SPANS[o.id] || o.id === 'LOAM') && o.id !== 'PROP' && o.id !== 'PLUNGER' && !o.fire && !D(o).animal;
 function bringHome(c) {
+  const s = deepMode() && sinkFor(c); if (s) { const r = goHome(c, s.x + D(s).door, s.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (!isHose(o)) deposit(c, s, o); c.wait = 12; } else if (r === 'fail') s.skip = tick + 900; return; }
   const b = baseOf(c.team); if (!b) { c.wait = 90; sayC(c, 'No hut to bring this to'); return; }
   const r = goHome(c, b.x, b.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (o.id !== 'INTAKE' && o.id !== 'OUTLET') deposit(c, b, o); snd('door', c.x, c.y, 0.5); c.wait = 12; }
 }
@@ -281,9 +282,9 @@ function haul(c) {
   if (rider(c)) { const v = objs.find((q) => q.trip && !q.gone && (q.trip.by === c.u || (q.trip.t < tick - 90 && !c.inv.length))) || (!c.inv.length && startTrip(c, home)); if (v) return cartJob(c, v, home); }
   if (!full && G.plus && !c.inv.length && supplyShops(c)) return;
   if (c.inv.some((o) => o.id === 'ORE' || o.id === 'IRON' || o.id === 'COAL') && G.plus && supplyShops(c)) return;
-  if (!full && fetchLoose(c, (o) => homeItem(o) && abs(o.x - home.x) < 900, 700, rider(c) ? byLift(c) : null)) return;
+  if (!full && fetchLoose(c, (o) => homeItem(o) && abs(o.x - home.x) < (G.gaps ? 1800 : 900) && !(deepMode() && trainsTake(o)), G.gaps ? 1700 : 700, rider(c) ? byLift(c) : null)) return;
   if (c.inv.length) { const v = rider(c) && cartNear(c); return v && (rawIn(v) || lootBy(v)) ? loadCart(c, v) : bringHome(c); }
-  idleAt(c, home);
+  idleAt(c, (deepMode() && sinkFor(c)) || home);
 }
 // Loot on a deep level is not far away when the lift goes there.
 function byLift(c) {
@@ -292,10 +293,10 @@ function byLift(c) {
 }
 // ---- the lorry on a deep level: fill it, take it up, empty it at the hut and put it back where it stood
 const RAWS = ['SUNG', 'GOLD', 'CRYS', 'IRON', 'ORE', 'SULF', 'COAL', 'ROCK'], rawIn = (v) => RAWS.reduce((n, k) => n + (v.bag[k] || 0), 0);
-const cartLift = (v, c) => plats.find((k) => { const e = O(k.of); return runs(k, c) && v.y > e.y + 60 && abs(v.x - k.x) < 420 && liftStops(k).some((s) => abs(s[1] - v.y) < 40); });
+const cartLift = (v, c) => plats.find((k) => { const e = O(k.of), h = baseOf(c.team); return runs(k, c) && h && abs(h.y - e.y) < 120 && v.y > e.y + 60 && abs(v.x - k.x) < 420 && liftStops(k).some((s) => abs(s[1] - v.y) < 40); });
 const pushed = (v, c) => objs.some((q) => q !== c && q.id === 'CREW' && q.tgt === v.u && q.act === 'push' && alive(q));
 const lootBy = (v) => objs.some((o) => !o.gone && !o.cont && !o.stuck && D(o).kind === 'item' && abs(o.x - v.x) < 380 && abs(o.y - v.y) < 60 && homeItem(o) && !(o.skip > tick));
-const cartNear = (c) => objs.find((v) => ((v.id === 'LORRY' && !v.trip) || (v.id === 'TRAIN' && v.run && v.run.go === 'idle')) && !v.gone && bagN(v.bag) < D(v).cap && !(v.skip2 > tick) && abs(v.x - c.x) < 420 && abs(v.y - c.y) < 60 && !pushed(v, c) && (v.run || cartLift(v, c)));
+const cartNear = (c) => objs.find((v) => ((v.id === 'LORRY' && !v.trip) || (v.id === 'TRAIN' && v.run && v.run.go === 'idle')) && !v.gone && bagN(v.bag) < D(v).cap && !(v.skip2 > tick) && abs(v.x - c.x) < 420 && abs(v.y - c.y) < 60 && !pushed(v, c) && (v.run || cartLift(v, c) || (deepMode() && depotFor(v, c.team))));
 function loadCart(c, v) {
   const r = goTo(c, v.x, v.y, 17); if (r === 'fail') v.skip2 = tick + 900; if (r !== 'there') return;
   for (const o of c.inv.slice()) if (homeItem(o) && bagN(v.bag) < D(v).cap) { invUse2(c, o); put(v.bag, o.id); } v.lowX = v.x; v.lowY = floor(v.y); snd('stow', c.x, c.y); c.wait = 8;
@@ -305,6 +306,11 @@ function startTrip(c, home) {
   if (home === c || c.act !== 'walk' || (c.path && (c.path[c.pi] || [])[2] === 5)) return null;
   for (const v of objs) {
     if (v.id !== 'LORRY' || v.gone || v.trip || v.skip > tick || !rawIn(v) || byPlayer(v, 350) || pushed(v, c)) continue;
+    const dep = deepMode() && depotFor(v, c.team);
+    if (dep) { // its own level has a depot: no need for the long way
+      if (bagN(v.bag) < D(v).cap && (lootBy(v) || objs.some((q) => q.id === 'CREW' && q !== c && alive(q) && q.job === 'haul' && !G.isPlayer(q) && q.inv.length && abs(q.x - v.x) < 420 && abs(q.y - v.y) < 60))) continue;
+      if (farOff(v, c) > 900 || objs.some((o) => o.fuse && !o.gone && hypot(o.x - v.x, o.y - v.y) < 150)) continue; v.trip = { dep: dep.u, x: v.x, y: v.y, go: 'dep', by: c.u, t: tick, pT: tick, p: [0, 0, 0, 0] }; return v;
+    }
     const low = cartLift(v, c), k = low || (v.lowY !== undefined && plats.find((q) => runs(q, c) && abs(v.x - q.x) < 420 && abs(v.y - O(q.of).y) < 60)); // loaded by the crew and carried up with the cage
     if (!k || abs(home.x - k.x) > 600 || parkedOn(k) || (onLift(v, k) && (k.goal || abs(k.vy) > 0.05))) continue;
     if (low && bagN(v.bag) < D(v).cap && (lootBy(v) || objs.some((q) => q.id === 'CREW' && q !== c && alive(q) && q.job === 'haul' && !G.isPlayer(q) && q.inv.length && abs(q.x - v.x) < 420 && abs(q.y - v.y) < 60))) continue;
@@ -315,6 +321,7 @@ function startTrip(c, home) {
   return null;
 }
 function cartJob(c, v, home) {
+  if (v.trip.dep) return depotTrip(c, v, O(v.trip.dep) || { gone: 1 });
   const T = v.trip, k = O(T.k), e = k && O(k.of), quit = (t, n) => { v.trip = 0; v.skip = tick + n; if (k && k.res === c.u) k.resT = 0; if (c.act === 'push') c.in.useP = 1; if (t) sayC(c, t); };
   if (!k || k.gone || !e || !ready(e) || home === c) return quit('', 2400);
   if (pushed(v, c)) return quit('', 700); // somebody else has it now
@@ -382,7 +389,7 @@ function mineJob(c) {
   }
   if (c.inv.length >= slots(c) && !fl) return bringHome(c);
   if (!fl) {
-    if (fetchLoose(c, (o) => LOOT(o) && hypot(o.x - b.x, o.y - b.y) < 700, 420)) return;
+    if (fetchLoose(c, (o) => LOOT(o) && hypot(o.x - b.x, o.y - b.y) < (G.gaps ? 1600 : 700), 420)) return;
     const r = goTo(c, b.x, b.y, 8); if (r === 'fail') c.wait = 120; if (r !== 'there') return;
     for (const o of c.inv.slice()) if (homeItem(o)) deposit(c, b, o);
     if (!b.bag.FLINT && G.wealth[c.team] < 10 && b.bag.ORE > 2) sell(b, 'ORE', min(6, b.bag.ORE)); // broke: sell some ore for powder
@@ -391,7 +398,7 @@ function mineJob(c) {
   }
   if (!c.seam || !isMine(c.seam[0], c.seam[1])) {
     c.bad = (c.bad || []).filter((q) => q[2] > tick); let bs = null, bd1 = 1e9;
-    for (let k = 0; k < 1400; k++) { const x = floor(clamp(b.x + rr(-620, 620), 8, W - 9)), y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12)); if (!MINES.includes(mat[x + y * W])) continue; if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue; const d = hypot(x - b.x, (y - b.y) * 1.3) * 0.5 + hypot(x - c.x, (y - c.y) * 1.3) + (mat[x + y * W] === GOLD ? 0 : mat[x + y * W] === CRYS ? 20 : 70); if (d > bd1) continue; const rich = richness(x, y), e = d + max(0, 0.7 - rich) * 420; if (e < bd1 && rich > 0.2 && !objs.some((q) => D(q).kind === 'building' && abs(q.x - x) < D(q).w / 2 + 30 && y < q.y + 50)) { bd1 = e; bs = [x, y]; } }
+    for (let k = 0; k < 1400; k++) { const x = floor(clamp(b.x + rr(-1, 1) * (G.gaps ? 950 : 620), 8, W - 9)), y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12)); if (!MINES.includes(mat[x + y * W])) continue; if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue; const d = hypot(x - b.x, (y - b.y) * 1.3) * 0.5 + hypot(x - c.x, (y - c.y) * 1.3) + (mat[x + y * W] === GOLD ? 0 : mat[x + y * W] === CRYS ? 20 : 70); if (d > bd1) continue; const rich = richness(x, y), e = d + max(0, 0.7 - rich) * 420; if (e < bd1 && rich > 0.2 && !objs.some((q) => D(q).kind === 'building' && abs(q.x - x) < D(q).w / 2 + 30 && y < q.y + 50)) { bd1 = e; bs = [x, y]; } }
     c.seam = bs; c.path = null; if (!bs) { sayC(c, 'No ore in reach'); c.wait = 200; return; }
   }
   let touch = null; for (let a = 0; a < 14 && !touch; a++) { const x = c.x + cos((a / 14) * TAU) * 11, y = c.y - 9 + sin((a / 14) * TAU) * 13; if (isMine(x, y) && richness(x, y) > 0.16) touch = [x, y]; }

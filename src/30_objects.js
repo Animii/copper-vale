@@ -67,6 +67,7 @@ bd('SAWMILL', { name: 'Sawmill', w: 72, h: 50, door: -3, comp: { WOOD: 4, METAL:
 bd('FOUNDRY', { name: 'Foundry', w: 68, h: 58, door: -15, comp: { ROCK: 5, WOOD: 3 }, flam: 0.002, hp: 160, desc: 'Smelts copper bars from ore and coal.', make: [{ out: 'METAL', n: 2, need: { ORE: 2, COAL: 1 }, t: 260, auto: 1 }, { out: 'STEEL', n: 2, need: { IRON: 2, COAL: 1 }, t: 300, auto: 1 }] });
 bd('WORKSHOP', { name: 'Workshop', w: 74, h: 54, door: 18, comp: { WOOD: 5, METAL: 3 }, use: 20, net: 1, desc: 'Builds vehicles, kits and tools. Needs power.', make: [{ out: 'KIT', n: 1, need: { WOOD: 2, METAL: 1 }, t: 200 }, { out: 'LINE', n: 1, need: { METAL: 1 }, t: 140 }, { out: 'ROPE', n: 1, need: { WOOD: 1, METAL: 1 }, t: 160 }, { out: 'LAMP', n: 3, need: { METAL: 1 }, t: 120 }, { out: 'LORRY', n: 1, need: { METAL: 2 }, t: 320 }, { out: 'CATAPULT', n: 1, need: { WOOD: 3, METAL: 1 }, t: 360 }, { out: 'BLIMP', n: 1, need: { WOOD: 6, METAL: 4 }, t: 700 }, { out: 'MOLE', n: 1, need: { METAL: 6, CRYS: 2 }, t: 800 }, { out: 'PLUNGER', n: 1, need: { WOOD: 1, METAL: 1 }, t: 180 }, { out: 'PROP', n: 4, need: { WOOD: 2 }, t: 120 }, { out: 'CHUTE', n: 2, need: { WOOD: 2 }, t: 120 }, { out: 'RAIL', n: 4, need: { STEEL: 1 }, t: 140 }, { out: 'TRAIN', n: 1, need: { STEEL: 4, METAL: 2 }, t: 600 }] });
 bd('ELEVATOR', { name: 'Lift', w: 38, h: 60, comp: { WOOD: 4, METAL: 2 }, use: 25, net: 1, desc: 'Sinks its own shaft. Carries miners and lorries. Needs power.' });
+bd('DEPOT', { name: 'Depot', w: 60, h: 44, door: -17, comp: { WOOD: 5, ROCK: 3 }, claim: 1, dock: 1, desc: 'Goes beside a shaft, down in the mine. Sends ore up with the lift. Supplies come down to it.' });
 bd('PUMP', { name: 'Pump', w: 28, h: 32, comp: { WOOD: 2, METAL: 2 }, use: 22, net: 1, desc: 'Carry the intake into the water and the outlet away from it. Needs power.' });
 bd('STEAM', { name: 'Steam engine', w: 62, h: 52, door: -17, comp: { ROCK: 5, METAL: 3 }, gen: 2, net: 1, flam: 0.002, hp: 160, desc: 'Burns coal or wood for steady power.' });
 bd('LAB', { name: 'Powder lab', w: 50, h: 60, door: -11, comp: { ROCK: 5, METAL: 2 }, use: 15, net: 1, flam: 0.004, hp: 140, desc: 'Turns sulphur into explosives. Needs power.', make: [{ out: 'FLINT', n: 4, need: { SULF: 1, ROCK: 1 }, t: 150 }, { out: 'TFLINT', n: 3, need: { SULF: 1, COAL: 1 }, t: 170 }, { out: 'SFLINT', n: 2, need: { SULF: 2, COAL: 1 }, t: 220 }, { out: 'DYNA', n: 2, need: { SULF: 1, WOOD: 1 }, t: 180 }] });
@@ -74,7 +75,7 @@ bd('COTTAGE', { name: 'Cottage', w: 46, h: 42, comp: { WOOD: 4 }, town: 1, desc:
 bd('STORE', { name: 'Trading post', w: 62, h: 46, comp: { WOOD: 5 }, town: 1, desc: 'Pays better.' });
 bd('TAVERN', { name: 'Tavern', w: 66, h: 56, comp: { WOOD: 6 }, town: 1, desc: 'Everybody sleeps better.' });
 bd('HALL', { name: 'Town hall', w: 74, h: 84, comp: { ROCK: 8 }, town: 1, flam: 0.002, hp: 200, desc: 'It was a camp once.' });
-const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'ELEVATOR', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
+const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'ELEVATOR', 'DEPOT', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
 
 function spawn(id, x, y, o = {}) {
   const n = { u: uidN++, id, x, y, vx: 0, vy: 0, px: x, py: y, ...o };
@@ -455,9 +456,11 @@ function placeProblem(id, x, y) {
   let lo = -99, hi = 99;
   for (let k = -half + 3; k <= half - 3; k += 4) { const f = footing(x + k, y, 11); if (f === null || !solid(x + k, f)) return 'Needs level ground'; lo = max(lo, y - f); hi = min(hi, y - f); }
   if (lo - hi > 9) return 'Too steep here';
-  for (let k = -half + 4; k <= half - 4; k += 5) for (let j = 12; j < d.h - 4; j += 5) if (solid(x + k, y - j)) return 'Something is in the way';
+  const own = deepSite(x, y); // down in the mine the site digs its own room
+  for (let k = -half + 4; k <= half - 4; k += 5) for (let j = 12; j < d.h - 4; j += 5) if (solid(x + k, y - j) && (!own || matAt(x + k, y - j) === GRANITE)) return own ? 'Granite is in the way' : 'Something is in the way';
   if (liquid(x, y - 6)) return 'Under water';
   for (const o of objs) if (D(o).kind === 'building' && abs(o.x - x) < (D(o).w + d.w) / 2 - 3 && abs(o.y - y) < 40) return 'Too close to the ' + D(o).name.toLowerCase();
+  if (d.dock) { if (!own) return 'It goes down into the mine'; const k = plats.find((p) => O(p.of) && O(p.of).y < y - 40 && abs(p.x - x) < 90); if (!k) return 'Needs a shaft beside it that comes down to this floor'; if (abs(k.x - x) < half + 17) return 'Keep the shaft free'; }
   return '';
 }
 function levelGround(x, y, half) { for (let k = -half; k <= half; k++) { for (let j = 0; j < 12; j++) { const X = floor(x + k); if (SOLID[matAt(X, y - 1 - j)] && DIGF[matAt(X, y - 1 - j)]) setM(X, y - 1 - j, AIR); if (j < 11 && !SOLID[matAt(X, y + j)]) setM(X, y + j, EARTH); } } }
@@ -487,6 +490,7 @@ function finishBuilding(o) {
     // Plus crews string the first cable themselves.
     let best = null, bd2 = 340;
     for (const q of objs) if (q !== o && ready(q) && D(q).net && q.team === o.team) { const r = hypot(q.x - o.x, q.y - o.y); if (r < bd2) { bd2 = r; best = q; } }
+    if (!best && deepMode()) best = shaftHere(o); // far down: along the tunnel and up the shaft
     if (best) { G.lines.push([best.u, o.u]); note(o.x, o.y - d.h - 16, 'Cable connected', '#a8d8ff'); }
   }
 }
@@ -550,13 +554,14 @@ function stepBuilding(o, d) {
       }
     }
   }
-  if (o.id === 'PUMP') stepPump(o);
+  if (o.id === 'PUMP') stepPump(o); if (d.dock) stepDepot(o);
   if (o.id === 'WINDMILL') o.spin = (o.spin || 0) + G.wind * 0.0022;
   if (d.base && (tick + o.u) % 25 === 0) for (const k of Object.keys(o.bag)) if (k === 'GOLD') sell(o, 'GOLD', o.bag.GOLD);
 }
 // A hut close enough to carry a whole load across.
-const dockAt = (v, team) => objs.find((h) => D(h).base && ready(h) && !h.gone && h.team === team && abs(h.x - v.x) < D(h).w / 2 + 45 && v.y > h.y - 80 && v.y < h.y + 30);
-function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); homeGot(h, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('stow', h.x, h.y); return n; }
+// A depot also takes what stops at its shaft, on either side of it.
+const dockAt = (v, team) => objs.find((h) => (D(h).base || D(h).dock) && ready(h) && !h.gone && h.team === team && v.y > h.y - (D(h).dock ? 34 : 80) && v.y < h.y + 30 && (abs(h.x - v.x) < D(h).w / 2 + (D(h).dock ? 24 : 45) || (D(h).dock && shaftOf(h) && abs(shaftOf(h).x - v.x) < 52)));
+function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (!D(h).base) continue; homeGot(h, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('stow', h.x, h.y); return n; }
 function sell(o, id, n = 1) {
   n = min(n, o.bag[id] || 0); if (!n) return;
   put(o.bag, id, -n); const m = priceOf(id) * n; G.wealth[o.team] += m; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += m;
@@ -578,7 +583,7 @@ function stepPump(o) {
 
 // ------------------------------------------------------------------ lift
 function stepCase(o) {
-  const e = O(o.of); if (!e) { kill(o); plats = plats.filter((p) => p !== o); return; }
+  const e = O(o.of); if (!e) { if (o.load) for (const id in o.load) for (let k = o.load[id]; k > 0; k--) spawn(id, o.x + rr(-10, 10), o.y - 4, { vy: -1 }); kill(o); plats = plats.filter((p) => p !== o); return; }
   const rider = objs.find((c) => c.tgt === o.u && c.act === 'push');
   let want = 0;
   if (rider) { want = sign(rider.in.y); if (want) o.goal = 0; if (G.isPlayer(rider)) { o.hold = tick + 70; if (o.crew) o.goal = 0; } }
@@ -596,7 +601,7 @@ function stepCase(o) {
     for (let v = floor(o.y); v <= y; v++) for (let x = x0; x < x1; x++) { const m = matAt(x, v); if (!SOLID[m]) continue; if (DIGF[m]) soft++; else if (m === ROCK) hard++; else stop = m; }
     if (crank && (hard || (soft && !deepMode()))) { // in Deep Claim a hand crank gets through earth, slowly
       mv = 0; o.vy = 0; o.stall = 1; }
-    else if (stop) { if (o.goal && !o.crew) note(o.x, o.y - 24, MATNAME[stop] + ' in the way', '#ffd0a0'); mv = 0; o.vy = 0; o.goal = 0; if (tick % 30 === 0) { sparks(o.x + rr(-12, 12), o.y + 1, 4); snd('clink', o.x, o.y); if (rider) sayC(rider, MATNAME[stop] + '. Blast it out of the way.'); } }
+    else if (stop) { if (stop === GRANITE && G.gaps && (rider || mine)) draught(o.x, o.y + 10); if (o.goal && !o.crew) note(o.x, o.y - 24, MATNAME[stop] + ' in the way', '#ffd0a0'); mv = 0; o.vy = 0; o.goal = 0; if (tick % 30 === 0) { sparks(o.x + rr(-12, 12), o.y + 1, 4); snd('clink', o.x, o.y); if (rider) sayC(rider, MATNAME[stop] + (stop === GRANITE ? '. No way through.' : '. Blast it out of the way.')); } }
     else if (hard || soft) {
       const last = o.goal && !o.crew && !crank && o.goal - o.y < 23;
       mv = o.goal && !last ? 0 : crank ? 0.35 : hard ? (tick % (deepMode() ? 8 : 5) === 0 ? 1 : 0) : 0.7;
@@ -609,6 +614,7 @@ function stepCase(o) {
   if (mine && !o.goal) o.hold = max(o.hold || 0, tick + 200); // stopped short, but it still came for the player
   if (mv) carry(o, mv);
   if (o.vy && tick % 24 === 0) snd('hum', o.x, o.y, 0.5);
+  if (o.load) stepLoad(o, e);
   if (o.vy || o.goal) o.tail = 0; else if ((tick + o.u) % 12 === 0) hangRope(o);
 }
 function carry(k, dy) {

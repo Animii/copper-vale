@@ -59,6 +59,9 @@ function icon(id, s = 0) { // small canvas copy of a sprite
   c.style.aspectRatio = c.width + '/' + c.height; if (s) { c.style.width = c.width * s + 'px'; c.style.height = c.height * s + 'px'; } return c;
 }
 let PORT = [], demo = false;
+function roomFor(a, b) { // moves a box down when the one above it has grown into it
+  a.style.marginTop = ''; const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(), k = a.offsetHeight ? p.height / a.offsetHeight : 1, d = q.bottom + 4 - p.top; if (q.height && p.left < q.right && q.left < p.right && d > 0 && p.top >= q.top) a.style.marginTop = ceil(d / (k || 1)) + 'px';
+}
 const UI = {
   modal: null, mapOn: false,
   init() {
@@ -115,8 +118,8 @@ const UI = {
         else { const d = ctxDig(c), t = ctxThrow(c), s = ctxUse(c), i = ctxItem(c); lab('dig', d && d.t); lab('throw', t && t.t); lab('use', s && s.t); lab('item', i && i.t); lab('jump', c.inside ? null : 'Jump'); u.b.item.classList.toggle('dim', !!(i && i.off)); }
       }
       if (!G.melee) set(u.coin, G.wealth[p.team] + '');
-      let gt = ''; if (p.i === 0 && G.id === 'first' && G.tut < TUTOR.length) gt = ''; else if (G.goals.length && p.i === 0) { const L = G.goals.filter((g) => !g.hide); const cur = L.find((g) => !g.done) || L[0]; const row = (g) => `<span class="${g.done ? 'dn' : ''}">${g.t} <em>${min(g.n, g.f())}/${g.n}</em></span>`; gt = L.length ? (p.goalBig ? L.map(row).join('') : row(cur)) : ''; } set(u.goal, gt); u.goal.style.display = gt ? '' : 'none';
-      let tip = ''; if (G.id === 'first' && G.tut < TUTOR.length && !p.menu) tip = TUTOR[G.tut].t.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + (TOUCH ? { dig: 'Dig', throw: 'Throw', use: TUTOR[G.tut].btn || 'Enter', item: 'Build' }[k] || k : LABEL[p.i][k]) + '</kbd>'); else if (p.place && c) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); tip = DEF[p.place].name + ': ' + (pr || 'good spot' + (p.place === 'ELEVATOR' && G.plus ? shaftNote(round(c.x), floor(c.y)) : '')) + '. Needs ' + costText(DEF[p.place].comp) + '.'; } else if (p.span && c && held(c) && SPANS[held(c).id]) { const Z = SPANS[held(c).id]; tip = Z.tip(Z.plan(c, p.span.t)); } else if (c && !p.menu && gear.length && boxTip(c)) tip = boxTip(c); else if (c && !p.menu && hoseTip(c)) tip = hoseTip(c); else if (G.banner && G.banner.until > tick && !p.menu) tip = G.banner.t; set(u.tip, tip); u.tip.style.display = tip ? '' : 'none';
+      let gt = ''; if (p.i === 0 && G.id === 'first' && G.tut < TUTOR.length) gt = ''; else if (G.goals.length && p.i === 0) { const L = G.goals.filter((g) => !g.hide); const cur = L.find((g) => !g.done), hint = gapHint(c); const row = (g) => `<span class="${g.done ? 'dn' : ''}">${g.t} <em>${min(g.n, g.f())}/${g.n}</em></span>`; gt = L.length ? (p.goalBig ? L.map(row).join('') : cur ? row(cur) : '<span>All goals reached</span>') + (hint ? `<span class="gap">${hint}</span>` : '') : ''; } set(u.goal, gt); u.goal.style.display = gt ? '' : 'none';
+      let tip = ''; if (G.id === 'first' && G.tut < TUTOR.length && !p.menu) tip = TUTOR[G.tut].t.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + (TOUCH ? { dig: 'Dig', throw: 'Throw', use: TUTOR[G.tut].btn || 'Enter', item: 'Build' }[k] || k : LABEL[p.i][k]) + '</kbd>'); else if (p.place && c) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); tip = DEF[p.place].name + ': ' + (pr || 'good spot' + (p.place === 'ELEVATOR' && G.plus ? shaftNote(round(c.x), floor(c.y)) + noCable(round(c.x), floor(c.y)) : '')) + '. Needs ' + costText(DEF[p.place].comp) + '.'; } else if (p.span && c && held(c) && SPANS[held(c).id]) { const Z = SPANS[held(c).id]; tip = Z.tip(Z.plan(c, p.span.t)); } else if (c && !p.menu && gear.length && boxTip(c)) tip = boxTip(c); else if (c && !p.menu && hoseTip(c)) tip = hoseTip(c); else if (G.banner && G.banner.until > tick && !p.menu) tip = G.banner.t; set(u.tip, tip); u.tip.style.display = tip ? '' : 'none'; if (tip && (u.tipT !== tip || tick % 20 === 0)) { u.tipT = tip; roomFor(u.tip, u.goal); roomFor(u.log, u.tip); } else if (!tip && u.tipT) { u.tipT = ''; u.log.style.marginTop = ''; }
       set(u.log, G.log.filter((l) => tick - l.at < 170 && (l.team === p.team || G.melee)).slice(-3).map((l) => `<span>${l.t}</span>`).join(''));
     }
   },
@@ -139,12 +142,21 @@ const UI = {
   pickSel(p) { const m = p.menu, it = m && m.items[m.sel]; if (!it) return; if (it.off) { snd('nope'); m.inf.innerHTML = `<b>${it.off}</b>`; return; } it.f(); snd('ui'); },
   building(p, c, b) {
     const d = D(b); if (d.base) return this.base(p, c, b, p.baseTab || (deepMode() ? 'Orders' : 'Buy'));
+    if (d.dock) return this.depot(p, c, b, p.menu ? p.depotTab || 'Stock' : 'Stock');
     const bagRow = () => Object.keys(b.bag).map((k) => b.bag[k] + ' ' + DEF[k].name.toLowerCase()).join(', ') || 'empty';
     const items = [];
     (d.make || []).forEach((r, i) => { if (!offered(r.out)) return; const n = (b.queue || []).filter((q) => q === i).length; items.push({ ic: r.out, n: (r.n > 1 ? r.n + ' ' : '') + DEF[r.out].name, d: costText(r.need) + (r.auto ? ', starts by itself' : ''), r: b.job && b.job.i === i ? round((b.job.t / r.t) * 100) + '%' : n ? '+' + n : '', off: locked(r.out), f: () => { (b.queue = b.queue || []).length < 6 && b.queue.push(i); this.pull(c, b, r); this.building(p, c, b); } }); });
     for (const k in b.bag) items.push({ ic: k, n: 'Take ' + DEF[k].name.toLowerCase(), d: b.bag[k] + ' inside', r: b.bag[k], f: () => { if (c.inv.length >= slots(c)) return sayC(c, 'Hands full'); put(b.bag, k, -1); give(c, k); this.building(p, c, b); } });
     if (b.id === 'WINDMILL' || b.id === 'STEAM') items.unshift({ ic: b.id, n: d.gen ? 'Output ' + (b.netGen || 0) : '', d: 'Wind ' + round(abs(G.wind)) + ', stored ' + round(b.store || 0), f: () => {} });
     this.open(p, { title: d.name, list: 1, items, sel: p.menu ? p.menu.sel : 0, none: 'Bring raw material to the door.', foot: () => (d.use ? (b.pow ? 'Power on. ' : 'No power. ') : '') + 'Inside: ' + bagRow(), key: 'b' });
+  },
+  depot(p, c, b, tab) { // ore goes up by itself, everything else can wait here. Supplies come down from the hut.
+    p.depotTab = tab; const go = (t) => () => { p.menu = null; this.depot(p, c, b, t); }, again = () => { this.depot(p, c, b, tab); this.refresh(); }, sel = p.menu ? p.menu.sel : 0, items = [], h = baseOf(c.team), way = hops(b), coming = {};
+    for (const q of G.down) if (q.to === b.u) coming[q.id] = (coming[q.id] || 0) + 1; const soon = Object.keys(coming).map((k) => coming[k] + ' ' + DEF[k].name.toLowerCase()).join(', ');
+    if (tab === 'Stock') { for (const k in b.bag) items.push({ ic: k, n: DEF[k].name, d: HAULS().includes(k) ? 'On its way up. Take one' : 'Take one', r: b.bag[k], off: c.inv.length >= slots(c) ? 'Your pack is full' : '', f: () => { if (!b.bag[k]) return again(); put(b.bag, k, -1); give(c, k).old = 1; again(); } }); for (const o of c.inv) if (!isHose(o) && o.id !== 'MOP') items.push({ ic: o.id, n: 'Put away ' + D(o).name.toLowerCase(), d: 'Leave it here', r: '↓', f: () => { deposit(c, b, o); again(); } }); }
+    else if (way && h) { for (const k in h.bag) if (DEF[k].kind === 'item' && !HAULS().includes(k)) items.push({ ic: k, n: DEF[k].name, d: 'From the hut, one comes down', r: h.bag[k], f: () => { if (!h.bag[k]) return again(); put(h.bag, k, -1); sendDown(b, k); again(); } });
+      for (const k of BUY) { const e = DEF[k]; if (h.bag[k] || e.kind !== 'item' || HAULS().includes(k) || !offered(k) || locked(k)) continue; const cost = ceil(e.value); items.push({ ic: k, n: 'Buy ' + e.name.toLowerCase(), d: e.desc, r: cost + 'c', off: G.wealth[p.team] < cost ? 'Not enough coins' : '', f: () => { G.wealth[p.team] -= cost; snd('coin'); sendDown(b, k); again(); } }); } }
+    this.open(p, { title: 'Depot', tabs: [['Stock', go('Stock'), tab === 'Stock'], ['From the hut', go('Hut'), tab === 'Hut']], items, sel, foot: () => (soon ? 'Coming down: ' + soon + '. ' : '') + (tab === 'Hut' ? G.wealth[p.team] + ' coins' : depotInfo(b)), none: tab === 'Hut' ? 'Nothing can come down: the way to the hut is not finished.' : 'Empty. Bring ore here and the lift takes it up.' });
   },
   pull(c, b, r) { // take what is missing from your hands, Plus also from a nearby hut
     for (const o of c.inv.slice()) if (r.need[o.id] && (b.bag[o.id] || 0) < r.need[o.id]) deposit(c, b, o); if (!G.plus) return; const h = baseOf(c.team); if (h && abs(h.x - b.x) < 420) for (const k in r.need) while ((b.bag[k] || 0) < r.need[k] && h.bag[k]) { put(h.bag, k, -1); put(b.bag, k); }
@@ -162,13 +174,13 @@ const UI = {
   },
   cargo(p, c, v) { // what a lorry, blimp, mole or catapult carries
     const items = [], h = dockAt(v, c.team), n = bagN(v.bag), cap = D(v).cap, sel = p.menu ? p.menu.sel : 0, here = () => c.tgt === v.u && !v.gone, again = () => { this.cargo(p, c, v); this.refresh(); };
-    if (h && n) items.push({ ic: 'HUT', n: 'Unload everything', d: 'Into the hut. Gold is sold right away.', r: n, f: () => { if (!here()) return; say(p.team, unloadAll(v, h) + ' items unloaded'); again(); } });
+    if (h && n) items.push({ ic: 'HUT', n: 'Unload everything', d: D(h).base ? 'Into the hut. Gold is sold right away.' : 'Into the depot. The lift takes it up.', r: n, f: () => { if (!here()) return; say(p.team, unloadAll(v, h) + ' items unloaded'); again(); } });
     for (const k in v.bag) items.push({ ic: k, n: 'Take ' + DEF[k].name.toLowerCase(), d: 'Into your pack', r: v.bag[k], off: c.inv.length >= slots(c) ? 'Your pack is full' : '', f: () => { if (!here() || !v.bag[k]) return again(); put(v.bag, k, -1); give(c, k); again(); } });
     for (const o of c.inv) if (o.id !== 'INTAKE' && o.id !== 'OUTLET' && o.id !== 'MOP') items.push({ ic: o.id, n: 'Load ' + D(o).name.toLowerCase(), d: 'From your pack', r: '↓', off: n >= cap ? 'It is full' : '', f: () => { if (!here() || !c.inv.includes(o)) return again(); c.inv = c.inv.filter((q) => q !== o); c.sel = clamp(c.sel, 0, max(0, c.inv.length - 1)); o.cont = 0; put(v.bag, o.id); kill(o); snd('stow', c.x, c.y); again(); } });
-    this.open(p, { title: D(v).name, items, sel, cargo: v.u, foot: () => n + ' of ' + cap + ' loaded. Pack ' + c.inv.length + '/' + slots(c) + (h ? '' : '. Bring it to a hut to unload it all.'), none: 'Nothing in it yet.' });
+    this.open(p, { title: D(v).name, items, sel, cargo: v.u, foot: () => n + ' of ' + cap + ' loaded. Pack ' + c.inv.length + '/' + slots(c) + (h ? '' : (deepMode() ? '. A hut or a depot takes it all.' : '. Bring it to a hut to unload it all.')), none: 'Nothing in it yet.' });
   },
   buildMenu(p, c) {
-    const L = BUILDS.map((k) => ({ ic: k, n: DEF[k].name, d: locked(k) || DEF[k].desc, r: costText(DEF[k].comp).replace(/copper bar/g, 'bar'), off: locked(k), f: () => { p.menu = null; if (p.win) { p.win.remove(); p.win = null; } p.place = k; this.refresh(); } }));
+    const L = BUILDS.filter(offered).map((k) => ({ ic: k, n: DEF[k].name, d: locked(k) || DEF[k].desc, r: costText(DEF[k].comp).replace(/copper bar/g, 'bar'), off: locked(k), f: () => { p.menu = null; if (p.win) { p.win.remove(); p.win = null; } p.place = k; this.refresh(); } }));
     this.open(p, { title: 'Build', list: 1, items: L, foot: () => 'The kit marks the site. Materials follow.' });
   },
   place(p, c) { const id = p.place, x = round(c.x), y = floor(c.y), pr = placeProblem(id, x, y); if (pr) { sayC(c, pr); snd('nope'); return; } if (startSite(c, id, x, y)) { p.place = null; say(p.team, DEF[id].name + ' marked out'); this.refresh(); } },

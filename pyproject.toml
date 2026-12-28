@@ -1,0 +1,9 @@
+# Settings for the test scripts. The game itself needs no Python.
+[tool.ruff]
+line-length = 140
+include = ["tests/*.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "I"]
+# Test scripts share pw.py with a star import, and short names for coordinates are fine.
+ignore = ["F403", "F405", "E731", "E741"]

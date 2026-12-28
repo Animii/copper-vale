@@ -1,0 +1,23 @@
+{
+  "name": "copper-vale",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "lint": "eslint . && python -m ruff check",
+    "format": "prettier --write . && python -m ruff format",
+    "format:check": "prettier --check . && python -m ruff format --check",
+    "check": "npm run lint && npm run format:check && node build.mjs --check",
+    "test": "python tests/run.py"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "espree": "11.2.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3"
+  }
+}

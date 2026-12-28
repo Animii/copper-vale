@@ -3,3 +3,5 @@ __pycache__/
 # sound review page, made by build.mjs, and the untrimmed ElevenLabs takes
 audition.html
 sounds/raw/
+node_modules/
+.ruff_cache/

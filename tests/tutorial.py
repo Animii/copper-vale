@@ -39,7 +39,8 @@ def until(f, keyset, limit=20, each=None):
     keys()
     s = st()
     g.shot("tut_stuck")
-    raise SystemExit(f"stuck in lesson {s['tut']}: {s} {g.err[:3]}")
+    ok("the tutorial can be finished", False, f"stuck in lesson {s['tut']}: {s} {g.err[:3]}")
+    raise SystemExit(1)
 
 
 def lesson(n):
@@ -137,5 +138,5 @@ def crys(s):
 until(lambda s: s["tut"] >= 13, [], 25, crys); lesson(12)
 g.p.wait_for_timeout(1500); g.shot("tut_end")
 print("damage", g.ev("HL"))
-print("modal", g.ev("UI.modal"), "errors", g.err)
+ok("the tutorial can be finished", st()["tut"] >= 13, g.ev("UI.modal"))
 g.close()

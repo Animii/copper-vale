@@ -2,10 +2,6 @@
 from pw import *
 import os
 g = Game(844, 390, True, 2)
-bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i)
-    if not v: bad.append(n)
 MK = """(()=>{ window.C=O(G.players[0].cur); for(const o of objs) if(o.id==='CREW'&&o!==C) kill(o);
   window.HH=objs.find(o=>o.id==='HUT'); const x=HH.x+%d; const y=HH.y; for(let q=HH.x-60;q<x+70;q++){ for(let j=1;j<60;j++) setM(q,y-j,AIR); for(let j=0;j<90;j++) if(!SOLID[matAt(q,y+j)]||matAt(q,y+j)!==EARTH) setM(q,y+j,matAt(q,y+j)===GRANITE&&Math.abs(q-HH.x)<=HH_W/2&&j<20?GRANITE:EARTH); }
   const s=spawn('ELEVATOR',x,y,{con:1,team:0,got:{...DEF.ELEVATOR.comp}}); s.con=100; finishBuilding(s); window.E=s; window.K=O(s.case); window.Y0=y; for(const o of objs) if(D(o).kind==='tree'&&Math.abs(o.x-x)<200) kill(o); })()"""
@@ -51,4 +47,4 @@ lab(); r = g.ev("""(()=>{ for(let x=-20;x<21;x++) for(let y=0;y<24;y++) setM(HH.
 # the cage still sinks its shaft, and nothing is left hanging after a load
 lab(); g.ev("(()=>{G.wind=90; const m=spawn('WINDMILL',E.x+90,Y0); m.con=100; layBed(m); connect(E.u,m.u); C.x=K.x; C.y=K.y; C.tgt=K.u; setAct(C,'push'); })()"); hold("{y:1}", 400); r = g.ev("[Math.round(K.y-Y0),E.y-Y0,C.act]"); ok("cage digs down through the foundation gap", r[0] > 60 and r[1] == 0, r)
 r = g.ev("(()=>{ const n=()=>{let q=0;for(let i=0;i<N;i++)q+=mat[i]===GRANITE;return q}; const a=n(); saveGame(); loadGame(G.id); return [a,n()]; })()"); ok("save and load change nothing", r[0] == r[1], r)
-print("errors", g.err[:3], "failed", bad); g.close()
+g.close()

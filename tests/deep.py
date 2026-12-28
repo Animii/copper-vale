@@ -2,10 +2,7 @@
 from pw import *
 import sys
 if len(sys.argv) > 1 and sys.argv[1].endswith('html'): import pw; pw.URL = pathlib.Path(sys.argv[1]).resolve().as_uri()
-g = Game(1280, 720); bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i, flush=True)
-    if not v: bad.append(n)
+g = Game(1280, 720)
 g.ev("""(()=>{ window.DUG=0; const f=digCircle; digCircle=function(x,y,r,c){ const q=f(x,y,r,c); if(c&&c.id==='CREW'&&!G.isPlayer(c)) DUG+=q.n; return q; };
  // hut, lift with a steam engine, a straight shaft and side tunnels at the given depths
  window.mine=(o)=>{ SET.plus=true; SET.players=1; UI.close(); demo=false; newGame('vale',{players:1,plus:true,seed:o.seed||1}); resize(); UI.build(); UI.modal='t'; DUG=0;
@@ -63,4 +60,4 @@ ok("five haulers, two lorries, 64 pieces", r["left"] == 0 and r["coins"] == 200 
 for t0 in (300, 700, 1000, 1250, 1500):
     r = T("mine({levels:[420]}); " + V % (100, 420) + f"loot(420,20); go({t0}); const before=V.trip?V.trip.at+V.trip.go:CR.slice(1).map(c=>c.act+Math.round(c.y-Y0)).join(); saveGame(); if(!loadGame('vale')) return 'no'; UI.modal='t'; window.K=plats[0]; window.E=O(K.of); window.V=objs.find(o=>o.id==='LORRY'); window.HUT=objs.find(o=>o.id==='HUT'); window.CR=objs.filter(c=>c.id==='CREW'); window.C=CR[0]; DUG=0; go({MIN*7},()=>!left()&&!V.trip&&!rawIn(V)&&CR.every(c=>G.isPlayer(c)||!c.inv.length)); return {{before,lorry:[Math.round(V.x-X0),Math.round(V.y-Y0)],...st()}};")
     ok(f"saved and loaded at {t0}", r != "no" and r["left"] == 0 and r["coins"] == 100 and not r["dug"], r)
-print("failed", bad, g.err[:3]); g.close()
+g.close()

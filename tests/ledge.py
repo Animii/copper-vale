@@ -2,7 +2,7 @@
 from pw import *
 import sys, json
 if len(sys.argv) > 1: import pw; pw.URL = pathlib.Path(sys.argv[1]).resolve().as_uri()
-g = Game(); bad = {}
+g = Game()
 for plus in (True, False):
     g.start("vale", plus=plus); g.ev("(UI.modal='t',0)")
     r = g.ev("""(()=>{ const c=O(G.players[0].cur), out=[]; let n=0, tight=0; for(const o of objs) if(o!==c&&D(o).kind!=='building') kill(o);
@@ -15,6 +15,6 @@ for plus in (True, False):
         const room=()=>{ const s=[[Math.floor(c.x),Math.floor(c.y)]], v=new Set(); while(s.length){ const [x,y]=s.pop(), k=x*4096+y; if(v.has(k)||!bodyFree(x,y)) continue; v.add(k); if((x-X)*d<-60) return 1; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,-1]]) s.push([x+a,y+b]); } return 0; };
         if(!ok && !room()) tight++; else if(!ok) out.push({d,R,h,f,x:Math.round((c.x-X)*d),y:Math.round(c.y-Y),y0:Math.round(y0-Y),seen}); }
       return [n,out,tight]; })()""")
-    print("plus" if plus else "classic", "stuck", len(r[1]), "of", r[0], "and", r[2], "with truly no room for a body"); bad[plus] = r[1]
+    print("plus" if plus else "classic", "stuck", len(r[1]), "of", r[0], "and", r[2], "with truly no room for a body"); ok("walks out of every crater, " + ("plus" if plus else "classic"), not r[1])
     for q in r[1][:12]: print("  ", json.dumps(q))
-print("PASS" if not any(bad.values()) else "FAIL", g.err[:2]); g.close()
+g.close()

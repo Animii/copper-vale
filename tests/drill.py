@@ -1,10 +1,7 @@
 """Punching bats with things lying about or a full pack, and charges drilled into the ore."""
 from pw import *
 import sys
-g = Game(390, 844, True, 3); bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i)
-    if not v: bad.append(n)
+g = Game(390, 844, True, 3)
 g.ev("""(()=>{ window.lab=(b)=>{const e=document.querySelector('.act.'+b); return e.classList.contains('off')?'':e.firstChild.textContent;};
  window.tapB=(b)=>{RAW[0].hit[b]=1;}; window.run=(n,f)=>{for(let i=0;i<n;i++){ if(f) f(i); for(const p of G.players) feed(p); stepGame(); }};
  window.fresh=(plus,seed=5)=>{ SET.plus=plus; SET.players=1; UI.close(); demo=false; newGame('vale',{players:1,plus,seed}); resize(); UI.build(); UI.modal='t'; window.C=O(G.players[0].cur); for(const o of objs) if(o!==C&&(D(o).kind==='item'||D(o).kind==='animal'||o.id==='CREW')) kill(o); };
@@ -51,4 +48,4 @@ r = g.ev("(()=>{ fresh(true); cave(GOLD,8,1); give(C,'TFLINT'); hud(); tapB('ite
 g.ev("(()=>{ fresh(true); cave(GOLD,8,1); give(C,'TFLINT'); give(C,'FLINT'); G.time=0.35; snapCam(G.players[0]); run(3); snapCam(G.players[0]); UI.modal=null; document.querySelectorAll('.sheet').forEach(e=>e.remove()); hud(); })()"); g.p.wait_for_timeout(500); g.shot("drill1")
 x, y = g.ev("(()=>{const r=document.querySelector('.act.item').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()"); g.p.touchscreen.tap(x, y); g.p.wait_for_timeout(500); g.shot("drill2"); g.p.wait_for_timeout(900); g.shot("drill3")
 r = g.ev("[C.inv.length,objs.some(o=>o.fuse)]"); ok("finger on the button on a phone", r == [1, True], r)
-print("failed", bad, g.err[:3]); g.close()
+g.close()

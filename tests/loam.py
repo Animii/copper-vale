@@ -1,9 +1,6 @@
 """Loam with a preview: walk to the edge, look, build. And the mole as a tunneller that leaves the ore alone."""
 from pw import *
-g = Game(390, 844, True, 3); bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i, flush=True)
-    if not v: bad.append(n)
+g = Game(390, 844, True, 3)
 g.ev("""(()=>{ window.lab=(b)=>{const e=document.querySelector('.act.'+b); return e.classList.contains('off')?'':e.firstChild.textContent;}; window.tapB=(b)=>{RAW[0].hit[b]=1; run(1);};
  window.run=(n,x=0,y=0)=>{ RAW[0].tx=x; RAW[0].ty=y; for(let i=0;i<n;i++){ for(const p of G.players) feed(p); stepGame(); } RAW[0].tx=RAW[0].ty=0; };
  window.box=(a,b,c,d,m=AIR)=>{for(let y=b;y<d;y++) for(let x=a;x<c;x++) setM(x,y,m);};
@@ -42,4 +39,4 @@ r = T(MOLE + "steer(100,1,0); return [steer(120,1,1),steer(120,1,-1),steer(60,1,
 r = T(MOLE + "box(1040,430,1200,800,GOLD); const a=steer(400,1,0); return {a,x:Math.round(M.x-1040),bag:M.bag,msg:C.msg,gold:objs.filter(o=>o.id==='GOLD').length};"); ok("mole: gold stops it, no nuggets", r["x"] < 0 and not r["bag"].get("GOLD") and r["gold"] == 0 and "Blast" in (r["msg"] or ""), r)
 r = T(MOLE + "box(1020,430,1300,800,ROCK); const a=steer(100,1,0); const b=steer(200,1,0); return {a,b,bag:M.bag};"); ok("mole: rock is slow but goes", 40 < r["b"][0] < 120 and r["b"][1] == 0, r)
 r = T(MOLE + "steer(90,1,0); steer(200,1,1); steer(60,1,0); C.tgt=0; kill(M); const v=spawn('LORRY',900,545); put(v.bag,'GOLD',12); C.x=890; C.y=545; C.tgt=v.u; setAct(C,'push'); run(900,1); const d=[Math.round(v.x-900),Math.round(v.y-545)]; run(1300,-1); return {d,up:[Math.round(v.x-900),Math.round(v.y-545)]};"); ok("mole: a lorry fits its tunnel, down and up again", r["d"][1] > 150 and r["up"][1] == 0, r)
-print("failed", bad, g.err[:3]); g.close()
+g.close()

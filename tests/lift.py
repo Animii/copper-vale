@@ -4,7 +4,6 @@ import sys
 
 g = Game(844, 390, True, 3)
 cdp = g.c.new_cdp_session(g.p)
-bad = []
 
 
 def touch(t, pts):
@@ -41,9 +40,6 @@ def ff(n):
     g.ev(f"(()=>{{for(let i=0;i<{n};i++) stepGame();}})()"); g.p.wait_for_timeout(120)
 
 
-def ok(n, v, info=""):
-    print("PASS" if v else "FAIL", n, info)
-    if not v: bad.append(n)
 
 
 def on_cage():
@@ -95,5 +91,4 @@ r = g.ev("""(()=>{ SET.plus=true; UI.close(); demo=false; newGame('vale',{player
  for(const o of objs) if(o!==C&&D(o).kind!=='building') kill(o); box(X-120,y0-70,X+120,y0,AIR); box(X-120,y0,X+120,y0+330,ROCK); const E=spawn('ELEVATOR',X,y0,{con:100}); finishBuilding(E); const K=O(E.case); box(X-15,y0,X+16,y0+300,AIR); box(X-90,y0+160,X+90,y0+200,AIR); run(3);
  const L={}; for(const [nm,y] of [['top',y0],['gallery',y0+200]]) for(const lorry of [0,1]){ let bad=0; for(const s of [-1,1]) for(let q=0;q<20;q++){ C.x=X+s*(60+q*0.1); C.y=y; C.vx=C.vy=0; C.hp=100; C.tgt=0; setAct(C,'walk'); K.y=y; K.goal=0; K.vy=0; let v=null; if(lorry){ v=spawn('LORRY',C.x-s*12,y,{}); grab(C,v); } run(lorry?70:44,-s); if(C.y>y+2||(v&&v.y>y+3)) bad++; if(v) kill(v); } L[nm+(lorry?' lorry':'')]=bad; } return L; })()""")
 ok("walking onto a waiting cage never drops you beside it", not any(r.values()), r)
-print("errors", g.err[:3], "failed", bad)
 g.close()

@@ -20,4 +20,4 @@ for sd in seeds:
     print("     ", g.ev("objs.filter(c=>c.id==='CREW').map(c=>[c.name,c.job,c.act,Math.round(c.x),Math.round(c.y),Math.round(c.hp),c.inv.map(o=>o.id).join('+'),c.msg||''])"))
     if sd==seeds[0]:
         g.ev("(()=>{const c=objs.filter(c=>c.id==='CREW')[1]; if(c){G.players[0].cur=c.u;} UI.modal=null;})()"); g.p.wait_for_timeout(400); g.shot("ai_"+job)
-print(g.err[:3]); g.close()
+g.close()

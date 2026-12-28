@@ -1,3 +1,4 @@
+"""Bots fight four matches among themselves: there is fighting, and every match gets decided."""
 from pw import *
 g=Game()
 for sd in (1,2,3,4):
@@ -7,5 +8,6 @@ for sd in (1,2,3,4):
     for m in range(8):
         g.ev("(()=>{for(let i=0;i<1070;i++) stepGame()})()"); out.append(g.ev("G.lives.slice(0,3).join('/')+' b'+G.stats.blasts"))
         if m==0 and sd==1: g.ev("(UI.modal=null,0)"); g.p.wait_for_timeout(300); g.shot("bots"); g.ev("(UI.modal='t',0)")
-    print("seed",sd,out,"over",g.ev("G.over||0"),"dmg",g.ev("HL"),g.ev("objs.filter(c=>c.id==='CREW').map(c=>[c.name,c.act,Math.round(c.x),Math.round(c.y),Math.round(c.hp),c.kills||0,c.inv.length])"))
-print(g.err[:3]); g.close()
+    r=g.ev("[G.over||0,G.stats.blasts,Math.min(...G.lives.slice(0,3))]"); ok(f"seed {sd}: they fight and somebody loses", r[0] and r[1]>10 and r[2]==0, r)
+    print("    ",out,"dmg",g.ev("HL"),g.ev("objs.filter(c=>c.id==='CREW').map(c=>[c.name,c.act,Math.round(c.x),Math.round(c.y),Math.round(c.hp),c.kills||0,c.inv.length])"))
+g.close()

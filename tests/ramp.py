@@ -3,10 +3,6 @@ import sys, pathlib
 import pw
 from pw import *
 if len(sys.argv)>1: pw.URL=pathlib.Path(sys.argv[1]).resolve().as_uri()
-bad=[]
-def ok(n,v,i=""):
-    print("PASS" if v else "FAIL",n,i)
-    if not v: bad.append(n)
 g=pw.Game(844,390,True,1); g.start("vale")
 g.ev("(()=>{window.C=O(G.players[0].cur); for(const o of objs) if((o.id==='CREW'&&o!==C)||D(o).kind==='tree'||D(o).kind==='item'||D(o).kind==='animal') kill(o); window.V=objs.find(o=>o.id==='LORRY');})()")
 r=g.ev("""(()=>{ const out={}; const y0=200;
@@ -22,7 +18,7 @@ for k,v in r.items(): ok(k+': up to 45 degrees, not much steeper', all(('up' in 
 # steps
 st=(g.ev("""(()=>{ const out=[]; const y0=200; for(const h of [3,5,6,7,8,9,10,12]){ for(let x=500;x<760;x++) for(let y=y0-160;y<y0+60;y++) setM(x,y,y>=(x>640?y0-h:y0)?EARTH:AIR);
  V.vx=V.vy=0;V.ang=0;V.x=610;V.y=y0;C.x=598;C.y=y0;C.tgt=V.u;setAct(C,'push'); for(let n=0;n<200;n++){C.in=blankIn();C.in.x=1;stepGame();} out.push(h+':'+(V.x>655?'over':'stuck'));} return out;})()"""))
-ok("steps up to 6 px, no higher", st[:3]==["3:over","5:over","6:over"] and not any("over" in q for q in st[3:]), st); bad+=g.err; g.close()
+ok("steps up to 6 px, no higher", st[:3]==["3:over","5:over","6:over"] and not any("over" in q for q in st[3:]), st); g.close()
 g=Game(360,780,True,2); cdp=g.c.new_cdp_session(g.p)
 def T(t,pts): cdp.send("Input.dispatchTouchEvent",dict(type=t,touchPoints=[dict(x=x,y=y,id=i) for i,(x,y) in enumerate(pts)]))
 def center(b): return g.ev("(()=>{const r=document.querySelector('%s').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()"%b)
@@ -41,4 +37,4 @@ lab(1); print("button:",g.ev("document.querySelector('.act.item').textContent"))
 T("touchStart",[(80,650)]); T("touchMove",[(80,605)]); g.p.wait_for_timeout(60); T("touchStart",[(80,605),tuple(b)]); g.p.wait_for_timeout(120); T("touchEnd",[]); g.p.wait_for_timeout(200); g.shot("found_touch_ramp_look"); g.p.touchscreen.tap(*center('.act.item')); g.p.wait_for_timeout(2800); print("ramp:",g.ev("[C.act,Math.round(C.x-E.x),Math.round(C.y-Y0)]")); g.shot("found_touch_ramp"); push('loam ramp'); g.shot("found_touch_ramp_home")
 # a slope dug by hand
 lab(0); g.ev("(C.x=E.x-52,0)"); g.p.wait_for_timeout(200); d=center('.act.dig')
-T("touchStart",[(80,650)]); T("touchMove",[(48,618)]); g.p.wait_for_timeout(60); T("touchStart",[(48,618),tuple(d)]); g.p.wait_for_timeout(3800); T("touchEnd",[]); print("dug:",g.ev("[C.act,Math.round(C.x-E.x),Math.round(C.y-Y0)]")); g.shot("found_touch_dug"); push('dug slope'); g.shot("found_touch_dug_home"); print("errors",g.err,"failed",bad); g.close()
+T("touchStart",[(80,650)]); T("touchMove",[(48,618)]); g.p.wait_for_timeout(60); T("touchStart",[(48,618),tuple(d)]); g.p.wait_for_timeout(3800); T("touchEnd",[]); print("dug:",g.ev("[C.act,Math.round(C.x-E.x),Math.round(C.y-Y0)]")); g.shot("found_touch_dug"); push('dug slope'); g.shot("found_touch_dug_home"); g.close()

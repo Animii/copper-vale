@@ -1,16 +1,42 @@
-"""Shared browser harness. Uses the newest Chromium already installed."""
-import glob, os, pathlib
+"""Shared browser harness and pass/fail reporting for every test script.
+
+from pw import *
+g = Game(); g.start("vale")
+ok("what should be true", value, details)
+g.close()
+
+A script exits with 1 if any check failed or a page reported an error, no matter how it ends.
+"""
+import atexit, glob, os, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = (ROOT / "index.html").as_uri()
 SHOTS = pathlib.Path(__file__).resolve().parent / "shots"
 SHOTS.mkdir(exist_ok=True)
+bad = []  # names of failed checks
+
+
+def ok(name, good, info=""):
+    print("PASS" if good else "FAIL", name, info, flush=True)
+    if not good:
+        bad.append(name)
+
+
+@atexit.register
+def report():
+    if bad:
+        print("failed", bad, flush=True)
+        sys.stderr.flush()
+        os._exit(1)  # sys.exit has no effect this late
 
 
 def exe():
-    base = os.environ["LOCALAPPDATA"] + r"\ms-playwright"
-    return sorted(glob.glob(base + r"\chromium_headless_shell-*\*\chrome-headless-shell.exe"))[-1]
+    """Newest installed headless Chromium, or None to let Playwright use the one that belongs to it."""
+    home = pathlib.Path.home()
+    bases = [os.environ.get("PLAYWRIGHT_BROWSERS_PATH"), os.environ.get("LOCALAPPDATA", "") + "/ms-playwright", home / ".cache/ms-playwright", home / "Library/Caches/ms-playwright"]
+    found = [f for b in bases if b for f in glob.glob(f"{b}/chromium_headless_shell-*/*/*headless*shell*") if re.search(r"shell(\.exe)?$", f)]
+    return max(found, key=lambda f: int(re.search(r"headless_shell-(\d+)", f)[1]), default=None)
 
 
 class Game:
@@ -35,5 +61,7 @@ class Game:
         self.ev(f"(SET.plus={str(plus).lower()},SET.players={players},UI.close(),begin('{sid}'))")
 
     def close(self):
+        if self.err:
+            ok("no page errors", False, self.err[:3])
         self.b.close()
         self.pw.stop()

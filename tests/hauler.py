@@ -2,10 +2,7 @@
 from pw import *
 import sys
 if len(sys.argv) > 1: import pw; pw.URL = pathlib.Path(sys.argv[1]).resolve().as_uri()
-g = Game(); bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i)
-    if not v: bad.append(n)
+g = Game()
 g.ev("""(()=>{ window.DUG={}; const f=digCircle; digCircle=function(x,y,r,c){ const q=f(x,y,r,c); if(c&&c.id==='CREW'&&q.n){ const k=c.job||'stay'; DUG[k]=(DUG[k]||0)+q.n; } return q; };
   window.PTM=[0,0,0]; const p=findPath; findPath=function(...a){ const t=performance.now(), r=p(...a), d=performance.now()-t; PTM[0]++; PTM[1]+=d; PTM[2]=Math.max(PTM[2],d); return r; }; })()""")
 run = lambda n: g.ev("(n=>{const t=performance.now(); for(let i=0;i<n;i++) stepGame(); return (performance.now()-t)/n;})(%d)" % n)
@@ -31,4 +28,4 @@ for sd in (1, 2, 3):
 # walled in: dig out, but only then
 start(); g.ev(MINE); g.ev("(()=>{const c=CR[1]; for(let y=0;y<24;y++) for(let x=0;x<40;x++) setM(840+x,Y0+80+y,AIR); c.x=860; c.y=Y0+104; c.job='haul'; for(const o of objs) if(D(o).kind==='item') kill(o); give(c,'ORE');})()"); run(2143 * 3)
 r = g.ev("({dug:DUG,x:Math.round(CR[1].x),y:Math.round(CR[1].y-Y0),inv:CR[1].inv.length,hp:CR[1].hp})"); ok("walled in: gets out and home", r["inv"] == 0 and r["hp"] > 50 and r["y"] < 20, r)
-print("failed", bad, g.err[:3]); g.close()
+g.close()

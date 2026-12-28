@@ -2,6 +2,7 @@
 from pw import *
 
 g = Game()
+near = lambda v, want, by: abs(v - want) <= by
 for plus in (False, True):
     g.start("vale", plus)
     # A clean lab: flat ground, a 90 px wall, and an overhang.
@@ -25,24 +26,26 @@ for plus in (False, True):
         return g.ev("T")
 
     t = run(["KeyD"], 900, (320, 300))
-    print("PLUS" if plus else "CLASSIC", "walk px/tick max", max(abs(q[4]) for q in t), "(orig 1.96)")
+    tag = "Plus:" if plus else "Classic:"; v = max(abs(q[4]) for q in t)
+    ok(f"{tag} walking speed, the original has 1.96 px a tick", near(v, 1.96, 0.02), v)
     k.down("KeyD"); g.p.wait_for_timeout(350); k.press("Space", delay=60); g.ev("(T.length=0)"); g.p.wait_for_timeout(1300); k.up("KeyD")
     t = [q for q in g.ev("T") if q[3] == "jump"]
-    if t:
-        print("  jump: height", round(300 - min(q[2] for q in t), 1), "length", round(t[-1][1] - t[0][1], 1), "ticks", t[-1][0] - t[0][0], "(orig 40 high, 78 long, 40 ticks)")
+    j = [round(300 - min(q[2] for q in t), 1), round(t[-1][1] - t[0][1], 1), t[-1][0] - t[0][0]] if t else [0, 0, 0]
+    ok(f"{tag} jump, the original is 40 high, 78 long, 40 ticks", near(j[0], 40, 4) and near(j[1], 78, 12) and near(j[2], 40, 6), j)
     t = run(["KeyD"], 4200, (560, 300))
     s = [q for q in t if q[3] == "scale"]
-    print("  climb by walking into wall:", len(s), "ticks scaling, px/tick", round((s[0][2] - s[-1][2]) / max(1, s[-1][0] - s[0][0]), 2) if s else None, "end", t[-1][1:4])
+    ok(f"{tag} walking into a wall climbs it to the top", len(s) > 60 and t[-1][2] == 210 and t[-1][3] == "walk", [len(s), t[-1][1:4]])
     t = run(["KeyD", "KeyE"], 2500, (420, 300))
     d = [q for q in t if q[3] == "dig"]
-    print("  dig sideways on open ground:", d[-1][1:4] if d else t[-1])
+    ok(f"{tag} digging sideways on open ground stays level", bool(d) and d[-1][1] > 440 and near(d[-1][2], 300, 1), d[-1][1:4] if d else t[-1])
     g.ev("(()=>{for(let x=440;x<560;x++) for(let y=250;y<300;y++) setM(x,y,EARTH);})()")
     t = run(["KeyD", "KeyE"], 3000, (425, 300))
     d = [q for q in t if q[3] == "dig"]
-    print("  dig through a bank: px/tick", round((d[-1][1] - d[0][1]) / (d[-1][0] - d[0][0]), 2), "y drift", round(d[-1][2] - 300, 1))
+    v = round((d[-1][1] - d[0][1]) / (d[-1][0] - d[0][0]), 2) if len(d) > 1 else 0
+    ok(f"{tag} digs through a bank at a steady pace and level", near(v, 0.74 if plus else 0.55, 0.06) and near(d[-1][2], 300, 1), v)
     g.shot(f"dig_{'plus' if plus else 'classic'}")
     t = run(["KeyS", "KeyE"], 2500, (350, 300))
     d = [q for q in t if q[3] == "dig"]
-    print("  dig down: px/tick", round((d[-1][2] - d[0][2]) / (d[-1][0] - d[0][0]), 2), "from", d[0][2], "to", d[-1][2])
-    print("  err", g.err[:3])
+    v = round((d[-1][2] - d[0][2]) / (d[-1][0] - d[0][0]), 2) if len(d) > 1 else 0
+    ok(f"{tag} digs down at the same pace", near(v, 0.74 if plus else 0.55, 0.06), v)
 g.close()

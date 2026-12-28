@@ -1,9 +1,6 @@
 """Pump intake and outlet stay where they were put. Only a player picks them up, and only on purpose."""
 from pw import *
-g = Game(390, 844, True, 2); bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i, flush=True)
-    if not v: bad.append(n)
+g = Game(390, 844, True, 2)
 g.ev("""(()=>{ window.lab=(b)=>{UI.hud(true); const e=document.querySelector('.act.'+b); return e.classList.contains('off')?'':e.firstChild.textContent;};
  window.run=(n,x=0,y=0,f)=>{ RAW[0].tx=x; RAW[0].ty=y; for(let i=0;i<n;i++){ if(f&&f(i)) break; for(const p of G.players) feed(p); stepGame(); } RAW[0].tx=RAW[0].ty=0; };
  window.tapB=(b)=>{RAW[0].hit[b]=1; run(1);}; window.tip=()=>{UI.hud(true); const e=document.querySelector('.tip'); return e.style.display==='none'?'':e.textContent;};
@@ -26,4 +23,4 @@ r = T("scene(); C.x=IN.x; spawn('ORE',IN.x+5,338,{rest:true,noTake:tick+500}); r
 r = T("scene(); for(let y=338;y<380;y++) for(let x=900;x<980;x++) setM(x,y,WATER); for(let x=880;x<1000;x++) for(let y=380;y<390;y++) setM(x,y,ROCK); C.x=940; C.y=372; setAct(C,'swim'); IN.x=940; IN.y=378; give(C,'ROCK'); run(3); C.x=IN.x; C.y=IN.y-2; const L=[C.act]; run(30,0,1,()=>{C.air=100; return C.inv.length>1;}); L.push(C.inv.map(o=>o.id).join()); return L;")
 ok("under water, too", r[1] == "ROCK,INTAKE", r)
 r = T("scene(); C.x=IN.x; run(3); tapB('throw'); run(5); C.x=1000; tapB('throw'); run(80); return [IN.cont,IN.x>1000,C.inv.length];"); ok("thrown, it stays where it lands", r == [0, True, 0], r)
-print("failed", bad, g.err[:3]); g.close()
+g.close()

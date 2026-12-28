@@ -1,10 +1,7 @@
 """Falling out of Skylands, keys for two, windows that close, and one player down in a game for two."""
 from pw import *
 import sys
-g = Game(); bad = []; k = g.p.keyboard
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i, flush=True)
-    if not v: bad.append(n)
+g = Game(); k = g.p.keyboard
 def T(js): return g.ev("(()=>{const C=O(G.players[0].cur), run=(n)=>{for(let i=0;i<n;i++) stepGame();}; %s})()" % js)
 wins = "document.querySelectorAll('.win').length"
 # --- the void
@@ -39,4 +36,4 @@ r = T(LAST + "G.wealth[0]=0; hurt(C,999); run(300); const over=G.over||0; G.weal
 ok("classic without coins: waits for 25", r == [0, True, 5], r)
 g.start("vale", True, 2); g.ev("(UI.modal='t',0)")
 r = T(LAST + "kill(baseOf(0)); hurt(C,999); run(20); hurt(c2,999); run(300); return G.over||0"); ok("both down and no hut: over", r == 2, r)
-print("failed", bad, g.err[:3]); g.close(); sys.exit(1 if bad or g.err else 0)
+g.close()

@@ -1,7 +1,6 @@
 """Fast-forward checks of every system."""
 from pw import *
 g=Game()
-ok=lambda n,v,x='': print(('PASS ' if v else 'FAIL ')+n, x)
 def ff(n): return g.ev(f"(()=>{{const t=performance.now(); for(let i=0;i<{n}&&!0;i++) stepGame(); return (performance.now()-t)/{n}}})()")
 def lab(sid="vale", plus=True):
     g.start(sid,plus); g.ev("(UI.modal='test', window.C=O(G.players[0].cur), window.mk=(id,x,o)=>{const y=topY(x); levelGround(x,y,DEF[id].w/2); const s=spawn(id,x,y,{con:1,team:0,got:{...DEF[id].comp},...o}); s.con=100; finishBuilding(s); return s;}, 0)")
@@ -57,4 +56,4 @@ for sid in ["first","vale","crag","deep","ember","mops","isles","fight","free"]:
     for plus in (True,False):
         if not plus and sid in("first",): continue
         lab(sid,plus); ms=ff(4000); print("  soak",sid,"plus" if plus else "classic",round(ms,2),"ms/tick",g.ev("[objs.length,qn,parts.length,G.over||0]"))
-print("errors",g.err[:5]); g.close()
+g.close()

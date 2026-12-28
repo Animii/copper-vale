@@ -2,10 +2,7 @@
 import sys
 from pw import *
 
-g = Game(); bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i, flush=True)
-    if not v: bad.append(n)
+g = Game()
 def T(js): return g.ev("(()=>{const P=G.players[0], C=O(P.cur), run=(n)=>{for(let i=0;i<n;i++) stepGame();}; %s})()" % js)
 def start(*a): g.start(*a); g.ev("(UI.modal='t',0)")
 SHOP = """const b=baseOf(0), at=(t)=>UI.base(P,C,b,t), click=(n)=>{const q=P.menu.items.find((i)=>i.n===n); if(q) q.f(); return !!q;};
@@ -43,4 +40,4 @@ start("vale", True); r = T(LIFT); ok("Plus: it is cranked by hand instead", r[0]
 TABS = "UI.base(P,C,baseOf(0),'Buy'); return P.menu.tabs.map((t)=>t[0])"
 start("first"); r = T(TABS); ok("First Shift does not offer hiring", "Crew" not in r and "Buy" in r, r)
 start("vale"); r = T(TABS); ok("other maps do", "Crew" in r, r)
-print("failed", bad, g.err[:3]); g.close(); sys.exit(1 if bad or g.err else 0)
+g.close()

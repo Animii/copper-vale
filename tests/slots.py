@@ -2,9 +2,7 @@
 import sys
 import pw
 if len(sys.argv) > 1: pw.URL = sys.argv[1]
-bad = 0
-def ok(name, good, info=""):
-    global bad; bad += not good; print("ok  " if good else "FAIL", name, info)
+ok = pw.ok
 ME = "O(G.players[0].cur)"
 for w, h in ((360, 740), (390, 844), (480, 900), (844, 390), (740, 360)):
     for n in (3, 5):
@@ -31,7 +29,5 @@ for w, h in ((360, 740), (390, 844), (480, 900), (844, 390), (740, 360)):
             ok(f"{tag} a thumb that slides off the slot steers", r[0] == 1 and r[1] == n - 1 and r[2] > 0 and sel() == n - 1 and g.ev("RAW[0].tx") == 0, r)
         hit = g.ev("(()=>{const s=document.querySelector('.stick').getBoundingClientRect();return [...document.querySelectorAll('.slot')].filter(b=>{const r=b.getBoundingClientRect();return r.x<s.right&&r.right>s.x&&r.y<s.bottom&&r.bottom>s.y}).length})()")
         ok(f"{tag} the stick rests clear of the pack", hit == 0, hit)
-        if g.err: ok(f"{tag} no errors", False, g.err[:2])
         if n == 5: pack(0); g.shot(f"slots_{w}")
         g.close()
-print("failed:", bad); sys.exit(bad > 0)

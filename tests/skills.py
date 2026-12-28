@@ -1,6 +1,5 @@
 from pw import *
 g=Game(); k=g.p.keyboard
-ok=lambda n,v,x='': print(('PASS ' if v else 'FAIL ')+n, x)
 C="O(G.players[0].cur)"
 def lab():
     g.start("vale"); g.ev(f"""(()=>{{window.C={C}; for(const o of [...objs]) if(o!==C) kill(o); decos=[]; for(let x=300;x<1200;x++) for(let y=0;y<460;y++) setM(x,y,y>=268?EARTH:AIR,0); for(let y=150;y<420;y++) for(let x=300;x<306;x++) setM(x,y,GRANITE); C.x=600;C.y=268;C.act='walk';C.vx=0;G.rainT=G.rain=0;G.wind=0; C.inv=[]; for(const p of G.players) snapCam(p);}})()"""); g.p.wait_for_timeout(120)
@@ -25,4 +24,4 @@ lab(); g.ev("(()=>{const e=spawn('ELEVATOR',700,268,{con:1,team:0,got:{WOOD:4,ME
 for sid,act in (("crag","sell"),("deep","pump"),("isles","isles"),("mops","mops"),("vale","vale"),("ember","ember")):
     g.start(sid); g.ev("(UI.modal='t',0)"); t=g.ev("G.goals.map(q=>q.t+' '+q.n)")
     g.ev("""(()=>{const h=objs.find(o=>o.id==='HUT'); for(const k of ['CRYS','GOLD','ORE']){put(h.bag,k,200); sell(h,k,200);} G.stats.pumped=1e6; G.stats.mops=99; G.stats.made={BLIMP:1,METAL:20}; for(const b of BUILDS) G.stats.built[b]=1; tick+=1200000/28|0; for(let i=0;i<40;i++) stepGame();})()"""); g.p.wait_for_timeout(1100); ok("winnable: "+sid, g.ev("G.over")==1, [t, g.ev("G.goals.map(q=>[q.done,q.f()])"), g.ev("UI.modal")])
-print("errors",g.err[:3]); g.close()
+g.close()

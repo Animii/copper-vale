@@ -406,6 +406,7 @@ function mineJob(c) {
 }
 function brain(c) {
   c.in = blankIn(); c.guide = 0; if (c.inside && !c.rest) { if (!c.wait) leave(c); }
+  if (c.act === 'walk' && !c.inside && c.inv.some(isHose)) for (const o of c.inv.filter(isHose)) { c.inv = c.inv.filter((q) => q !== o); c.sel = 0; release(o, c.x, c.y - 4, 0, 0, c); } // you left him with a pump end: he puts it down there
   if (c.act === 'jump' && c.vy > 2.2 && deepFall(c)) { c.path = null; c.in.x = nearWall(c); return; } // reach for the wall rather than drop to the bottom
   if (c.wait > 0) { c.wait--; return; }
   if (c.fire) { const w = nearestWater(c); if (w) { goTo(c, w[0], w[1], 4); return; } c.in.x = c.dir; return; }

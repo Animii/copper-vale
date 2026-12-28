@@ -46,8 +46,9 @@ function snapDown(c, r) {
 
 // ------------------------------------------------------------ inventory
 const canTake = (c) => alive(c) && c.inv.length < slots(c) && !c.inside && c.act !== 'tumble';
+const isHose = (o) => o.id === 'INTAKE' || o.id === 'OUTLET'; // the pump ends stay where a player put them
 function take(c, o) {
-  if (!canTake(c) || o.cont || o.gone) return false;
+  if (!canTake(c) || o.cont || o.gone || (isHose(o) && !G.isPlayer(c))) return false;
   o.cont = c.u; o.vx = o.vy = 0; o.fresh = 0; o.stuck = 0; o.rest = false; o.fire = 0;
   if (o.id === 'MOP') o.held = 1;
   c.inv.push(o); if (o.id === 'GOLD' || o.id === 'CRYS') { gainXp(c, 1); snd('gem', c.x, c.y); } else snd('take', c.x, c.y);
@@ -63,12 +64,14 @@ function invUse(c, id) { const i = c.inv.findIndex((o) => o.id === id); if (i < 
 const held = (c) => c.inv[c.sel] || null;
 function dropAll(c) { for (const o of c.inv.splice(0)) release(o, c.x, c.y - 8, rr(-1.4, 1.4), -rr(0.8, 2), c); c.sel = 0; }
 function collect(c) {
-  // Walking over something picks it up. Rubble waits until you crouch for it.
+  // Walking over something picks it up. Rubble waits until you crouch for it, a pump end until you mean it.
+  c.low = c.in.y > 0 && !c.in.dig && (c.act === 'walk' || c.act === 'swim') ? (c.low || 0) + 1 : 0;
   if (!canTake(c) || c.act === 'push' || c.act === 'ride') return;
   for (const o of objs) {
     if (o.gone || o.cont || o.stuck || D(o).kind !== 'item' || abs(o.x - c.x) > 9 || o.y < c.y - 22 || o.y > c.y + 5) continue;
     if (o.fuse || o.wire || o.fire || (o.fresh && (o.by === c.u || !o.by)) || (o.noTake || 0) > tick) continue;
     if (D(o).auto === 0 && !(c.in.y > 0 && c.act === 'walk')) continue;
+    if (isHose(o) && c.low < 12) continue;
     if (D(o).boom && hypot(o.vx, o.vy) > 3 && G.hostile(o.team, c.team)) continue;
     if (c.only && !G.isPlayer(c) && !c.only.includes(o.id)) continue;
     take(c, o); if (!canTake(c)) return;
@@ -115,7 +118,7 @@ function ctxThrow(c, act = 0) {
     return batClose(c, act) ? { t: 'Punch', a: 'punch' } : { t: 'Throw', a: 'throw' };
   }
   if (batClose(c, act)) return { t: 'Punch', a: 'punch' };
-  const o = looseNear(c); if (o) return { t: 'Pick up', a: 'pick', o };
+  const o = looseNear(c); if (o) return { t: isHose(o) ? 'Pick up ' + (o.id === 'INTAKE' ? 'intake' : 'outlet') : 'Pick up', a: 'pick', o };
   return G.melee ? { t: 'Punch', a: 'punch' } : null;
 }
 // A bat in reach comes before anything lying around, and one hand is free even with a full pack. The button
@@ -126,7 +129,8 @@ function batClose(c, act) {
   const r = held(c) ? 22 : 30; if (objs.some((q) => q.id === 'BAT' && !q.gone && abs(q.x - c.x) < r && abs(q.y - c.y + 10) < r)) c.batT = tick;
   return tick - (c.batT ?? -99) < (act ? 26 : 12);
 }
-const looseNear = (c) => { let b = null, bd0 = 15; for (const o of objs) if (!o.gone && !o.cont && !o.stuck && !o.fuse && !o.wire && D(o).kind === 'item' && abs(o.y - c.y) < 14) { const d = abs(o.x - c.x); if (d < bd0) { bd0 = d; b = o; } } return b; };
+const looseNear = (c) => { let b = null, h = null, bd0 = 15; for (const o of objs) if (!o.gone && !o.cont && !o.stuck && !o.fuse && !o.wire && D(o).kind === 'item' && abs(o.y - c.y) < 14) { const d = abs(o.x - c.x); if (isHose(o)) { if (d < 13) h = o; } else if (d < bd0) { bd0 = d; b = o; } } return b || h; };
+const hoseTip = (c) => { if (!held(c) || !canTake(c) || abs(c.vx) > 0.2 || !['walk', 'swim'].includes(c.act)) return ''; const o = objs.find((q) => isHose(q) && !q.cont && !q.gone && abs(q.x - c.x) < 9 && q.y > c.y - 22 && q.y < c.y + 5); return o ? 'Hold down to pick up the ' + D(o).name.toLowerCase() + '.' : ''; };
 function ctxUse(c) {
   if (c.inside) return { t: 'Leave', a: 'leave' };
   if (c.act === 'push') return { t: 'Let go', a: 'off' };

@@ -67,7 +67,7 @@ bd('SAWMILL', { name: 'Sawmill', w: 72, h: 50, door: -3, comp: { WOOD: 4, METAL:
 bd('FOUNDRY', { name: 'Foundry', w: 68, h: 58, door: -15, comp: { ROCK: 5, WOOD: 3 }, flam: 0.002, hp: 160, desc: 'Smelts copper bars from ore and coal.', make: [{ out: 'METAL', n: 2, need: { ORE: 2, COAL: 1 }, t: 260, auto: 1 }, { out: 'STEEL', n: 2, need: { IRON: 2, COAL: 1 }, t: 300, auto: 1 }] });
 bd('WORKSHOP', { name: 'Workshop', w: 74, h: 54, door: 18, comp: { WOOD: 5, METAL: 3 }, use: 20, net: 1, desc: 'Builds vehicles, kits and tools. Needs power.', make: [{ out: 'KIT', n: 1, need: { WOOD: 2, METAL: 1 }, t: 200 }, { out: 'LINE', n: 1, need: { METAL: 1 }, t: 140 }, { out: 'ROPE', n: 1, need: { WOOD: 1, METAL: 1 }, t: 160 }, { out: 'LAMP', n: 3, need: { METAL: 1 }, t: 120 }, { out: 'LORRY', n: 1, need: { METAL: 2 }, t: 320 }, { out: 'CATAPULT', n: 1, need: { WOOD: 3, METAL: 1 }, t: 360 }, { out: 'BLIMP', n: 1, need: { WOOD: 6, METAL: 4 }, t: 700 }, { out: 'MOLE', n: 1, need: { METAL: 6, CRYS: 2 }, t: 800 }, { out: 'PLUNGER', n: 1, need: { WOOD: 1, METAL: 1 }, t: 180 }, { out: 'PROP', n: 4, need: { WOOD: 2 }, t: 120 }, { out: 'CHUTE', n: 2, need: { WOOD: 2 }, t: 120 }, { out: 'RAIL', n: 4, need: { STEEL: 1 }, t: 140 }, { out: 'TRAIN', n: 1, need: { STEEL: 4, METAL: 2 }, t: 600 }] });
 bd('ELEVATOR', { name: 'Lift', w: 38, h: 60, comp: { WOOD: 4, METAL: 2 }, use: 25, net: 1, desc: 'Sinks its own shaft. Carries miners and lorries. Needs power.' });
-bd('PUMP', { name: 'Pump', w: 28, h: 32, comp: { WOOD: 2, METAL: 2 }, use: 22, net: 1, desc: 'Drop intake and outlet where you like. Needs power.' });
+bd('PUMP', { name: 'Pump', w: 28, h: 32, comp: { WOOD: 2, METAL: 2 }, use: 22, net: 1, desc: 'Carry the intake into the water and the outlet away from it. Needs power.' });
 bd('STEAM', { name: 'Steam engine', w: 62, h: 52, door: -17, comp: { ROCK: 5, METAL: 3 }, gen: 2, net: 1, flam: 0.002, hp: 160, desc: 'Burns coal or wood for steady power.' });
 bd('LAB', { name: 'Powder lab', w: 50, h: 60, door: -11, comp: { ROCK: 5, METAL: 2 }, use: 15, net: 1, flam: 0.004, hp: 140, desc: 'Turns sulphur into explosives. Needs power.', make: [{ out: 'FLINT', n: 4, need: { SULF: 1, ROCK: 1 }, t: 150 }, { out: 'TFLINT', n: 3, need: { SULF: 1, COAL: 1 }, t: 170 }, { out: 'SFLINT', n: 2, need: { SULF: 2, COAL: 1 }, t: 220 }, { out: 'DYNA', n: 2, need: { SULF: 1, WOOD: 1 }, t: 180 }] });
 bd('COTTAGE', { name: 'Cottage', w: 46, h: 42, comp: { WOOD: 4 }, town: 1, desc: 'Somebody lives here now.' });
@@ -287,7 +287,7 @@ function strike(o, d, v) {
       if (c.inside || c.act === 'dead' || abs(c.x - o.x) > 6 || o.y < c.y - 20 || o.y > c.y + 2) continue;
       if (d.boom && G.hostile(o.team, c.team)) { burst(o); return; }
       if (G.hostile(o.team, c.team) || (v > 6.5 && d.mass >= 10 && o.by !== c.u)) { if (v > 2.6 && !d.boom) { hurt(c, v * d.mass * (G.hostile(o.team, c.team) ? 0.13 : 0.06), o.by, 'hit'); fling(c, o.vx * 0.5, -1.5); o.vx *= -0.3; o.vy *= 0.4; snd('hit', c.x, c.y); } }
-      else if (canTake(c) && v < 3.6) take(c, o);
+      else if (canTake(c) && v < 3.6 && !isHose(o)) take(c, o);
       return;
     }
     if (c.id === 'BAT' && abs(c.x - o.x) < 7 && abs(c.y - o.y) < 9) { c.hp -= v * d.mass * 0.2; if (d.boom) { burst(o); return; } }

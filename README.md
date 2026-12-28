@@ -33,21 +33,21 @@ Blasted a pit too deep to climb out of? Call the lift from down there: the cage 
 
 `src/` holds the parts in load order. `node build.mjs` joins them into `index.html`.
 
-| File | What is in it |
-| --- | --- |
-| `00_core` | helpers, materials, ground textures |
-| `10_pix`, `15_buildart` | sprites, drawn by code |
-| `20_land` | terrain, liquids, digging, blasting, map generation |
-| `30_objects` | items, vehicles, trees, buildings, power, lift |
-| `40_crew` | movement, throwing, building, everything a miner does |
-| `50_life` | animals, weather, path finding, crew orders, bots |
-| `52_claim` | blasting box, chutes, roofs, rails, ore train, orders, the growing town |
-| `54_depot` | the granite and its gaps, building underground, the depot, supplies |
-| `60_scen` | scenarios, lessons, goals |
-| `65_claim` | the Deep Claim map |
-| `65_sound` | sound playback, and the old synthesized sounds |
-| `70_ui` | input, menus |
-| `80_main` | drawing, camera, main loop, saves |
+| File                    | What is in it                                                           |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `00_core`               | helpers, materials, ground textures                                     |
+| `10_pix`, `15_buildart` | sprites, drawn by code                                                  |
+| `20_land`               | terrain, liquids, digging, blasting, map generation                     |
+| `30_objects`            | items, vehicles, trees, buildings, power, lift                          |
+| `40_crew`               | movement, throwing, building, everything a miner does                   |
+| `50_life`               | animals, weather, path finding, crew orders, bots                       |
+| `52_claim`              | blasting box, chutes, roofs, rails, ore train, orders, the growing town |
+| `54_depot`              | the granite and its gaps, building underground, the depot, supplies     |
+| `60_scen`               | scenarios, lessons, goals                                               |
+| `65_claim`              | the Deep Claim map                                                      |
+| `65_sound`              | sound playback, and the old synthesized sounds                          |
+| `70_ui`                 | input, menus                                                            |
+| `80_main`               | drawing, camera, main loop, saves                                       |
 
 ### Sounds
 

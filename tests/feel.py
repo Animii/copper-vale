@@ -1,4 +1,5 @@
 """Measure movement with real key presses and compare it with the original's numbers."""
+
 from pw import *
 
 g = Game()
@@ -10,7 +11,9 @@ for plus in (False, True):
       for(let x=300;x<900;x++) for(let y=0;y<420;y++) setM(x,y, y>=300?EARTH:AIR, 0);
       for(let x=600;x<700;x++) for(let y=210;y<300;y++) setM(x,y,GRANITE);
       window.C=O(G.players[0].cur); C.x=400;C.y=300;C.act='walk';C.vx=C.vy=0; G.players[0].menu=null; window.T=[]; const s=stepCrew; window.REC=(o)=>T.push([tick,o.x,o.y,o.act,o.vx,o.vy]); })()""")
-    g.ev("(()=>{ const f=GAME.isPlayer; const old=stepCam; window.recOn=1; const iv=setInterval(()=>{ if(window.lastT!==tick){window.lastT=tick;REC(C);} },4); })()")
+    g.ev(
+        "(()=>{ const f=GAME.isPlayer; const old=stepCam; window.recOn=1; const iv=setInterval(()=>{ if(window.lastT!==tick){window.lastT=tick;REC(C);} },4); })()"
+    )
     k = g.p.keyboard
 
     def run(keys, ms, reset=None):
@@ -26,9 +29,15 @@ for plus in (False, True):
         return g.ev("T")
 
     t = run(["KeyD"], 900, (320, 300))
-    tag = "Plus:" if plus else "Classic:"; v = max(abs(q[4]) for q in t)
+    tag = "Plus:" if plus else "Classic:"
+    v = max(abs(q[4]) for q in t)
     ok(f"{tag} walking speed, the original has 1.96 px a tick", near(v, 1.96, 0.02), v)
-    k.down("KeyD"); g.p.wait_for_timeout(350); k.press("Space", delay=60); g.ev("(T.length=0)"); g.p.wait_for_timeout(1300); k.up("KeyD")
+    k.down("KeyD")
+    g.p.wait_for_timeout(350)
+    k.press("Space", delay=60)
+    g.ev("(T.length=0)")
+    g.p.wait_for_timeout(1300)
+    k.up("KeyD")
     t = [q for q in g.ev("T") if q[3] == "jump"]
     j = [round(300 - min(q[2] for q in t), 1), round(t[-1][1] - t[0][1], 1), t[-1][0] - t[0][0]] if t else [0, 0, 0]
     ok(f"{tag} jump, the original is 40 high, 78 long, 40 ticks", near(j[0], 40, 4) and near(j[1], 78, 12) and near(j[2], 40, 6), j)
@@ -37,7 +46,11 @@ for plus in (False, True):
     ok(f"{tag} walking into a wall climbs it to the top", len(s) > 60 and t[-1][2] == 210 and t[-1][3] == "walk", [len(s), t[-1][1:4]])
     t = run(["KeyD", "KeyE"], 2500, (420, 300))
     d = [q for q in t if q[3] == "dig"]
-    ok(f"{tag} digging sideways on open ground stays level", bool(d) and d[-1][1] > 440 and near(d[-1][2], 300, 1), d[-1][1:4] if d else t[-1])
+    ok(
+        f"{tag} digging sideways on open ground stays level",
+        bool(d) and d[-1][1] > 440 and near(d[-1][2], 300, 1),
+        d[-1][1:4] if d else t[-1],
+    )
     g.ev("(()=>{for(let x=440;x<560;x++) for(let y=250;y<300;y++) setM(x,y,EARTH);})()")
     t = run(["KeyD", "KeyE"], 3000, (425, 300))
     d = [q for q in t if q[3] == "dig"]

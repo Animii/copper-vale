@@ -7,6 +7,7 @@ g.close()
 
 A script exits with 1 if any check failed or a page reported an error, no matter how it ends.
 """
+
 import atexit, glob, os, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 
@@ -34,8 +35,15 @@ def report():
 def exe():
     """Newest installed headless Chromium, or None to let Playwright use the one that belongs to it."""
     home = pathlib.Path.home()
-    bases = [os.environ.get("PLAYWRIGHT_BROWSERS_PATH"), os.environ.get("LOCALAPPDATA", "") + "/ms-playwright", home / ".cache/ms-playwright", home / "Library/Caches/ms-playwright"]
-    found = [f for b in bases if b for f in glob.glob(f"{b}/chromium_headless_shell-*/*/*headless*shell*") if re.search(r"shell(\.exe)?$", f)]
+    bases = [
+        os.environ.get("PLAYWRIGHT_BROWSERS_PATH"),
+        os.environ.get("LOCALAPPDATA", "") + "/ms-playwright",
+        home / ".cache/ms-playwright",
+        home / "Library/Caches/ms-playwright",
+    ]
+    found = [
+        f for b in bases if b for f in glob.glob(f"{b}/chromium_headless_shell-*/*/*headless*shell*") if re.search(r"shell(\.exe)?$", f)
+    ]
     return max(found, key=lambda f: int(re.search(r"headless_shell-(\d+)", f)[1]), default=None)
 
 

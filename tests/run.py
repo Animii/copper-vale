@@ -2,6 +2,7 @@
 
 Without names it runs every script that checks something on its own. Full output goes to tests/shots/<name>.log.
 """
+
 import argparse, concurrent.futures as cf, os, pathlib, re, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -16,7 +17,9 @@ def run(name, limit):
     t = time.time()
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
     try:
-        r = subprocess.run([sys.executable, str(HERE / f"{name}.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=limit)
+        r = subprocess.run(
+            [sys.executable, str(HERE / f"{name}.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=limit
+        )
         out, code = r.stdout.decode("utf8", "replace"), r.returncode
     except subprocess.TimeoutExpired as e:
         out, code = (e.stdout or b"").decode("utf8", "replace") + f"\nFAIL {name} took longer than {limit} s", 1

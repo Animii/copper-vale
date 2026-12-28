@@ -4,11 +4,30 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CUES, LETTERS, takeName } from './sounds/catalog.mjs';
-const root = dirname(fileURLToPath(import.meta.url)), src = join(root, 'src'), read = (...p) => readFileSync(join(root, ...p), 'utf8');
-const js = readdirSync(src).filter((f) => f.endsWith('.js')).sort().map((f) => `// ==== ${f}\n` + read('src', f)).join('\n');
+const root = dirname(fileURLToPath(import.meta.url)),
+  src = join(root, 'src'),
+  read = (...p) => readFileSync(join(root, ...p), 'utf8');
+const js = readdirSync(src)
+  .filter((f) => f.endsWith('.js'))
+  .sort()
+  .map((f) => `// ==== ${f}\n` + read('src', f))
+  .join('\n');
 const picks = existsSync(join(root, 'sounds', 'picks.json')) ? JSON.parse(read('sounds', 'picks.json')) : {};
-const take = (q, l) => { const f = join(root, 'sounds', 'takes', takeName(q, l)); return existsSync(f) ? readFileSync(f).toString('base64') : null; };
-const takes = (letters) => Object.fromEntries(CUES.map((q) => [q.id, Object.fromEntries(letters(q).map((l) => [l, take(q, l)]).filter((e) => e[1]))]).filter((e) => Object.keys(e[1]).length));
+const take = (q, l) => {
+  const f = join(root, 'sounds', 'takes', takeName(q, l));
+  return existsSync(f) ? readFileSync(f).toString('base64') : null;
+};
+const takes = (letters) =>
+  Object.fromEntries(
+    CUES.map((q) => [
+      q.id,
+      Object.fromEntries(
+        letters(q)
+          .map((l) => [l, take(q, l)])
+          .filter((e) => e[1]),
+      ),
+    ]).filter((e) => Object.keys(e[1]).length),
+  );
 const cues = Object.fromEntries(CUES.map((q) => [q.id, { vol: q.vol, gap: q.gap, far: q.far, vary: q.vary }]));
 const page = (title, bank, css = '', extra = '') => `<!doctype html>
 <html lang="en">
@@ -34,7 +53,24 @@ ${extra}</script>
 </body>
 </html>
 `;
-const save = (f, html) => { writeFileSync(join(root, f), html); console.log(f, Math.round(html.length / 1024) + ' KB'); };
-save('index.html', page('Copper Vale', takes((q) => picks[q.id] || [])));
+const save = (f, html) => {
+  writeFileSync(join(root, f), html);
+  console.log(f, Math.round(html.length / 1024) + ' KB');
+};
+save(
+  'index.html',
+  page(
+    'Copper Vale',
+    takes((q) => picks[q.id] || []),
+  ),
+);
 const list = CUES.map(({ id, code, group, name, where, text, loop }) => ({ id, code, group, name, where, text, loop }));
-save('audition.html', page('Copper Vale sounds', takes(() => LETTERS), read('tools', 'audition.css'), `const LIST = ${JSON.stringify(list)}, PICKED = ${JSON.stringify(picks)};\n` + read('tools', 'audition.js')));
+save(
+  'audition.html',
+  page(
+    'Copper Vale sounds',
+    takes(() => LETTERS),
+    read('tools', 'audition.css'),
+    `const LIST = ${JSON.stringify(list)}, PICKED = ${JSON.stringify(picks)};\n` + read('tools', 'audition.js'),
+  ),
+);

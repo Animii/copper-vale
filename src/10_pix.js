@@ -106,6 +106,13 @@ function spriteItems() {
   item('OUTLET', 9, 10, (p) => { p.cap(4.5, 1, 4.5, 5, 1.6, 1.6, 0x8f9bb0); p.rect(1, 5, 7, 4, PT.metal(0xd09a3e, 5)); p.rect(2, 9, 5, 1, 0x3a2a16); });
   item('ROPE', 9, 9, (p) => { p.ball(4.5, 5, 3.8, 3.6, 0xc9a468); p.ball(4.5, 5, 1.8, 1.7, 0x5c4527); p.line(7, 2, 8, 0, 0xb9bcc6, 1); p.px(6, 0, 0xb9bcc6); });
   item('LAMP', 7, 10, (p) => { p.rect(1, 1, 5, 1, 0x3b3338); p.rect(1, 8, 5, 2, 0x3b3338); p.rect(2, 2, 3, 6, (x, y) => (y > 3 && y < 7 ? 0xffe89a : 0xd9a94e)); p.px(3, 0, 0x8a7a6a); });
+  item('IRON', 9, 8, (p) => { p.ball(4.2, 4.4, 4, 3.5, 0x66738a, { grain: 0.3 }); for (const [x, y] of [[2, 3], [5, 2], [5, 5], [6, 4]]) p.px(x, y, 0xb8c6da); for (const [x, y] of [[3, 5], [3, 2]]) p.px(x, y, 0x9a5238); });
+  item('SUNG', 10, 9, (p) => { p.ball(4.6, 5, 4.4, 3.8, 0xffc02e, { grain: 0.25, spec: 0.7, amb: 0.7 }); p.ball(6.6, 4.4, 2.7, 2.6, 0xfff09a, { spec: 0.8, amb: 0.75 }); p.px(2, 1, 0xffffff); p.px(8, 1, 0xfff6c0); }, 0.75);
+  item('STEEL', 11, 6, (p) => { p.poly([[2, 0.5], [9, 0.5], [11, 5.6], [0, 5.6]], (x, y) => shade(0x93a3ba, y < 1.6 ? 1.45 : 1 - y * 0.05 + (x < 4 ? 0.12 : 0))); });
+  item('PLUNGER', 11, 11, (p) => { p.rect(1, 5, 9, 6, PT.planks(0xb0402a, 4, 3)); p.rect(5, 1, 1, 5, 0xb9bec9); p.rect(2, 0, 7, 2, 0x4a3626); p.px(2, 8, 0xffd257); p.px(8, 8, 0xffd257); });
+  item('PROP', 11, 9, (p) => { p.cap(1.5, 7, 9.5, 2, 1.5, 1.5, 0xb07a3e); p.ball(9.6, 2.2, 1.4, 1.5, 0xe2b979); p.line(0, 3, 4, 8, 0x7a4c28, 1); });
+  item('CHUTE', 12, 8, (p) => { p.line(0, 1, 11, 5, 0xb98448, 2); p.line(0, 0, 11, 4, 0x8a5a30, 1); p.rect(2, 3, 1, 5, 0x6a4426); p.rect(9, 6, 1, 2, 0x6a4426); });
+  item('RAIL', 12, 7, (p) => { for (const x of [1, 5, 9]) p.rect(x, 3, 2, 4, 0x7a4c28); p.rect(0, 2, 12, 1, 0xc4ccd8); p.rect(0, 3, 12, 1, 0x6a7280); });
   item('METEOR', 14, 13, (p) => { p.ball(7, 6.5, 6.6, 6.1, 0x7d4a36, { grain: 0.5 }); for (const [x, y] of [[4, 4], [8, 5], [6, 8], [10, 8]]) p.ball(x, y, 1.6, 1.4, 0xff9a2e, { amb: 1 }); });
   for (let t = 0; t < 2; t++) { const p = new Pix(16, 28), col = [0xd8392a, 0x2f74d6][t]; p.rect(1, 0, 2, 28, (x) => (x === 1 ? 0xd9b477 : 0x7a5a34)); for (let x = 3; x < 15; x++) for (let y = 0; y < 9; y++) p.px(x, 1 + y + round(sin(x * 0.6)), shade(col, 0.85 + sin(x * 0.6) * 0.25)); putSpr('FLAG' + t, p, 1, 28); }
 }

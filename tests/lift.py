@@ -89,5 +89,11 @@ g.ev("(SET.plus=false,0)"); g.start("vale", plus=False)
 g.ev("""(()=>{window.C=O(G.players[0].cur); const mk=(id,x)=>{const y=topY(x); levelGround(x,y,DEF[id].w/2); const s=spawn(id,x,y,{con:1,team:0,got:{...DEF[id].comp}}); s.con=100; finishBuilding(s); return s;}; window.E=mk('ELEVATOR',760); window.K=plats[0]; const w=mk('WINDMILL',840); connect(E.u,w.u);})()""")
 shaft(60); stick(45, 0, 700); s = st(); ok("classic: stop, button offered, cage stays", s["y"] < 8 and s["use"] == "Call lift" and s["cage"] == 60, s)
 tap("use"); g.p.wait_for_timeout(3000); s = st(); ok("classic: call works", s["cage"] == 0, s)
+# Every way of walking onto a waiting cage, half a pixel at a time: at the top and in a gallery, from both sides, on foot and with a lorry.
+r = g.ev("""(()=>{ SET.plus=true; UI.close(); demo=false; newGame('vale',{players:1,plus:true,seed:5}); resize(); UI.build(); UI.modal='t'; const C=O(G.players[0].cur), h=baseOf(0), y0=Math.floor(h.y), X=h.x+150;
+ const run=(n,x=0)=>{ RAW[0].tx=x; for(let i=0;i<n;i++){ for(const p of G.players) feed(p); stepGame(); } RAW[0].tx=0; }, box=(a,b,c,d,m)=>{ for(let y=b;y<d;y++) for(let x=Math.floor(a);x<c;x++) setM(x,y,m); };
+ for(const o of objs) if(o!==C&&D(o).kind!=='building') kill(o); box(X-120,y0-70,X+120,y0,AIR); box(X-120,y0,X+120,y0+330,ROCK); const E=spawn('ELEVATOR',X,y0,{con:100}); finishBuilding(E); const K=O(E.case); box(X-15,y0,X+16,y0+300,AIR); box(X-90,y0+160,X+90,y0+200,AIR); run(3);
+ const L={}; for(const [nm,y] of [['top',y0],['gallery',y0+200]]) for(const lorry of [0,1]){ let bad=0; for(const s of [-1,1]) for(let q=0;q<20;q++){ C.x=X+s*(60+q*0.1); C.y=y; C.vx=C.vy=0; C.hp=100; C.tgt=0; setAct(C,'walk'); K.y=y; K.goal=0; K.vy=0; let v=null; if(lorry){ v=spawn('LORRY',C.x-s*12,y,{}); grab(C,v); } run(lorry?70:44,-s); if(C.y>y+2||(v&&v.y>y+3)) bad++; if(v) kill(v); } L[nm+(lorry?' lorry':'')]=bad; } return L; })()""")
+ok("walking onto a waiting cage never drops you beside it", not any(r.values()), r)
 print("errors", g.err[:3], "failed", bad)
 g.close()

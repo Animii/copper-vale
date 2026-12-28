@@ -72,6 +72,23 @@ function dirty(x, y) {
     if (v >= k.y1) k.y1 = v + 1;
   }
 }
+// The same for a whole patch at once.
+function dirtyRect(x0, y0, x1, y1) {
+  for (let cy = max(0, (y0 - 2) >> 7); cy <= min(ch - 1, (y1 + 2) >> 7); cy++)
+    for (let cx = max(0, (x0 - 2) >> 7); cx <= min(cw - 1, (x1 + 2) >> 7); cx++) {
+      const k = chunks[cx + cy * cw],
+        a = clamp(x0 - 2 - cx * CS, 0, CS),
+        b = clamp(y0 - 2 - cy * CS, 0, CS),
+        c = clamp(x1 + 3 - cx * CS, 0, CS),
+        d = clamp(y1 + 3 - cy * CS, 0, CS);
+      if (k.d) {
+        k.x0 = min(k.x0, a);
+        k.y0 = min(k.y0, b);
+        k.x1 = max(k.x1, c);
+        k.y1 = max(k.y1, d);
+      } else Object.assign(k, { d: true, x0: a, y0: b, x1: c, y1: d });
+    }
+}
 function wake(x, y) {
   for (let b = max(0, y - 1); b <= min(H - 1, y + 1); b++)
     for (let a = max(0, x - 1); a <= min(W - 1, x + 1); a++) {
@@ -91,6 +108,21 @@ function setM(x, y, m) {
   dirty(x, y);
   wake(x, y);
 }
+
+// ------------------------------------------------------------- unknown ground
+// On maps that hide their ore, a vein looks like the ground around it until somebody has been close
+// enough. `veil` tells what it looks like, a bit in `bg` marks the cells that are known.
+/* exported veil -- 56_scout sets it */
+let veil = null;
+const KNOWN = 2,
+  TREASURE = new Uint8Array(256);
+for (const m of [GOLD, ORE, COAL, SULF, CRYS, IRON, LODE]) TREASURE[m] = 1;
+const knownAt = (x, y) => {
+  if (!veil || x < 0 || y < 0 || x >= W || y >= H) return true;
+  const b = bg[floor(x) + floor(y) * W];
+  return !b || (b & KNOWN) > 0;
+};
+const looksLike = (i, x, y) => (veil && TREASURE[mat[i]] && !(bg[i] & KNOWN) ? veil(x, y) : mat[i]);
 
 // ------------------------------------------------------------- painting
 // A deep map changes colour from layer to layer: tinted copies of earth, rock and tunnel wall.
@@ -127,6 +159,7 @@ function layerPaint(S) {
   WOB = new Int8Array(W);
   for (let x = 0; x < W; x++) WOB[x] = (noise(x / 40, 9, 1 << 20, 5) - 0.5) * 36 + (noise(x / 9, 9, 1 << 20, 6) - 0.5) * 10;
 }
+const UNKNOWN_LIGHT = 0.8; // ground nobody has searched is a little darker
 const mul = (c, l) =>
   (0xff000000 | (min(255, ((c >> 16) & 255) * l) << 16) | (min(255, ((c >> 8) & 255) * l) << 8) | min(255, (c & 255) * l)) >>> 0;
 const mixA = (a, b, t) =>
@@ -137,13 +170,14 @@ const mixA = (a, b, t) =>
   0;
 function cellColor(x, y) {
   const i = x + y * W,
-    m = mat[i],
+    dim = veil !== null && bg[i] === 1, // nobody has looked here yet
+    m = dim ? looksLike(i, x, y) : mat[i],
     t = (x & 127) | ((y & 127) << 7);
   const T = ROWT ? TSET[ROWT[clamp(y + WOB[x] + (hash(x, y) < 0.5 ? 2 : 0), 0, H - 1)]] : TEX,
-    up = y > 0 ? mat[i - W] : AIR,
-    dn = y < H - 1 ? mat[i + W] : GRANITE,
-    lf = x > 0 ? mat[i - 1] : m,
-    rt = x < W - 1 ? mat[i + 1] : m;
+    up = y > 0 ? (dim ? looksLike(i - W, x, y - 1) : mat[i - W]) : AIR,
+    dn = y < H - 1 ? (dim ? looksLike(i + W, x, y + 1) : mat[i + W]) : GRANITE,
+    lf = x > 0 ? (dim ? looksLike(i - 1, x - 1, y) : mat[i - 1]) : m,
+    rt = x < W - 1 ? (dim ? looksLike(i + 1, x + 1, y) : mat[i + 1]) : m;
   if (m === AIR || m === GAS) {
     if (!bg[i]) return m === GAS ? 0x5070c080 : 0;
     let l = 1;
@@ -166,6 +200,7 @@ function cellColor(x, y) {
   else if (!SOLID[lf]) l = 1.1;
   else if (m !== EARTH && m !== TURF && (dn === EARTH || rt === EARTH)) l = 0.74;
   else if (m !== EARTH && m !== TURF && (up === EARTH || lf === EARTH)) l = 1.14;
+  if (dim) l *= UNKNOWN_LIGHT;
   return l === 1 ? c : mul(c, l);
 }
 function flushChunk(k, cx, cy) {

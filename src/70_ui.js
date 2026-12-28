@@ -677,8 +677,8 @@ const UI = {
       else if (G.banner && G.banner.until > tick && !p.menu) tip = G.banner.t;
       set(u.tip, tip);
       u.tip.style.display = tip ? '' : 'none';
-      if (tip && (u.tipT !== tip || tick % 20 === 0)) {
-        u.tipT = tip;
+      if (tip && (u.tipT !== tip + gt || tick % 20 === 0)) {
+        u.tipT = tip + gt;
         roomFor(u.tip, u.goal);
         roomFor(u.log, u.tip);
       } else if (!tip && u.tipT) {

@@ -2731,6 +2731,23 @@ function dirty(x, y) {
     if (v >= k.y1) k.y1 = v + 1;
   }
 }
+// The same for a whole patch at once.
+function dirtyRect(x0, y0, x1, y1) {
+  for (let cy = max(0, (y0 - 2) >> 7); cy <= min(ch - 1, (y1 + 2) >> 7); cy++)
+    for (let cx = max(0, (x0 - 2) >> 7); cx <= min(cw - 1, (x1 + 2) >> 7); cx++) {
+      const k = chunks[cx + cy * cw],
+        a = clamp(x0 - 2 - cx * CS, 0, CS),
+        b = clamp(y0 - 2 - cy * CS, 0, CS),
+        c = clamp(x1 + 3 - cx * CS, 0, CS),
+        d = clamp(y1 + 3 - cy * CS, 0, CS);
+      if (k.d) {
+        k.x0 = min(k.x0, a);
+        k.y0 = min(k.y0, b);
+        k.x1 = max(k.x1, c);
+        k.y1 = max(k.y1, d);
+      } else Object.assign(k, { d: true, x0: a, y0: b, x1: c, y1: d });
+    }
+}
 function wake(x, y) {
   for (let b = max(0, y - 1); b <= min(H - 1, y + 1); b++)
     for (let a = max(0, x - 1); a <= min(W - 1, x + 1); a++) {
@@ -2750,6 +2767,21 @@ function setM(x, y, m) {
   dirty(x, y);
   wake(x, y);
 }
+
+// ------------------------------------------------------------- unknown ground
+// On maps that hide their ore, a vein looks like the ground around it until somebody has been close
+// enough. `veil` tells what it looks like, a bit in `bg` marks the cells that are known.
+/* exported veil -- 56_scout sets it */
+let veil = null;
+const KNOWN = 2,
+  TREASURE = new Uint8Array(256);
+for (const m of [GOLD, ORE, COAL, SULF, CRYS, IRON, LODE]) TREASURE[m] = 1;
+const knownAt = (x, y) => {
+  if (!veil || x < 0 || y < 0 || x >= W || y >= H) return true;
+  const b = bg[floor(x) + floor(y) * W];
+  return !b || (b & KNOWN) > 0;
+};
+const looksLike = (i, x, y) => (veil && TREASURE[mat[i]] && !(bg[i] & KNOWN) ? veil(x, y) : mat[i]);
 
 // ------------------------------------------------------------- painting
 // A deep map changes colour from layer to layer: tinted copies of earth, rock and tunnel wall.
@@ -2786,6 +2818,7 @@ function layerPaint(S) {
   WOB = new Int8Array(W);
   for (let x = 0; x < W; x++) WOB[x] = (noise(x / 40, 9, 1 << 20, 5) - 0.5) * 36 + (noise(x / 9, 9, 1 << 20, 6) - 0.5) * 10;
 }
+const UNKNOWN_LIGHT = 0.8; // ground nobody has searched is a little darker
 const mul = (c, l) =>
   (0xff000000 | (min(255, ((c >> 16) & 255) * l) << 16) | (min(255, ((c >> 8) & 255) * l) << 8) | min(255, (c & 255) * l)) >>> 0;
 const mixA = (a, b, t) =>
@@ -2796,13 +2829,14 @@ const mixA = (a, b, t) =>
   0;
 function cellColor(x, y) {
   const i = x + y * W,
-    m = mat[i],
+    dim = veil !== null && bg[i] === 1, // nobody has looked here yet
+    m = dim ? looksLike(i, x, y) : mat[i],
     t = (x & 127) | ((y & 127) << 7);
   const T = ROWT ? TSET[ROWT[clamp(y + WOB[x] + (hash(x, y) < 0.5 ? 2 : 0), 0, H - 1)]] : TEX,
-    up = y > 0 ? mat[i - W] : AIR,
-    dn = y < H - 1 ? mat[i + W] : GRANITE,
-    lf = x > 0 ? mat[i - 1] : m,
-    rt = x < W - 1 ? mat[i + 1] : m;
+    up = y > 0 ? (dim ? looksLike(i - W, x, y - 1) : mat[i - W]) : AIR,
+    dn = y < H - 1 ? (dim ? looksLike(i + W, x, y + 1) : mat[i + W]) : GRANITE,
+    lf = x > 0 ? (dim ? looksLike(i - 1, x - 1, y) : mat[i - 1]) : m,
+    rt = x < W - 1 ? (dim ? looksLike(i + 1, x + 1, y) : mat[i + 1]) : m;
   if (m === AIR || m === GAS) {
     if (!bg[i]) return m === GAS ? 0x5070c080 : 0;
     let l = 1;
@@ -2825,6 +2859,7 @@ function cellColor(x, y) {
   else if (!SOLID[lf]) l = 1.1;
   else if (m !== EARTH && m !== TURF && (dn === EARTH || rt === EARTH)) l = 0.74;
   else if (m !== EARTH && m !== TURF && (up === EARTH || lf === EARTH)) l = 1.14;
+  if (dim) l *= UNKNOWN_LIGHT;
   return l === 1 ? c : mul(c, l);
 }
 function flushChunk(k, cx, cy) {
@@ -3785,6 +3820,7 @@ function explode(x, y, level, by = -1, soft = 0) {
   if (gear.length) blastGear(x, y, level);
   looseGround(x, y, level);
   roomBlasted(x, y);
+  echo(x, y, level * 2.4 + 20);
 }
 function heat(x, y, r, chance = 0.35) {
   for (const o of objs) {
@@ -5516,7 +5552,7 @@ function ctxUse(c) {
   if (p) return { t: p.on ? 'Pump off' : 'Pump on', a: 'pump', p };
   if (plats.some((k) => abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6 && O(k.of) && c.y >= O(k.of).y - 14) || ropeCall(c))
     return { t: 'Call lift', a: 'call' };
-  return null;
+  return canKnock(c) ? { t: 'Knock', a: 'knock' } : null;
 }
 const cargoOf = (c) => {
   const v = (c.act === 'push' || c.act === 'ride') && O(c.tgt);
@@ -5714,6 +5750,7 @@ function doUse(c) {
     snd('lever', c.x, c.y);
   } else if (k.a === 'call') callLift(c);
   else if (k.a === 'winch') climbRope(c);
+  else if (k.a === 'knock') knock(c);
   else if (k.a === 'halt') {
     k.v.run = 0;
     snd('clank', c.x, c.y);
@@ -8479,10 +8516,10 @@ function mineJob(c) {
     c.bad = (c.bad || []).filter((q) => q[2] > tick);
     let bs = null,
       bd1 = 1e9;
-    for (let k = 0; k < 1400; k++) {
+    for (let k = 0; k < (veil ? 6000 : 1400); k++) {
       const x = floor(clamp(b.x + rr(-1, 1) * (G.gaps ? 950 : 620), 8, W - 9)),
         y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12));
-      if (!MINES.includes(mat[x + y * W])) continue;
+      if (!MINES.includes(mat[x + y * W]) || !knownAt(x, y)) continue;
       if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue;
       const d =
         hypot(x - b.x, (y - b.y) * 1.3) * 0.5 +
@@ -8499,7 +8536,7 @@ function mineJob(c) {
     c.seam = bs;
     c.path = null;
     if (!bs) {
-      sayC(c, 'No ore in reach');
+      sayC(c, veil ? 'Find me some ore first' : 'No ore in reach');
       c.wait = 200;
       return;
     }
@@ -9924,7 +9961,10 @@ function claimStart() {
   // called by the scenario once the land is there
   G.orders = [];
   for (let k = 0; k < 3; k++) newOrder();
-  G.banner = { t: 'Five layers down to the sun gold. Orders are waiting in the hut.', until: tick + 420 };
+  G.banner = {
+    t: 'Five layers down to the sun gold, and nobody knows where the ore lies. <b>Knock</b> on the ground and listen. Orders are waiting in the hut.',
+    until: tick + 620,
+  };
 }
 const SPANS = {
   LOAM: {
@@ -10137,13 +10177,14 @@ function stepClaim() {
   stepDown();
   if (tick % 45 === 0) stepCables();
   if (G.gaps && tick % 15 === 0) stepGaps();
+  stepScout();
   if (tick % 50 === 0) grow(baseOf(0));
   if (tick % 20 === 0)
     for (const p of G.players) {
       const c = O(p.cur);
       if (!c || !alive(c)) continue;
       const k = under(c.x, c.y - 8) ? layerAt(c.y) : 0;
-      if (k > G.deepest) {
+      if (k > G.deepest && !newsWaits()) {
         G.deepest = k;
         G.banner = { t: '<b>' + G.S.layers[k].name + '</b>, ' + metres(c.y) + ' m down. ' + G.S.layers[k].t, until: tick + 520 };
         snd('goal');
@@ -10153,20 +10194,31 @@ function stepClaim() {
 
 // ==== 54_depot.js
 // ------------------------------------------------------------ a mine with levels
-// Granite lies under every layer and has a single gap. The way down is a tunnel to that gap
+// Granite lies under every layer and has a few gaps. The way down is a tunnel to one of them
 // and another lift. A depot beside a shaft sends up whatever crew, lorries and trains bring.
 
 // ---- the granite and its gaps
-const gapOf = (y) => (G.gaps || []).find((q) => q.y > y - 20); // the one on the way down from here
+function gapsAt(y) {
+  // the ones in the next granite below
+  const L = (G.gaps || []).filter((q) => q.y > y - 20),
+    next = min(...L.map((q) => q.y));
+  return L.filter((q) => q.y === next);
+}
 const lifts = () => objs.filter((o) => o.id === 'ELEVATOR' && ready(o));
 const through = (q) => lifts().some((e) => abs(e.x - q.x) < q.w + 8 && e.y < q.y && q.y - e.y < 420);
 function draught(x, y) {
-  // granite stopped somebody: which way is the gap?
-  const q = (G.gaps || []).find((g) => abs(g.y - y) < 60);
-  if (!q || q.seen || abs(x - q.x) < q.w || (G.banner && G.banner.until > tick + 150)) return;
+  // granite stopped somebody: which way is the nearest gap?
+  const L = (G.gaps || []).filter((g) => abs(g.y - y) < 60),
+    q = nearestTo(L, x, y, 1e9);
+  if (!q || L.some((g) => g.seen || abs(x - g.x) < g.w) || (G.banner && G.banner.until > tick + 150)) return;
   q.seen = 1; // one message at a time
+  const side = q.x > x ? 'right' : 'left',
+    far = round(abs(q.x - x) / 10);
   G.banner = {
-    t: `<b>Granite, all the way across.</b> But you feel a draught from the ${q.x > x ? 'right' : 'left'}. The only gap is ${round(abs(q.x - x) / 10)} m over there: dig a tunnel to it.`,
+    t:
+      L.length > 1
+        ? `<b>Granite.</b> Nothing gets through. But you feel a draught from the ${side}: there is a gap ${far} m over there. It is not the only one.`
+        : `<b>Granite, all the way across.</b> But you feel a draught from the ${side}. The only gap is ${far} m over there: dig a tunnel to it.`,
     until: tick + 700,
   };
   snd('goal');
@@ -10174,13 +10226,15 @@ function draught(x, y) {
 function stepGaps() {
   for (const p of G.players) {
     const c = O(p.cur),
-      q = c && alive(c) && !c.inside && gapOf(c.y);
-    if (!q || q.found) continue;
-    const up = q.y - c.y;
-    if (abs(c.x - q.x) < q.w && up < 90) {
+      L = c && alive(c) && !c.inside ? gapsAt(c.y) : [];
+    if (!L.length) continue;
+    const up = L[0].y - c.y,
+      q = L.find((g) => !g.found && abs(c.x - g.x) < g.w);
+    if (veil) for (const g of L) if (!g.seen && bg[g.x + g.y * W] & KNOWN) g.seen = 1; // somebody has looked there
+    if (q && up < 90 && !newsWaits()) {
       q.found = q.seen = 1;
       G.banner = {
-        t: `<b>The gap in the granite!</b> ${G.plus ? 'A lift gets through here.' : ''} The site digs its own room, and the power cable comes along the tunnel.`,
+        t: `<b>A gap in the granite!</b> ${G.plus ? 'A lift gets through here.' : ''} The site digs its own room, and the power cable comes along the tunnel.`,
         until: tick + 700,
       };
       snd('goal');
@@ -10188,11 +10242,14 @@ function stepGaps() {
   }
 }
 function gapHint(c) {
-  // for the goal bar
-  const q = G.gaps && c && under(c.x, c.y - 8) && gapOf(c.y);
-  if (!q || !q.seen || through(q) || q.y - c.y > 330) return '';
-  const d = q.x - c.x;
-  return abs(d) < 24 ? '' : `Gap in the granite <em>${d < 0 ? '← ' : ''}${round(abs(d) / 10)} m${d > 0 ? ' →' : ''}</em>`;
+  // for the goal bar: the nearest one on either side
+  const all = c && under(c.x, c.y - 8) ? gapsAt(c.y) : [],
+    L = all.filter((q) => q.seen);
+  if (!L.length || all.some(through) || L[0].y - c.y > 330 || L.some((q) => abs(q.x - c.x) < 24)) return '';
+  const d = (s) => min(...L.filter((q) => sign(q.x - c.x) === s).map((q) => round(abs(q.x - c.x) / 10))),
+    left = d(-1) < 1e9 ? `← ${d(-1)} m` : '',
+    right = d(1) < 1e9 ? `${d(1)} m →` : '';
+  return `${left && right ? 'Gaps' : 'Gap'} in the granite <em>${left}${left && right ? ' &nbsp; ' : ''}${right}</em>`;
 }
 
 // ---- building underground: the site digs its own room
@@ -10501,23 +10558,254 @@ function depotTrip(c, v, d) {
 }
 
 // ---- what there is to do
+const bigFinds = () => (G.lodes || []).filter((l) => l.found).length;
 const mineGoals = () => [
   BROUGHT('ORE', 10, 'Bring home 10 copper ore'),
+  ...(G.hide ? [{ k: 'lode', n: 1, t: 'Find a big vein: knock and listen', f: bigFinds }] : []), // a claim from before has all its ore in plain sight
   {
     k: 'gap',
     n: 1,
-    f: () => (G.gaps[0].found ? 1 : 0),
+    f: () => (gapsAt(300).some((q) => q.found) ? 1 : 0),
     get t() {
-      return G.gaps[0].seen ? 'Tunnel to the gap in the granite' : 'Go down until granite stops you';
+      return gapsAt(300).some((q) => q.seen) ? 'Tunnel to a gap in the granite' : 'Go down until granite stops you';
     },
   },
-  { k: 'lifts', n: 2, t: 'Build a second lift, down through the gap', f: () => lifts().length },
+  { k: 'lifts', n: 2, t: 'Build a second lift, down through a gap', f: () => lifts().length },
   { k: 'depot', n: 1, t: 'Build a depot beside a shaft', f: () => depots().length },
   BROUGHT('IRON', 40, 'Bring home 40 iron ore'),
   BROUGHT('CRYS', 25, 'Bring home 25 crystals'),
   BROUGHT('SUNG', 40, 'Bring home 40 sun gold'),
   { k: 'town', n: 10, t: 'Fill 10 orders at the hut', f: () => G.deals },
 ];
+
+// ==== 56_scout.js
+// ------------------------------------------------------------ looking for ore
+// Deep Claim does not show what lies in the ground. Everybody sees a few metres into it, a blast
+// shows a little more, and whoever knocks and listens hears where the big veins are.
+
+const EYE = 48, // how far into the ground somebody sees
+  SHAFT = 66, // and what a cage shows on its way down
+  EAR = 120, // how much of it a knock shows
+  HEAR = 800, // how far off a big vein still answers
+  HOLLOW = 420; // and a gap in the granite
+let waves = [], // echoes on their way
+  told = {}; // where a kind of ore was called out last
+function setVeil(S, on) {
+  const memo = on && S.looks ? new Uint8Array(S.w * S.h) : null; // the painter asks for the same cell again and again
+  veil = memo && ((x, y) => memo[x + y * S.w] || (memo[x + y * S.w] = S.looks(x, y)));
+  waves = [];
+  told = {};
+}
+
+// ---- what gets known
+function reveal(cx, cy, r) {
+  // returns the ore that came to light: how many cells, and the sum of where they are
+  const got = {},
+    x0 = max(0, floor(cx - r)),
+    x1 = min(W - 1, ceil(cx + r)),
+    y0 = max(0, floor(cy - r)),
+    y1 = min(H - 1, ceil(cy + r)),
+    inner = (r - 7) ** 2;
+  let n = 0;
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const i = x + y * W;
+      if (bg[i] !== 1) continue; // sky, or known already
+      const d2 = (x - cx) ** 2 + (y - cy) ** 2;
+      if (d2 > inner && d2 > (r - 7 * hash(x >> 1, y >> 1)) ** 2) continue; // no hard edge
+      bg[i] |= KNOWN;
+      n++;
+      const m = mat[i];
+      if (!TREASURE[m]) continue;
+      const q = (got[m] = got[m] || { n: 0, x: 0, y: 0 });
+      q.n++;
+      q.x += x;
+      q.y += y;
+    }
+  if (n) {
+    landVer++;
+    dirtyRect(x0, y0, x1, y1);
+  }
+  return got;
+}
+function tell(got) {
+  // call out what came to light, but not every few steps along the same vein
+  for (const m in got) {
+    const q = got[m],
+      x = q.x / q.n,
+      y = q.y / q.n,
+      l = G.lodes.find((v) => v.m === +m && !v.found && abs(x - v.x) < v.rx * 1.3 && abs(y - v.y) < v.ry * 1.5);
+    if (l) {
+      l.hit += q.n;
+      if (l.hit > 160) foundLode(l);
+    }
+    if (q.n < 6 || (told[m] && hypot(told[m][0] - x, told[m][1] - y) < 300)) continue;
+    told[m] = [x, y];
+    note(x, y, MATNAME[m]);
+    snd('gem', x, y, 0.6);
+  }
+}
+function foundLode(l) {
+  l.found = 1;
+  G.banner = {
+    t: `<b>A big vein: ${MATNAME[l.m].toLowerCase()}!</b> About ${round(l.n / 10) * 10} pieces. That is worth rails and a train. It is on the map now.`,
+    until: tick + 520,
+    keep: tick + 200,
+  };
+  snd('goal');
+}
+const newsWaits = () => !!G.banner && G.banner.keep > tick; // a find stays up for a moment before the next message
+
+// ---- echoes: a ring that runs out through the ground
+function echo(x, y, R, by = 0) {
+  if (veil) waves.push({ x, y, r: 8, R, by, finds: bigFinds() });
+}
+const canKnock = (c) => !!veil && G.isPlayer(c) && c.act === 'walk' && tick - (c.knockT ?? -99) > 40;
+function knock(c) {
+  c.knockT = tick;
+  setAct(c, 'punch');
+  sparks(c.x + c.dir * 9, c.y - 8, 4);
+  snd('knock', c.x, c.y);
+  snd('clink', c.x, c.y, 0.6);
+  echo(c.x, c.y - 8, EAR, c.u);
+}
+function stepWaves() {
+  for (const w of waves) {
+    if (w.a !== undefined) {
+      w.r -= 1.6;
+      w.gone = w.r < 16;
+      continue;
+    }
+    w.r = min(w.R, w.r + 5);
+    if (w.r < w.R && tick % 3) continue;
+    tell(reveal(w.x, w.y, w.r));
+    if (w.r < w.R) continue;
+    w.gone = 1;
+    const c = O(w.by);
+    if (c && alive(c)) answer(c, w);
+  }
+  waves = waves.filter((w) => !w.gone);
+}
+const storey = (y) => new Set((G.gaps || []).filter((q) => q.y < y).map((q) => q.y)).size; // granite swallows every sound
+const nearestTo = (L, x, y, r) => {
+  let b = null;
+  for (const o of L) {
+    const d = hypot(o.x - x, o.y - y);
+    if (d < r) {
+      r = d;
+      b = o;
+    }
+  }
+  return b;
+};
+function whereTo(dx, dy) {
+  const side = dx < 0 ? 'to the left' : 'to the right';
+  if (abs(dy) < max(30, abs(dx) * 0.5)) return side;
+  if (abs(dx) < max(30, abs(dy) * 0.5)) return dy < 0 ? 'above me' : 'below me';
+  return (dy < 0 ? 'up ' : 'down ') + side;
+}
+function answer(c, w) {
+  // what comes back: the nearest big vein nobody has seen yet, and a gap in the granite
+  const mine = G.lodes.filter((l) => storey(l.y) === storey(w.y)),
+    l = nearestTo(
+      mine.filter((q) => !q.found),
+      w.x,
+      w.y,
+      HEAR,
+    ),
+    gap = nearestTo(
+      gapsAt(w.y).filter((q) => !q.seen),
+      w.x,
+      w.y,
+      HOLLOW,
+    );
+  if (gap) {
+    gap.seen = 1;
+    say(
+      c.team,
+      `It sounds hollow: a gap in the granite, ${round(abs(gap.x - w.x) / 10)} m ${gap.x < w.x ? 'to the left' : 'to the right'}`,
+    );
+  }
+  if (bigFinds() > w.finds) return sayC(c, 'There it is!');
+  if (!l) return sayC(c, mine.length && mine.every((q) => q.found) ? 'No more big veins on this level.' : 'Nothing big in reach.');
+  const m = max(0, hypot(l.x - w.x, l.y - w.y) - l.rx * 0.6) / 10;
+  sayC(c, `Something big ${whereTo(l.x - w.x, l.y - w.y)}, ${m < 12 ? 'very close!' : m < 30 ? 'not far.' : 'far off.'}`);
+  waves.push({ x: w.x, y: w.y, r: 78, a: atan2(l.y - w.y, l.x - w.x) });
+  snd('knock', c.x, c.y, 0.4);
+}
+
+function stepScout() {
+  if (!veil) return;
+  stepWaves();
+  for (const o of objs) {
+    if ((tick + o.u) % 5 || o.gone) continue;
+    if (o.id === 'CASE') lookRound(o.x, o.y - 9, SHAFT);
+    else if (o.id === 'MOLE' || (o.id === 'CREW' && alive(o) && !o.inside)) lookRound(o.x, o.y - 9, EYE);
+  }
+}
+const ROUND = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [cos((k * PI) / 4), sin((k * PI) / 4)]);
+function lookRound(x, y, r) {
+  if (ROUND.some(([a, b]) => !knownAt(x + a * (r - 9), y + b * (r - 9)))) tell(reveal(x, y, r));
+}
+
+// ---- drawing
+function drawWaves(g) {
+  const ring = (w, r, a, wide) => {
+    const n = ceil(r * wide * 0.7);
+    for (let k = 0; k <= n; k++) {
+      const q = a + (k / n - 0.5) * wide,
+        x = round(w.x + cos(q) * r),
+        y = round(w.y + sin(q) * r);
+      if (w.a !== undefined || solid(x, y)) g.fillRect(x, y, 2, 2);
+    }
+  };
+  g.fillStyle = '#ffe9a0';
+  for (const w of waves) {
+    const back = w.a !== undefined; // the answer of a vein comes in from its side
+    for (const [k, d] of [0, 8, 16].entries()) {
+      if (w.r - d < 6) continue;
+      g.globalAlpha = (back ? 0.9 : 0.75 - (w.r / w.R) * 0.4) * (1 - k * 0.3);
+      if (back) ring(w, w.r + d, w.a, 0.9);
+      else ring(w, w.r - d, 0, TAU);
+    }
+  }
+  g.globalAlpha = 1;
+}
+// for the map: how many of the big veins of a layer are found
+function veinCount(k) {
+  const L = (G.lodes || []).filter((l) => layerAt(l.y) === k);
+  return L.length ? `, big veins ${L.filter((l) => l.found).length} of ${L.length}` : '';
+}
+// The map stays dark where nobody has been. One dot of this picture is a square metre.
+let fog = null,
+  fogAt = -99;
+function fogMap() {
+  const w = ceil(W / 10),
+    h = ceil(H / 10);
+  if (!fog || fog.width !== w || fog.height !== h) {
+    fog = mkCanvas(w, h);
+    fogAt = -99;
+  }
+  if (abs(frame - fogAt) < 20) return fog;
+  fogAt = frame;
+  const g = fog.getContext('2d'),
+    im = g.createImageData(w, h),
+    u = new Uint32Array(im.data.buffer);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let n = 0;
+      for (const [a, b] of [
+        [2, 2],
+        [7, 2],
+        [2, 7],
+        [7, 7],
+      ])
+        if (!knownAt(x * 10 + a, y * 10 + b)) n++;
+      u[x + y * w] = ((n * 62) << 24) | 0x1a1216;
+    }
+  g.putImageData(im, 0, 0);
+  return fog;
+}
 
 // ==== 60_scen.js
 // ------------------------------------------------------------- scenarios
@@ -11290,6 +11578,8 @@ function newGame(id, o = {}) {
   Object.defineProperty(G, 'S', { value: S, enumerable: false });
   for (const p of G.players) Object.assign(p, { cur: 0, cam: { x: 0, y: 0 }, vw: 400, vh: 240, menu: null, place: null });
   G.teams = melee ? [0, 1].concat(two ? (o.bots ? [2] : []) : [2]).slice(0, 4) : [0];
+  if (S.looks) G.hide = 1;
+  setVeil(S, G.hide);
   genLand(S);
   for (let k = 0; k < 1400 && qn; k++) stepFlow();
   S.setup();
@@ -11553,6 +11843,218 @@ function endGame(win, text) {
 // ------------------------------------------------------------ Deep Claim
 // One map, five layers. Every layer has something worth having and something
 // that stops you, and the veins get thicker on the way down.
+
+// ---- the granite: a sheet under every layer but the last, with a few gaps
+const SHEETS = [886, 1246, 1586];
+function planGaps(S0, lake) {
+  // No gap lies below another one, so every level is a way to the side. Whoever comes down has one not far to the left or right.
+  const between = (L) => L.slice(1).map((x, i) => (x + L[i]) / 2 + rr(-45, 45)),
+    a = [rr(110, 240), S0 - rr(210, 300), S0 + rr(210, 300), rr(1420, 1690)],
+    b = between(a);
+  if (a[3] < 1500) b.push(W - rr(100, 130));
+  const c = [rr(100, min(190, b[0] - 160)), ...between(b), ...(b.length < 4 ? [rr(1620, 1690)] : [])].filter((x) => abs(x - lake) > 390);
+  for (let t = 0; t < 400 && c.length < 2; t++) {
+    const x = rr(110, W - 110);
+    if (abs(x - lake) > 390 && c.every((q) => abs(q - x) > 200)) c.push(x);
+  }
+  return [a, b, c].flatMap((L, i) => L.map((x) => ({ x: round(x), y: SHEETS[i], w: round(rr(52, 74)) })));
+}
+const gapsIn = (i) => G.gaps.filter((q) => q.y === SHEETS[i]);
+function graniteSheets(sd) {
+  SHEETS.forEach((Y, n) => {
+    const gaps = gapsIn(n);
+    for (let x = 0; x < W; x++) {
+      const a = Y + (noise(x / 120, n, 1 << 20, sd + 21) - 0.5) * 26 + (noise(x / 17, n, 1 << 20, sd + 22) - 0.5) * 8,
+        t = 17 + noise(x / 40, n, 1 << 20, sd + 23) * 11,
+        k = min(...gaps.map((q) => abs(x - q.x) - q.w)) - (noise(a / 5, x / 60, 1 << 20, sd + 24) - 0.5) * 10;
+      if (k > 0) for (let y = floor(a - t / 2); y <= a + t / 2; y++) mat[x + y * W] = GRANITE;
+    }
+    gaps.forEach((q, i) => {
+      dryGround(q);
+      fault(q, n * 7 + i, sd);
+    });
+  });
+}
+function dryGround(q) {
+  // soft enough for a lift, and no water, gas or lava waiting beside it
+  for (let x = q.x - q.w; x <= q.x + q.w; x++)
+    for (let y = q.y - 76; y < q.y + 30; y++) {
+      const i = x + y * W,
+        m = mat[i];
+      if (m === GRANITE || !SOLID[m] || (TREASURE[m] && abs(x - q.x) <= 20)) mat[i] = EARTH; // ore would stop the lift
+    }
+}
+function fault(q, n, sd) {
+  // the crack goes on below the gap: softer ground, with some hard sheets
+  const end = q.y === SHEETS[2] ? H - 30 : q.y + 330;
+  for (let x = q.x - 34; x <= q.x + 34; x++)
+    for (let y = q.y + 24; y < end; y++) {
+      const i = x + y * W,
+        m = mat[i],
+        d = abs(x - q.x);
+      if (d <= 24 && (m === GRANITE || LIQ[m])) mat[i] = ROCK;
+      if (d <= 20 && TREASURE[m]) mat[i] = EARTH;
+      if (
+        mat[i] === ROCK &&
+        d < 20 + noise(y / 15, n, 1 << 20, sd + 25 + (x > q.x ? 9 : 0)) * 14 &&
+        noise(y / 21, x / 60, 1 << 20, sd + 26) < 0.6
+      )
+        mat[i] = EARTH;
+    }
+}
+function softRoad(n, sd) {
+  // Through the hard layers runs a band of soft ground, down on the granite, past every shaft and every gap.
+  // Here and there a wall of rock crosses it: one good charge each.
+  const gaps = [...gapsIn(n - 1), ...gapsIn(n)],
+    xs = gaps.map((q) => q.x),
+    x0 = min(...xs),
+    x1 = max(...xs),
+    walls = max(1, round((x1 - x0) / 175)),
+    L = (x1 - x0) / walls,
+    wall = [];
+  for (let k = 0; k < walls; k++) {
+    const x = x0 + (k + rr(0.25, 0.75)) * L;
+    if (gaps.every((q) => abs(q.x - x) > q.w + 20)) wall.push([x, rr(10, 17)]);
+  }
+  const s = sd + 30 + n;
+  for (let x = max(2, x0 - 40); x <= min(W - 3, x1 + 40); x++) {
+    const c = SHEETS[n] - 40 + (noise(x / 90, n - 1, 1 << 20, s) - 0.5) * 14,
+      h = (27 + noise(x / 24, n - 1, 1 << 20, s + 5) * 12) * sqrt(clamp(min(x - x0 + 44, x1 + 44 - x) / 44, 0, 1));
+    for (let y = floor(c - h); y < c + 44 * min(1, h / 27); y++) {
+      const i = x + y * W,
+        m = mat[i];
+      if ((m !== ROCK && m !== GRANITE) || wall.some(([w, r]) => abs(x - w + (noise(y / 13, w, 1 << 20, s + 9) - 0.5) * 12) < r)) continue;
+      mat[i] = EARTH;
+    }
+  }
+}
+
+// ---- what lies in the ground
+function smallVeins(S0) {
+  // all over a layer
+  const some = (m, n, y0, y1, l0, l1, a, b, keep = 0) => {
+    for (let k = 0; k < n; k++) {
+      const d = rnd() < 0.5 ? 1 : -1,
+        len = rr(l0, l1),
+        x = clamp((k + rnd()) * (W / n), d > 0 ? 20 : len + 20, d > 0 ? W - len - 20 : W - 20),
+        y = rr(y0, y1),
+        r0 = a * rr(0.85, 1.15),
+        r1 = b * rr(0.85, 1.15),
+        t = rr(-0.28, 0.28);
+      if (max(x, x + d * len) > S0 - keep && min(x, x + d * len) < S0 + keep) continue;
+      seam(m, x, y, len, r0, r1, d, t);
+    }
+  };
+  some(COAL, 7, 390, 540, 110, 190, 5, 8);
+  some(GOLD, 4, 410, 540, 60, 100, 6, 8);
+  some(ORE, 7, 600, 850, 90, 150, 6, 9, 260);
+  some(GOLD, 5, 580, 860, 80, 130, 8, 11, 260);
+  some(SULF, 5, 580, 860, 80, 130, 5, 8);
+  some(COAL, 4, 580, 850, 120, 200, 7, 9);
+  some(IRON, 6, 940, 1210, 90, 150, 7, 9);
+  some(GOLD, 6, 940, 1130, 110, 170, 12, 16); // the thick ones stay off the road along the granite
+  some(COAL, 4, 940, 1130, 140, 220, 8, 10);
+  some(CRYS, 6, 1300, 1550, 60, 100, 6, 8);
+  some(GOLD, 3, 1300, 1470, 140, 200, 13, 17);
+  some(SULF, 5, 1300, 1550, 100, 160, 7, 9);
+  some(IRON, 3, 1300, 1470, 120, 180, 9, 12);
+  some(GOLD, 2, 1640, 1930, 220, 340, 14, 18);
+  some(CRYS, 4, 1640, 1930, 120, 180, 8, 10);
+  // A little of what the layer has lies beside every shaft, enough to get going.
+  for (const [i, m, y, len] of [
+    [0, IRON, 985, 80],
+    [1, CRYS, 1345, 60],
+  ])
+    for (const q of gapsIn(i)) {
+      const d = q.x < 200 ? 1 : q.x > W - 200 ? -1 : rnd() < 0.5 ? 1 : -1;
+      seam(m, q.x + d * 34, y + rr(-15, 15), len, 7, 9, d, 0.1);
+    }
+}
+function bigVeins(S0) {
+  // Whole bodies of ore, worth rails and a train. They keep away from each other and from the way in.
+  const big = (m, n, y0, y1, rx, ry, ways, r) => {
+    for (let k = 0; k < n; k++) {
+      const a = rx * rr(0.88, 1.12);
+      let x, y;
+      for (let t = 0; t < 400; t++) {
+        const need = 1 - t / 400;
+        x = rr(a + 30, W - a - 30);
+        y = rr(y0, y1);
+        if (G.lodes.every((l) => abs(l.y - y) > 200 || abs(l.x - x) > (l.rx + a + 70) * need) && ways.every((q) => abs(q - x) > r * need))
+          break;
+      }
+      lode(m, x, y, a, ry);
+      G.lodes.push({ m, x: round(x), y: round(y), rx: round(a), ry, n: 0, hit: 0, found: 0 });
+    }
+  };
+  const above = (i) => gapsIn(i).map((q) => q.x);
+  big(ORE, 2, 690, 780, 135, 42, [S0], 330);
+  big(IRON, 2, 1020, 1110, 130, 42, above(0), 150);
+  big(GOLD, 1, 1020, 1110, 90, 34, above(0), 130);
+  big(CRYS, 2, 1390, 1470, 105, 36, above(1), 140);
+  big(GOLD, 1, 1390, 1470, 95, 34, above(1), 130);
+}
+function lode(m, x, y, rx, ry) {
+  const s = ri(1e6);
+  for (let Y = floor(y - ry * 1.5); Y < y + ry * 1.5; Y++)
+    for (let X = max(2, floor(x - rx * 1.4)); X < min(W - 2, x + rx * 1.4); X++) {
+      const i = X + Y * W,
+        q = mat[i];
+      if (!bg[i] || q === GRANITE || q === TURF) continue;
+      if (
+        hypot((X - x) / rx, (Y - y) / ry) +
+          (noise(X / 30, Y / 17, 1 << 20, s) - 0.5) * 0.75 +
+          (noise(X / 6, Y / 6, 1 << 20, s + 1) - 0.5) * 0.22 <
+        0.92
+      )
+        mat[i] = m;
+    }
+}
+function lodeCells(l) {
+  let n = 0;
+  for (let y = floor(l.y - l.ry * 1.5); y <= l.y + l.ry * 1.5; y++)
+    for (let x = floor(l.x - l.rx * 1.3); x <= l.x + l.rx * 1.3; x++) if (matAt(x, y) === l.m) n++;
+  return n;
+}
+function firstShaft(S0) {
+  // Some gold, coal and copper on the way down, and soft ground for a first shaft beside the hut.
+  seam(GOLD, S0 + 41, 392, 70, 6, 8, 1, 0.15);
+  seam(COAL, S0 - 37, 400, 130, 5, 8, -1, 0.2);
+  seam(GOLD, S0 - 169, 470, 80, 6, 8, -1, 0.2);
+  seam(ORE, S0 + 37, 628, 130, 8, 10, 1, 0.1);
+  seam(ORE, S0 - 43, 700, 90, 7, 9, -1, 0.15);
+  for (let y = 300; y < 880; y++) {
+    for (let x = S0 - 29; x < S0 + 29; x++) {
+      const i = x + y * W;
+      if (mat[i] !== TURF && bg[i]) mat[i] = EARTH;
+    }
+    for (const [x0, d] of [
+      [S0 - 30, -1],
+      [S0 + 29, 1],
+    ]) {
+      let n = 0;
+      while (n < 20 && mat[x0 + n * d + y * W] !== EARTH) n++;
+      if (n < 20)
+        for (let k = 0; k < n; k++) if (bg[x0 + k * d + y * W] && mat[x0 + k * d + y * W] !== TURF) mat[x0 + k * d + y * W] = EARTH;
+    } // and no slivers beside it
+  }
+}
+function lavaLake(lx, sd) {
+  // and the sun gold below it
+  const ly = 1752,
+    oval = (rx, up, down, f) => {
+      for (let x = floor(lx - rx); x <= lx + rx; x++) {
+        const q = sqrt(max(0, 1 - ((x - lx) / rx) ** 2)),
+          n = 0.75 + noise(x / 26, 4, 1 << 20, sd) * 0.45 + noise(x / 7, 5, 1 << 20, sd) * 0.1;
+        for (let y = floor(ly - up * q * n); y <= ly + down * q * n; y++) mat[x + y * W] = f(y);
+      }
+    };
+  oval(320, 70, 96, () => ROCK);
+  oval(250, 44, 44, (y) => (y > ly - 6 ? LAVA : AIR));
+  seam(LODE, lx - 330, 1868, 660, 19, 27, 1, 0, 0.2);
+  G.lodes.push({ m: LODE, x: round(lx), y: 1868, rx: 330, ry: 34, n: 0, hit: 0, found: 0 });
+}
+
 SCEN.claim = {
   name: 'Deep Claim',
   tag: 'The long dig',
@@ -11568,14 +12070,14 @@ SCEN.claim = {
   coins: 80,
   rain: 0.4,
   storm: 0.5,
-  desc: 'Five layers down to the sun gold, with granite between them. Find the gaps, sink new shafts, lay rails to the big veins and watch the mine and the town grow.',
+  desc: 'Five layers down to the sun gold, with granite between them. Nobody knows where the ore lies: knock on the rock, follow the sound, lay rails to the big veins and watch the mine and the town grow.',
   layers: [
     { y: 0, name: 'Topsoil', t: '' },
     {
       y: 560,
       name: 'Copper belt',
       tint: [1.1, 0.86, 0.74],
-      t: 'Copper. Small veins here, the big one lies off to a side. A pump clears flooded caves.',
+      t: 'Copper. Small veins near the shaft, the big ones wait to be found. A pump clears flooded caves.',
     },
     {
       y: 900,
@@ -11614,172 +12116,26 @@ SCEN.claim = {
     [AIR, 6, 24, 0.79, 0.95, 4, 1, LAVA],
     [AIR, 2, 14, 0.3, 0.5, 3, 1, OIL],
   ],
+  // What the ground is made of where nothing else is. Ore that nobody has found yet looks like this too.
+  looks(x, y) {
+    const w = y + WOB[x],
+      k = y < 860 || w < 900 ? 9 : w < 1260 ? 0.36 : w < 1600 ? 0.54 : 0.44,
+      s = this.seed;
+    return k < 1 && noise(x / 46, y / 30, 1 << 20, s + 11) * 0.7 + noise(x / 15, y / 11, 1 << 20, s + 12) * 0.3 > k ? ROCK : EARTH;
+  },
   carve() {
-    const sd = this.seed,
-      S0 = this.start + 109,
-      up = () => rr(-0.28, 0.28),
-      side = () => (rnd() < 0.5 ? 1 : -1),
-      d1 = side();
-    // The way down: under every layer lies granite with a single gap, each time somewhere else.
-    const g1 = S0 + d1 * rr(380, 520),
-      g2 = g1 - d1 * rr(620, 800),
-      g3 = g2 + d1 * rr(500, 680),
-      gaps = (G.gaps = [
-        [g1, 886],
-        [g2, 1246],
-        [g3, 1586],
-      ].map(([x, y]) => ({ x: round(x), y, w: 62 }))),
-      entry = [S0, g1, g2, g3];
-    for (let y = 860; y < H - 26; y++)
-      for (let x = 1; x < W - 1; x++) {
-        // how much of a layer is rock
-        const i = x + y * W;
-        if (mat[i] !== EARTH) continue;
-        const w = y + WOB[x],
-          k = w < 900 ? 9 : w < 1260 ? 0.36 : w < 1600 ? 0.54 : 0.44;
-        if (k < 1 && noise(x / 46, y / 30, 1 << 20, sd + 11) * 0.7 + noise(x / 15, y / 11, 1 << 20, sd + 12) * 0.3 > k) mat[i] = ROCK;
-      }
-    // Small veins all over a layer, but not where you come in.
-    const some = (m, n, y0, y1, l0, l1, a, b, l = -1) => {
-      for (let k = 0; k < n; k++) {
-        const d = side(),
-          len = rr(l0, l1),
-          x = clamp((k + rnd()) * (W / n), d > 0 ? 20 : len + 20, d > 0 ? W - len - 20 : W - 20),
-          y = rr(y0, y1),
-          r0 = a * rr(0.85, 1.15),
-          r1 = b * rr(0.85, 1.15),
-          t = up();
-        if (l >= 0 && max(x, x + d * len) > entry[l] - 260 && min(x, x + d * len) < entry[l] + 260) continue;
-        seam(m, x, y, len, r0, r1, d, t);
-      }
-    };
-    // The big ones: a whole body of ore, worth rails and a train.
-    const lode = (m, x, y, rx, ry) => {
-      const s = ri(1e6);
-      x = clamp(x, rx + 30, W - rx - 30);
-      for (let Y = floor(y - ry * 1.5); Y < y + ry * 1.5; Y++)
-        for (let X = floor(x - rx * 1.4); X < x + rx * 1.4; X++) {
-          if (X < 2 || X > W - 3) continue;
-          const i = X + Y * W,
-            q = mat[i];
-          if (!bg[i] || q === GRANITE || q === TURF) continue;
-          if (
-            hypot((X - x) / rx, (Y - y) / ry) +
-              (noise(X / 30, Y / 17, 1 << 20, s) - 0.5) * 0.75 +
-              (noise(X / 6, Y / 6, 1 << 20, s + 1) - 0.5) * 0.22 <
-            0.92
-          )
-            mat[i] = m;
-        }
-    };
-    some(COAL, 7, 390, 540, 110, 190, 5, 8);
-    some(GOLD, 4, 410, 540, 60, 100, 6, 8);
-    some(ORE, 7, 600, 850, 90, 150, 6, 9, 0);
-    some(GOLD, 5, 580, 860, 80, 130, 8, 11, 0);
-    some(SULF, 5, 580, 860, 80, 130, 5, 8);
-    some(COAL, 4, 580, 850, 120, 200, 7, 9);
-    some(IRON, 6, 940, 1210, 90, 150, 7, 9, 1);
-    some(GOLD, 6, 940, 1210, 110, 170, 12, 16, 1);
-    some(COAL, 4, 940, 1210, 140, 220, 8, 10);
-    some(CRYS, 6, 1300, 1550, 60, 100, 6, 8, 2);
-    some(GOLD, 3, 1300, 1550, 140, 200, 13, 17, 2);
-    some(SULF, 5, 1300, 1550, 100, 160, 7, 9);
-    some(IRON, 3, 1300, 1550, 120, 180, 9, 12, 2);
-    some(GOLD, 2, 1640, 1930, 220, 340, 14, 18);
-    some(CRYS, 4, 1640, 1930, 120, 180, 8, 10);
-    lode(ORE, S0 - d1 * rr(440, 600), rr(690, 790), 150, 44);
-    lode(IRON, g1 - d1 * rr(330, 430), rr(1020, 1130), 165, 44);
-    lode(CRYS, g2 + d1 * rr(270, 350), rr(1390, 1490), 120, 38);
-    lode(GOLD, g2 - d1 * rr(330, 430), rr(1380, 1500), 110, 36);
-    // Close to where you come in there is a small vein of what the layer has, enough to get going.
-    seam(GOLD, S0 + 41, 392, 70, 6, 8, 1, 0.15);
-    seam(COAL, S0 - 37, 400, 130, 5, 8, -1, 0.2);
-    seam(GOLD, S0 - 169, 470, 80, 6, 8, -1, 0.2);
-    seam(ORE, S0 + 37, 628, 130, 8, 10, 1, 0.1);
-    seam(ORE, S0 - 43, 700, 90, 7, 9, -1, 0.15);
-    seam(IRON, g1 + d1 * 60, 985, 120, 8, 10, d1, 0.1);
-    seam(CRYS, g2 - d1 * 55, 1345, 80, 7, 9, -d1, 0.1);
-    for (let y = 300; y < 880; y++)
-      for (let x = S0 - 29; x < S0 + 29; x++) {
-        const i = x + y * W;
-        if (mat[i] !== TURF && bg[i]) mat[i] = EARTH;
-      } // room for a first shaft beside the hut
-    for (let y = 300; y < 880; y++)
-      for (const [x0, d] of [
-        [S0 - 30, -1],
-        [S0 + 29, 1],
-      ]) {
-        let n = 0;
-        while (n < 20 && mat[x0 + n * d + y * W] !== EARTH) n++;
-        if (n < 20)
-          for (let k = 0; k < n; k++) if (bg[x0 + k * d + y * W] && mat[x0 + k * d + y * W] !== TURF) mat[x0 + k * d + y * W] = EARTH;
-      } // and no slivers beside it
-    // The lake of lava, and the sun gold below it.
-    const lx = clamp(g3 - d1 * rr(430, 560), 345, W - 345),
-      ly = 1752,
-      oval = (rx, up2, dn, f) => {
-        for (let x = floor(lx - rx); x <= lx + rx; x++) {
-          const q = sqrt(max(0, 1 - ((x - lx) / rx) ** 2)),
-            n = 0.75 + noise(x / 26, 4, 1 << 20, sd) * 0.45 + noise(x / 7, 5, 1 << 20, sd) * 0.1;
-          for (let y = floor(ly - up2 * q * n); y <= ly + dn * q * n; y++) mat[x + y * W] = f(y);
-        }
-      };
-    oval(320, 70, 96, () => ROCK);
-    oval(250, 44, 44, (y) => (y > ly - 6 ? LAVA : AIR));
-    seam(LODE, lx - 330, 1868, 660, 19, 27, 1, 0, 0.2);
-    // Through the hard layers runs a band of soft ground, down on the granite, from one shaft to the next gap. Here and there a wall of rock crosses it: one good charge each.
-    [
-      [g1, g2, 1246, 4],
-      [g2, g3, 1586, 4],
-    ].forEach(([a, b, yg, n], j) => {
-      const x0 = round(min(a, b)),
-        x1 = round(max(a, b)),
-        s = sd + 31 + j,
-        L = (x1 - x0 - 150) / n,
-        wall = [];
-      for (let k = 0; k < n; k++) wall.push([x0 + 75 + (k + rr(0.25, 0.75)) * L, rr(10, 17)]);
-      for (let x = x0 - 40; x <= x1 + 40; x++) {
-        const c = yg - 40 + (noise(x / 90, j, 1 << 20, s) - 0.5) * 14,
-          h = (27 + noise(x / 24, j, 1 << 20, s + 5) * 12) * sqrt(clamp(min(x - x0 + 44, x1 + 44 - x) / 44, 0, 1));
-        for (let y = floor(c - h); y < c + 44 * min(1, h / 27); y++) {
-          const i = x + y * W,
-            m = mat[i];
-          if ((m !== ROCK && m !== GRANITE) || wall.some(([w, r]) => abs(x - w + (noise(y / 13, w, 1 << 20, s + 9) - 0.5) * 12) < r))
-            continue;
-          mat[i] = EARTH;
-        }
-      }
-    });
-    // The granite, and its gaps. Around a gap the ground is dry and soft enough for a lift.
-    gaps.forEach((q, n) => {
-      const wave = (x) => q.y + (noise(x / 120, n, 1 << 20, sd + 21) - 0.5) * 26 + (noise(x / 17, n, 1 << 20, sd + 22) - 0.5) * 8,
-        thick = (x) => 17 + noise(x / 40, n, 1 << 20, sd + 23) * 11;
-      for (let x = 0; x < W; x++) {
-        const a = wave(x),
-          t = thick(x),
-          k = abs(x - q.x) - q.w - (noise(a / 5, x / 60, 1 << 20, sd + 24) - 0.5) * 10;
-        if (k > 0) for (let y = floor(a - t / 2); y <= a + t / 2; y++) mat[x + y * W] = GRANITE;
-      }
-      for (let x = q.x - q.w; x <= q.x + q.w; x++)
-        for (let y = q.y - 76; y < q.y + 30; y++) {
-          const i = x + y * W,
-            m = mat[i];
-          if (m === GRANITE || !SOLID[m]) mat[i] = EARTH;
-        }
-      for (let x = q.x - 34; x <= q.x + 34; x++)
-        for (let y = q.y + 24; y < q.y + 330 && y < H - 30; y++) {
-          const i = x + y * W,
-            m = mat[i],
-            d = abs(x - q.x);
-          if (d <= 24 && (m === GRANITE || LIQ[m])) mat[i] = ROCK;
-          if (
-            mat[i] === ROCK &&
-            d < 20 + noise(y / 15, n, 1 << 20, sd + 25 + (x > q.x ? 9 : 0)) * 14 &&
-            noise(y / 21, x / 60, 1 << 20, sd + 26) < 0.6
-          )
-            mat[i] = EARTH;
-        } // the fault goes on below it: softer ground, with some hard sheets
-    });
+    const S0 = this.start + 109, // where the first shaft goes
+      lake = round(pick([rr(350, 520), rr(820, 980), rr(1280, 1450)]));
+    G.gaps = planGaps(S0, lake);
+    G.lodes = [];
+    for (let y = 860; y < H - 26; y++) for (let x = 1; x < W - 1; x++) if (mat[x + y * W] === EARTH) mat[x + y * W] = this.looks(x, y);
+    smallVeins(S0);
+    bigVeins(S0);
+    firstShaft(S0);
+    lavaLake(lake, this.seed);
+    for (const n of [1, 2]) softRoad(n, this.seed);
+    graniteSheets(this.seed);
+    for (const l of G.lodes) l.n = round(lodeCells(l) / YIELD_BLAST[l.m][1]);
   },
   setup() {
     const bag = { ...goodsStart, KIT: 2, WOOD: 10 };
@@ -12827,8 +13183,8 @@ const UI = {
       else if (G.banner && G.banner.until > tick && !p.menu) tip = G.banner.t;
       set(u.tip, tip);
       u.tip.style.display = tip ? '' : 'none';
-      if (tip && (u.tipT !== tip || tick % 20 === 0)) {
-        u.tipT = tip;
+      if (tip && (u.tipT !== tip + gt || tick % 20 === 0)) {
+        u.tipT = tip + gt;
         roomFor(u.tip, u.goal);
         roomFor(u.log, u.tip);
       } else if (!tip && u.tipT) {
@@ -14365,7 +14721,7 @@ function drawView(p) {
   for (const d of decos) if (vis(d[0], d[1], 20)) spr(g, d[2], d[0], d[1]);
   const L = [[], [], [], [], []];
   for (const o of objs) {
-    if (o.gone || o.cont) continue;
+    if (o.gone || o.cont || (o.stuck && !knownAt(o.x, o.y - 3))) continue;
     const d = DEF[o.id];
     const X = lerp(o.px ?? o.x, o.x, alpha),
       Y = lerp(o.py ?? o.y, o.y, alpha),
@@ -14583,6 +14939,7 @@ function drawView(p) {
   drawDark(g, p, vx, vy, night);
   g.save();
   g.translate(-vx, -vy);
+  if (waves.length) drawWaves(g);
   // Labels stay readable in the dark.
   const me0 = O(p.cur);
   const text = (t, x, y, c, s = 1, a = 1) => p.labels.push([t, x - vx, y - vy, c, s, a]);
@@ -14735,6 +15092,7 @@ function drawMap(p) {
         sh = min(CS, H - cy * CS);
       ctx.drawImage(q.c, 0, 0, sw, sh, x + cx * CS * k, y + cy * CS * k, sw * k + 0.6, sh * k + 0.6);
     }
+  if (veil) ctx.drawImage(fogMap(), x, y, fog.width * 10 * k, fog.height * 10 * k);
   if (deepMode()) {
     const f = max(10, r.z * 5);
     ctx.font = `700 ${round(f)}px "Trebuchet MS", Verdana, sans-serif`;
@@ -14748,20 +15106,21 @@ function drawMap(p) {
         ctx.fillStyle = '#fff6c850';
         ctx.fillRect(x, Y, w, max(1, r.z * 0.4));
       }
-      const t = i > G.deepest ? '?' : q.name;
+      const t = i > G.deepest ? '?' : q.name + veinCount(i);
       ctx.strokeText(t, x + 6, Y + f * 1.25);
       ctx.fillStyle = i > G.deepest ? '#b9b0a4' : '#fff2c8';
       ctx.fillText(t, x + 6, Y + f * 1.25);
     });
     ctx.textAlign = 'center';
-    for (const q of G.gaps || [])
-      if (q.seen) {
-        const X = x + q.x * k,
-          Y = y + q.y * k;
-        ctx.fillStyle = '#8dff7a';
-        ctx.strokeText('gap', X, Y + f * 0.35);
-        ctx.fillText('gap', X, Y + f * 0.35);
-      }
+    const mark = (t, q, c) => {
+      const X = x + q.x * k,
+        Y = y + q.y * k + f * 0.35;
+      ctx.fillStyle = c;
+      ctx.strokeText(t, X, Y);
+      ctx.fillText(t, X, Y);
+    };
+    for (const q of G.gaps || []) if (q.seen) mark('gap', q, '#8dff7a');
+    for (const q of G.lodes || []) if (q.found) mark(MATNAME[q.m], q, '#ffdf4a');
   }
   const dot = (o, c, s) => {
       ctx.fillStyle = '#120c10';
@@ -14975,6 +15334,7 @@ function loadGame(id) {
     S.seed = s.g.seed;
     allocLand(s.w, s.h);
     layerPaint(S);
+    setVeil(S, s.g.hide);
     if (!unpack(s.mat, mat) || !unpack(s.bg, bg)) throw 0;
     objs = [];
     byId = new Map();

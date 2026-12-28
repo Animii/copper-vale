@@ -17,15 +17,17 @@ Inspired by the Clonk series. All art and code here are original. Recorded sound
 
 A Plus game about one deep mine, twice as deep as the other maps and new every time. It has five layers, and each has its own ore and its own trouble: topsoil, a copper belt with flooded caves, hard rock with iron and falling roofs, gas caves with crystal, and the heat with one vein of sun gold.
 
-- Granite lies between the layers, with a single gap in each sheet, somewhere else every time. The way down is a tunnel to the gap and another lift. The site digs its own room, and the power cable follows the tunnel.
-- Near a shaft there are only small veins. The big ones lie 30 to 60 metres off to a side, far enough for rails and a train.
+- Nobody knows where the ore lies. Ground that has not been searched is a little darker and hides its ore, and the map is black there. A miner sees a few metres into the ground, a lift shows both sides of its shaft, and a blast shows what is around it.
+- Knock on the ground and listen: a ring runs out and shows the ore within 12 metres. If there is a big vein on the level, the miner hears which way it lies and roughly how far.
+- Near a shaft there are only small veins. Every layer has two or three big ones, worth rails and a train. Once found, they are on the map.
+- Granite lies between the layers, with two to four gaps in each sheet, and never one below another. The way down is a tunnel to a gap and another lift. The site digs its own room, and the power cable follows the tunnel.
 - A depot beside a shaft takes what crew, lorries and trains bring and sends it up with the lift: into the hut, into a depot up there, or onto a heap at the top. The hut sends supplies down to it.
 - The first piece of something new that reaches the hut unlocks buildings and tools.
 - Rooms blasted open in hard rock come down after a warning, unless pit props hold the roof.
 - Rails carry an ore train that runs to a depot, or takes the lift by itself.
 - Orders at the hut pay more than selling, and every few of them the camp grows by a house.
 
-A claim that was saved before the granite came in keeps its old map and its old goals.
+A claim that was saved in an earlier version keeps its old map, with all its ore in plain sight, and its old goals.
 
 Blasted a pit too deep to climb out of? Call the lift from down there: the cage comes as far as it can and lets a rope down to you, round corners too.
 
@@ -43,6 +45,7 @@ Blasted a pit too deep to climb out of? Call the lift from down there: the cage 
 | `50_life`               | animals, weather, path finding, crew orders, bots                       |
 | `52_claim`              | blasting box, chutes, roofs, rails, ore train, orders, the growing town |
 | `54_depot`              | the granite and its gaps, building underground, the depot, supplies     |
+| `56_scout`              | hidden ore: what gets known, knocking, the dark parts of the map        |
 | `60_scen`               | scenarios, lessons, goals                                               |
 | `65_claim`              | the Deep Claim map                                                      |
 | `65_sound`              | sound playback, and the old synthesized sounds                          |

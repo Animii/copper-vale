@@ -1420,10 +1420,10 @@ function mineJob(c) {
     c.bad = (c.bad || []).filter((q) => q[2] > tick);
     let bs = null,
       bd1 = 1e9;
-    for (let k = 0; k < 1400; k++) {
+    for (let k = 0; k < (veil ? 6000 : 1400); k++) {
       const x = floor(clamp(b.x + rr(-1, 1) * (G.gaps ? 950 : 620), 8, W - 9)),
         y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12));
-      if (!MINES.includes(mat[x + y * W])) continue;
+      if (!MINES.includes(mat[x + y * W]) || !knownAt(x, y)) continue;
       if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue;
       const d =
         hypot(x - b.x, (y - b.y) * 1.3) * 0.5 +
@@ -1440,7 +1440,7 @@ function mineJob(c) {
     c.seam = bs;
     c.path = null;
     if (!bs) {
-      sayC(c, 'No ore in reach');
+      sayC(c, veil ? 'Find me some ore first' : 'No ore in reach');
       c.wait = 200;
       return;
     }

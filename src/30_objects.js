@@ -444,6 +444,7 @@ function explode(x, y, level, by = -1, soft = 0) {
   if (gear.length) blastGear(x, y, level);
   looseGround(x, y, level);
   roomBlasted(x, y);
+  echo(x, y, level * 2.4 + 20);
 }
 function heat(x, y, r, chance = 0.35) {
   for (const o of objs) {

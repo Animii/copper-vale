@@ -1,18 +1,29 @@
 // ------------------------------------------------------------ a mine with levels
-// Granite lies under every layer and has a single gap. The way down is a tunnel to that gap
+// Granite lies under every layer and has a few gaps. The way down is a tunnel to one of them
 // and another lift. A depot beside a shaft sends up whatever crew, lorries and trains bring.
 
 // ---- the granite and its gaps
-const gapOf = (y) => (G.gaps || []).find((q) => q.y > y - 20); // the one on the way down from here
+function gapsAt(y) {
+  // the ones in the next granite below
+  const L = (G.gaps || []).filter((q) => q.y > y - 20),
+    next = min(...L.map((q) => q.y));
+  return L.filter((q) => q.y === next);
+}
 const lifts = () => objs.filter((o) => o.id === 'ELEVATOR' && ready(o));
 const through = (q) => lifts().some((e) => abs(e.x - q.x) < q.w + 8 && e.y < q.y && q.y - e.y < 420);
 function draught(x, y) {
-  // granite stopped somebody: which way is the gap?
-  const q = (G.gaps || []).find((g) => abs(g.y - y) < 60);
-  if (!q || q.seen || abs(x - q.x) < q.w || (G.banner && G.banner.until > tick + 150)) return;
+  // granite stopped somebody: which way is the nearest gap?
+  const L = (G.gaps || []).filter((g) => abs(g.y - y) < 60),
+    q = nearestTo(L, x, y, 1e9);
+  if (!q || L.some((g) => g.seen || abs(x - g.x) < g.w) || (G.banner && G.banner.until > tick + 150)) return;
   q.seen = 1; // one message at a time
+  const side = q.x > x ? 'right' : 'left',
+    far = round(abs(q.x - x) / 10);
   G.banner = {
-    t: `<b>Granite, all the way across.</b> But you feel a draught from the ${q.x > x ? 'right' : 'left'}. The only gap is ${round(abs(q.x - x) / 10)} m over there: dig a tunnel to it.`,
+    t:
+      L.length > 1
+        ? `<b>Granite.</b> Nothing gets through. But you feel a draught from the ${side}: there is a gap ${far} m over there. It is not the only one.`
+        : `<b>Granite, all the way across.</b> But you feel a draught from the ${side}. The only gap is ${far} m over there: dig a tunnel to it.`,
     until: tick + 700,
   };
   snd('goal');
@@ -20,13 +31,15 @@ function draught(x, y) {
 function stepGaps() {
   for (const p of G.players) {
     const c = O(p.cur),
-      q = c && alive(c) && !c.inside && gapOf(c.y);
-    if (!q || q.found) continue;
-    const up = q.y - c.y;
-    if (abs(c.x - q.x) < q.w && up < 90) {
+      L = c && alive(c) && !c.inside ? gapsAt(c.y) : [];
+    if (!L.length) continue;
+    const up = L[0].y - c.y,
+      q = L.find((g) => !g.found && abs(c.x - g.x) < g.w);
+    if (veil) for (const g of L) if (!g.seen && bg[g.x + g.y * W] & KNOWN) g.seen = 1; // somebody has looked there
+    if (q && up < 90 && !newsWaits()) {
       q.found = q.seen = 1;
       G.banner = {
-        t: `<b>The gap in the granite!</b> ${G.plus ? 'A lift gets through here.' : ''} The site digs its own room, and the power cable comes along the tunnel.`,
+        t: `<b>A gap in the granite!</b> ${G.plus ? 'A lift gets through here.' : ''} The site digs its own room, and the power cable comes along the tunnel.`,
         until: tick + 700,
       };
       snd('goal');
@@ -34,11 +47,14 @@ function stepGaps() {
   }
 }
 function gapHint(c) {
-  // for the goal bar
-  const q = G.gaps && c && under(c.x, c.y - 8) && gapOf(c.y);
-  if (!q || !q.seen || through(q) || q.y - c.y > 330) return '';
-  const d = q.x - c.x;
-  return abs(d) < 24 ? '' : `Gap in the granite <em>${d < 0 ? '← ' : ''}${round(abs(d) / 10)} m${d > 0 ? ' →' : ''}</em>`;
+  // for the goal bar: the nearest one on either side
+  const all = c && under(c.x, c.y - 8) ? gapsAt(c.y) : [],
+    L = all.filter((q) => q.seen);
+  if (!L.length || all.some(through) || L[0].y - c.y > 330 || L.some((q) => abs(q.x - c.x) < 24)) return '';
+  const d = (s) => min(...L.filter((q) => sign(q.x - c.x) === s).map((q) => round(abs(q.x - c.x) / 10))),
+    left = d(-1) < 1e9 ? `← ${d(-1)} m` : '',
+    right = d(1) < 1e9 ? `${d(1)} m →` : '';
+  return `${left && right ? 'Gaps' : 'Gap'} in the granite <em>${left}${left && right ? ' &nbsp; ' : ''}${right}</em>`;
 }
 
 // ---- building underground: the site digs its own room
@@ -347,17 +363,19 @@ function depotTrip(c, v, d) {
 }
 
 // ---- what there is to do
+const bigFinds = () => (G.lodes || []).filter((l) => l.found).length;
 const mineGoals = () => [
   BROUGHT('ORE', 10, 'Bring home 10 copper ore'),
+  ...(G.hide ? [{ k: 'lode', n: 1, t: 'Find a big vein: knock and listen', f: bigFinds }] : []), // a claim from before has all its ore in plain sight
   {
     k: 'gap',
     n: 1,
-    f: () => (G.gaps[0].found ? 1 : 0),
+    f: () => (gapsAt(300).some((q) => q.found) ? 1 : 0),
     get t() {
-      return G.gaps[0].seen ? 'Tunnel to the gap in the granite' : 'Go down until granite stops you';
+      return gapsAt(300).some((q) => q.seen) ? 'Tunnel to a gap in the granite' : 'Go down until granite stops you';
     },
   },
-  { k: 'lifts', n: 2, t: 'Build a second lift, down through the gap', f: () => lifts().length },
+  { k: 'lifts', n: 2, t: 'Build a second lift, down through a gap', f: () => lifts().length },
   { k: 'depot', n: 1, t: 'Build a depot beside a shaft', f: () => depots().length },
   BROUGHT('IRON', 40, 'Bring home 40 iron ore'),
   BROUGHT('CRYS', 25, 'Bring home 25 crystals'),

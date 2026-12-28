@@ -410,7 +410,7 @@ function ctxUse(c) {
   if (p) return { t: p.on ? 'Pump off' : 'Pump on', a: 'pump', p };
   if (plats.some((k) => abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6 && O(k.of) && c.y >= O(k.of).y - 14) || ropeCall(c))
     return { t: 'Call lift', a: 'call' };
-  return null;
+  return canKnock(c) ? { t: 'Knock', a: 'knock' } : null;
 }
 const cargoOf = (c) => {
   const v = (c.act === 'push' || c.act === 'ride') && O(c.tgt);
@@ -608,6 +608,7 @@ function doUse(c) {
     snd('lever', c.x, c.y);
   } else if (k.a === 'call') callLift(c);
   else if (k.a === 'winch') climbRope(c);
+  else if (k.a === 'knock') knock(c);
   else if (k.a === 'halt') {
     k.v.run = 0;
     snd('clank', c.x, c.y);

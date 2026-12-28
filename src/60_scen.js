@@ -768,6 +768,8 @@ function newGame(id, o = {}) {
   Object.defineProperty(G, 'S', { value: S, enumerable: false });
   for (const p of G.players) Object.assign(p, { cur: 0, cam: { x: 0, y: 0 }, vw: 400, vh: 240, menu: null, place: null });
   G.teams = melee ? [0, 1].concat(two ? (o.bots ? [2] : []) : [2]).slice(0, 4) : [0];
+  if (S.looks) G.hide = 1;
+  setVeil(S, G.hide);
   genLand(S);
   for (let k = 0; k < 1400 && qn; k++) stepFlow();
   S.setup();

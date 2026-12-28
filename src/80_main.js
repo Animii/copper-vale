@@ -500,7 +500,7 @@ function drawView(p) {
   for (const d of decos) if (vis(d[0], d[1], 20)) spr(g, d[2], d[0], d[1]);
   const L = [[], [], [], [], []];
   for (const o of objs) {
-    if (o.gone || o.cont) continue;
+    if (o.gone || o.cont || (o.stuck && !knownAt(o.x, o.y - 3))) continue;
     const d = DEF[o.id];
     const X = lerp(o.px ?? o.x, o.x, alpha),
       Y = lerp(o.py ?? o.y, o.y, alpha),
@@ -718,6 +718,7 @@ function drawView(p) {
   drawDark(g, p, vx, vy, night);
   g.save();
   g.translate(-vx, -vy);
+  if (waves.length) drawWaves(g);
   // Labels stay readable in the dark.
   const me0 = O(p.cur);
   const text = (t, x, y, c, s = 1, a = 1) => p.labels.push([t, x - vx, y - vy, c, s, a]);
@@ -870,6 +871,7 @@ function drawMap(p) {
         sh = min(CS, H - cy * CS);
       ctx.drawImage(q.c, 0, 0, sw, sh, x + cx * CS * k, y + cy * CS * k, sw * k + 0.6, sh * k + 0.6);
     }
+  if (veil) ctx.drawImage(fogMap(), x, y, fog.width * 10 * k, fog.height * 10 * k);
   if (deepMode()) {
     const f = max(10, r.z * 5);
     ctx.font = `700 ${round(f)}px "Trebuchet MS", Verdana, sans-serif`;
@@ -883,20 +885,21 @@ function drawMap(p) {
         ctx.fillStyle = '#fff6c850';
         ctx.fillRect(x, Y, w, max(1, r.z * 0.4));
       }
-      const t = i > G.deepest ? '?' : q.name;
+      const t = i > G.deepest ? '?' : q.name + veinCount(i);
       ctx.strokeText(t, x + 6, Y + f * 1.25);
       ctx.fillStyle = i > G.deepest ? '#b9b0a4' : '#fff2c8';
       ctx.fillText(t, x + 6, Y + f * 1.25);
     });
     ctx.textAlign = 'center';
-    for (const q of G.gaps || [])
-      if (q.seen) {
-        const X = x + q.x * k,
-          Y = y + q.y * k;
-        ctx.fillStyle = '#8dff7a';
-        ctx.strokeText('gap', X, Y + f * 0.35);
-        ctx.fillText('gap', X, Y + f * 0.35);
-      }
+    const mark = (t, q, c) => {
+      const X = x + q.x * k,
+        Y = y + q.y * k + f * 0.35;
+      ctx.fillStyle = c;
+      ctx.strokeText(t, X, Y);
+      ctx.fillText(t, X, Y);
+    };
+    for (const q of G.gaps || []) if (q.seen) mark('gap', q, '#8dff7a');
+    for (const q of G.lodes || []) if (q.found) mark(MATNAME[q.m], q, '#ffdf4a');
   }
   const dot = (o, c, s) => {
       ctx.fillStyle = '#120c10';
@@ -1110,6 +1113,7 @@ function loadGame(id) {
     S.seed = s.g.seed;
     allocLand(s.w, s.h);
     layerPaint(S);
+    setVeil(S, s.g.hide);
     if (!unpack(s.mat, mat) || !unpack(s.bg, bg)) throw 0;
     objs = [];
     byId = new Map();

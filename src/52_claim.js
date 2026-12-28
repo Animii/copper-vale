@@ -1167,7 +1167,10 @@ function claimStart() {
   // called by the scenario once the land is there
   G.orders = [];
   for (let k = 0; k < 3; k++) newOrder();
-  G.banner = { t: 'Five layers down to the sun gold. Orders are waiting in the hut.', until: tick + 420 };
+  G.banner = {
+    t: 'Five layers down to the sun gold, and nobody knows where the ore lies. <b>Knock</b> on the ground and listen. Orders are waiting in the hut.',
+    until: tick + 620,
+  };
 }
 const SPANS = {
   LOAM: {
@@ -1380,13 +1383,14 @@ function stepClaim() {
   stepDown();
   if (tick % 45 === 0) stepCables();
   if (G.gaps && tick % 15 === 0) stepGaps();
+  stepScout();
   if (tick % 50 === 0) grow(baseOf(0));
   if (tick % 20 === 0)
     for (const p of G.players) {
       const c = O(p.cur);
       if (!c || !alive(c)) continue;
       const k = under(c.x, c.y - 8) ? layerAt(c.y) : 0;
-      if (k > G.deepest) {
+      if (k > G.deepest && !newsWaits()) {
         G.deepest = k;
         G.banner = { t: '<b>' + G.S.layers[k].name + '</b>, ' + metres(c.y) + ' m down. ' + G.S.layers[k].t, until: tick + 520 };
         snd('goal');

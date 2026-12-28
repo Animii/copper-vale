@@ -17,7 +17,7 @@ LOGS = HERE / "shots"
 # Not tests: the harness, this file, and tools that need arguments or a person looking at the pictures.
 TOOLS = {"pw", "run", "ai", "look", "tour"}
 # These measure speed or real-time movement, so nothing else may run beside them.
-ALONE = {"flow", "feel", "systems", "tutorial"}
+ALONE = {"flow", "feel", "scout", "systems", "tutorial"}
 
 
 def run(name, limit):

@@ -12,7 +12,7 @@ g.ev("""(()=>{ window.run=(n,x=0,y=0,f)=>{ RAW[0].tx=x; RAW[0].ty=y; for(let i=0
  window.tip=()=>{UI.hud(true); const e=document.querySelector('.tip'); return e.style.display==='none'?'':e.textContent;}; window.goal=()=>{UI.hud(true);return document.querySelector('.goal').textContent;};
  window.lab=(b)=>{UI.hud(true); const e=document.querySelector('.act.'+b); return e.classList.contains('off')?'':e.firstChild.textContent;}; window.tapB=(b)=>{RAW[0].hit[b]=1; run(1);};
  window.at=(x,y)=>{C.x=x;C.y=y;C.vx=C.vy=0;C.tgt=0;C.inside=0;C.inv=[];C.sel=0;C.hp=100;setAct(C,'walk');};
- window.scene=(seed,plus=true)=>{ SET.plus=plus; SET.players=1; UI.close(); demo=false; newGame('claim',{players:1,plus,seed}); resize(); UI.build(); UI.modal='t'; window.C=O(G.players[0].cur); window.PL=G.players[0]; window.HT=baseOf(0); G.time=.35; for(const o of objs) if(['BAT','WIPF'].includes(o.id)||D(o).kind==='animal'||(o.id==='TREE'&&Math.abs(o.x-809)<130)) kill(o); window.S0=809; window.CR=objs.filter(c=>c.id==='CREW'&&!G.isPlayer(c)); CR.forEach(c=>c.job='none'); window.q0=G.gaps[0]; window.q1=G.gaps[1]; window.d1=Math.sign(q0.x-S0); window.d2=Math.sign(q1.x-q0.x); };
+ window.scene=(seed,plus=true)=>{ SET.plus=plus; SET.players=1; UI.close(); demo=false; newGame('claim',{players:1,plus,seed}); resize(); UI.build(); UI.modal='t'; window.C=O(G.players[0].cur); window.PL=G.players[0]; window.HT=baseOf(0); G.time=.35; for(const o of objs) if(['BAT','WIPF'].includes(o.id)||D(o).kind==='animal'||(o.id==='TREE'&&Math.abs(o.x-809)<130)) kill(o); window.S0=809; window.CR=objs.filter(c=>c.id==='CREW'&&!G.isPlayer(c)); CR.forEach(c=>c.job='none'); const away=(y,x)=>G.gaps.filter(q=>q.y===y).sort((a,b)=>Math.abs(Math.abs(a.x-x)-450)-Math.abs(Math.abs(b.x-x)-450))[0]; window.q0=away(886,S0); window.q1=away(1246,q0.x); window.d1=Math.sign(q0.x-S0); window.d2=Math.sign(q1.x-q0.x); };
  window.build=(id)=>{ C.inv=[]; C.sel=0; give(C,'KIT'); PL.place=id; const pr=placeProblem(id,round(C.x),floor(C.y)); if(pr){PL.place=null; return pr;} UI.place(PL,C); const s=objs[objs.length-1]; s.got={...D(s).comp}; s.con=100; finishBuilding(s); return s; };
  window.F1=861; window.F2=1150;
  // two shafts, two levels, the way it looks when somebody has dug it all
@@ -33,40 +33,60 @@ def part(n):
 
 
 if part("map"):
-    for seed in range(1, 9):
-        r = T(f"""const t=performance.now(); scene({seed}); const ms=performance.now()-t, top=[S0,...G.gaps.map(q=>q.x)], wall=[];
-          G.gaps.forEach((q,i)=>{{ let open=0,cols=0; for(let x=12;x<W-12;x++){{ let g=0; for(let y=q.y-40;y<q.y+70;y++) if(mat[x+y*W]===GRANITE) g++; if(!g) {{ open++; if(Math.abs(x-q.x)>q.w+12) wall.push([i,x]); }} }} let free=1; for(let y=q.y-60;y<q.y+90;y++) for(let x=q.x-16;x<=q.x+16;x++) if(mat[x+y*W]===GRANITE) free=0; q.t=[open,free]; }});
+    for seed in range(1, 13):
+        r = T(f"""const t=performance.now(); scene({seed}); const ms=performance.now()-t, L=[[S0],...[886,1246,1586].map(y=>G.gaps.filter(q=>q.y===y).map(q=>q.x))], wall=[], open=[];
+          [886,1246,1586].forEach((Y,i)=>{{ const gs=G.gaps.filter(q=>q.y===Y); for(let x=12;x<W-12;x++){{ let n=0; for(let y=Y-40;y<Y+70;y++) if(mat[x+y*W]===GRANITE) n++; if(!n&&gs.every(q=>Math.abs(x-q.x)>q.w+12)) wall.push([i,x]); }} for(const q of gs) {{ let free=1; for(let y=q.y-60;y<q.y+300;y++) for(let x=q.x-16;x<=q.x+16;x++) if(mat[x+y*W]===GRANITE||TREASURE[mat[x+y*W]]) free=0; open.push(free); }} }});
           const near=(m,x,y0,y1,r)=>{{ let n=0; for(let y=y0;y<y1;y++) for(let X=Math.max(0,x-r);X<Math.min(W,x+r);X++) if(mat[X+y*W]===m) n++; return Math.round(n/YIELD_BLAST[m][1]); }};
-          return {{ms:Math.round(ms),x:top,open:G.gaps.map(q=>q.t),wall:wall.slice(0,4),cop:[near(ORE,S0,300,880,150),near(ORE,S0,300,880,2000)],iron:[near(IRON,q0.x,890,1240,150),near(IRON,q0.x,890,1240,2000)],crys:near(CRYS,q1.x,890,1590,2000),sung:near(LODE,0,1500,2200,4000)}}""")
-        far = [abs(a - b) / 10 for a, b in zip(r["x"], r["x"][1:], strict=False)]
+          return {{ms:Math.round(ms),L,open,wall:wall.slice(0,4),cop:[near(ORE,S0,300,880,150),near(ORE,S0,300,880,2000)],iron:near(IRON,0,890,1240,4000),crys:near(CRYS,0,1250,1580,4000),sung:near(LODE,0,1590,2200,4000),lodes:G.lodes.map(l=>[MATNAME[l.m],l.x,l.y,l.n])}}""")
+        L = r["L"]
+        sides = [min((abs(x - S) for x in L[1] if (x < S) == left), default=999) for S in L[0] for left in (True, False)]
+        below = [min(abs(x - q) for q in up) for up, low in zip(L, L[1:], strict=False) for x in low]
         ok(
-            f"map {seed}: three gaps, each somewhere else, the granite shut everywhere else",
-            len(far) == 3 and min(far) > 36 and all(o[0] > 60 and o[1] for o in r["open"]) and not r["wall"],
-            [far, r["open"], r["wall"], r["ms"]],
+            f"map {seed}: several gaps in every sheet, one on either side of the first shaft, none below another",
+            [len(q) for q in L[1:3]] >= [4, 3]
+            and len(L[3]) >= 2
+            and max(sides) <= 310
+            and min(below) >= 100
+            and all(r["open"])
+            and not r["wall"],
+            [L, sides, min(below), r["wall"], r["ms"]],
         )
         ok(
-            f"map {seed}: some ore near the shaft, much more far away",
-            r["cop"][0] >= 10 and r["cop"][1] > r["cop"][0] * 2.5 and r["iron"][1] >= 70 and r["crys"] >= 40 and r["sung"] >= 60,
-            [r["cop"], r["iron"], r["crys"], r["sung"]],
+            f"map {seed}: some ore near the shaft, much more to be found",
+            r["cop"][0] >= 10
+            and r["cop"][1] > r["cop"][0] * 2.5
+            and r["iron"] >= 200
+            and r["crys"] >= 120
+            and r["sung"] >= 60
+            and all(q[3] > 60 for q in r["lodes"]),
+            [r["cop"], r["iron"], r["crys"], r["sung"], r["lodes"]],
         )
-    for seed in range(1, 9):
         r = T(
-            f"""scene({seed}); const E=[S0,...G.gaps.map(q=>q.x)], L=[]; [861,1222,1562].forEach((y,i)=>{{ const a=Math.min(E[i],E[i+1])+20,b=Math.max(E[i],E[i+1])-20; let hard=0,runs=0,was=0; for(let x=a;x<b;x++){{ let h=0; for(let k=2;k<22;k++) {{ const m=mat[x+(y-k)*W]; if(SOLID[m]&&!DIGF[m]) h=1; }} hard+=h; if(h&&!was) runs++; was=h; }} L.push([Math.round(hard/(b-a)*100),runs]); }}); return L"""
+            f"""scene({seed}); const L=[[S0],...[886,1246,1586].map(y=>G.gaps.filter(q=>q.y===y).map(q=>q.x))], out=[]; [861,1222,1562].forEach((y,i)=>{{ for(const s of L[i]) {{ const t=L[i+1].reduce((a,b)=>Math.abs(b-s)<Math.abs(a-s)?b:a), a=Math.min(s,t)+20,b=Math.max(s,t)-20; let best=null; for(const up of [0,12,24,36]) {{ let hard=0,runs=0,was=0; for(let x=a;x<b;x++){{ let h=0; for(let k=2;k<22;k++) {{ const m=mat[x+(y-up-k)*W]; if(SOLID[m]&&!DIGF[m]) h=1; }} hard+=h; if(h&&!was) runs++; was=h; }} if(!best||hard<best[3]) best=[Math.round((b-a)/10),Math.round(hard/(b-a)*100),runs,hard]; }} out.push(best.slice(0,3)); }} }}); return out"""
         )
-        ok(f"map {seed}: the tunnels to the gaps go through soft ground with a few walls", all(q[0] <= 40 and q[1] <= 9 for q in r), r)
+        ok(f"map {seed}: from every shaft soft ground leads to the next gap, with a few walls", all(q[1] <= 50 and q[2] <= 9 for q in r), r)
 if part("gap"):
     r = T(
-        "scene(3); at(S0,topY(S0)); build('ELEVATOR'); const a=goal(); box(S0-30,F1-24,S0+30,q0.y+30); at(S0+22,F1-2); run(480); return [a,tip(),goal(),q0.seen,q0.found]"
+        "scene(3); at(S0,topY(S0)); build('ELEVATOR'); const a=goal(); box(S0-30,F1-24,S0+30,q0.y+30); at(S0+22,F1-2); run(480); const n=G.gaps.filter(q=>q.seen); return [a,tip(),goal(),n.length,n[0]&&n[0].found,n[0]&&n[0].x<C.x?'left':'right',n[0]&&round(abs(n[0].x-C.x)/10)]"
     )
     ok(
         "granite under the feet: a banner tells the way, the goal bar keeps it",
-        "draught from the left" in r[1] and " 5" in r[1] and "← 5" in r[2] and "Gap in the granite" not in r[0] and r[3] and not r[4],
+        f"draught from the {r[5]}" in r[1]
+        and "not the only one" in r[1]
+        and f"{r[6]} m" in r[2]
+        and "Gap in the granite" not in r[0]
+        and r[3] == 1
+        and not r[4],
         r,
     )
     r = T(
         "G.home.ORE=10; at(q0.x+20,F1); box(q0.x-30,F1-24,q0.x+60,F1); run(40); return [tip(),goal(),q0.found,G.goals?G.goals.filter(x=>x.done).length:0]"
     )
-    ok("standing in the gap: found", "The gap in the granite" in r[0] and r[2] and "Gap in" not in r[1], r)
+    ok("standing in a gap: found", "A gap in the granite" in r[0] and r[2] and "in the granite" not in r[1], r)
+    r = T(
+        "for(const q of G.gaps) q.seen=0; const L=G.gaps.filter(q=>q.y===886).slice(1,3); L.forEach(q=>q.seen=1); const x=round((L[0].x+L[1].x)/2); box(x-40,F1-24,x+40,F1); at(x,F1); run(3); return [goal(),L.map(q=>round(abs(q.x-x)/10))]"
+    )
+    ok("two known gaps: the goal bar shows the nearest on either side", f"← {r[1][0]} m" in r[0] and f"{r[1][1]} m →" in r[0], r)
 if part("build"):
     r = T(
         "scene(1); at(q0.x,F1); box(q0.x-60,F1-24,q0.x+60,F1); PL.place='ELEVATOR'; give(C,'KIT'); const t=tip(); const e=build('ELEVATOR'); window.E2=e; run(100); return [t,typeof e==='string'?e:[e.id,G.lines.length,e.pow],solid(q0.x,F1-50)]"
@@ -114,9 +134,9 @@ if part("depot"):
     )
     ok("somebody stands on the cage: the ore waits for him", r[0] < 3 and r[1] == 30, r)
     r = T(
-        "mine(1); put(D1.bag,'IRON',30); run(3000,0,0,()=>K1.load&&K1.y<E1.y+300&&K1.y>E1.y+60); const y=round(K1.y-E1.y), n=bagN(K1.load||{}); saveGame(); if(!loadGame('claim')) return 'no'; UI.modal='t'; window.K1=plats[0]; const n2=K1.load?bagN(K1.load):0; run(2500,0,0,()=>(G.home.IRON||0)>=30); return [y,n,n2,G.home.IRON,!!G.gaps,G.gaps.length]"
+        "mine(1); put(D1.bag,'IRON',30); run(3000,0,0,()=>K1.load&&K1.y<E1.y+300&&K1.y>E1.y+60); const y=round(K1.y-E1.y), n=bagN(K1.load||{}); const gn=JSON.stringify(G.gaps); saveGame(); if(!loadGame('claim')) return 'no'; UI.modal='t'; window.K1=plats[0]; const n2=K1.load?bagN(K1.load):0; run(2500,0,0,()=>(G.home.IRON||0)>=30); return [y,n,n2,G.home.IRON,gn===JSON.stringify(G.gaps)]"
     )
-    ok("saved and loaded with ore in the cage", r != "no" and r[1] == 30 and r[2] == 30 and r[3] == 30 and r[5] == 3, r)
+    ok("saved and loaded with ore in the cage", r != "no" and r[1] == 30 and r[2] == 30 and r[3] == 30 and r[4], r)
     r = T(
         "mine(1); put(D1.bag,'IRON',30); run(3000,0,0,()=>K1.load&&K1.y<E1.y+300); const e=O(K1.of); kill(e); run(300); return [cnt('IRON'),objs.filter(o=>o.id==='IRON'&&!o.gone).length]"
     )
@@ -148,7 +168,7 @@ if part("crew"):
     )
     ok("haulers bring ore to the depot, not all the way up", r[1] == 18 and r[2] >= 12 and not r[3] and min(r[4]) > 90, r)
     r = T(
-        "mine(3); clearFloor(); CR.forEach(c=>c.job='haul'); const V=spawn('LORRY',q0.x-d1*120,F1); for(let i=0;i<16;i++) spawn('IRON',q0.x-d1*(90+i*5),F1-2); const x0=V.x; let far=0; const t0=tick; run(9000,0,0,()=>{ far=Math.max(far,abs(V.x-x0)); return (G.home.IRON||0)>=16&&!V.trip; }); return [tick-t0,G.home.IRON,round(far),round(V.x-x0),V.y,CR.map(c=>round(c.hp))]"
+        "mine(4); clearFloor(); CR.forEach(c=>c.job='haul'); const V=spawn('LORRY',q0.x-d1*120,F1); for(let i=0;i<16;i++) spawn('IRON',q0.x-d1*(90+i*5),F1-2); const x0=V.x; let far=0; const t0=tick; run(9000,0,0,()=>{ far=Math.max(far,abs(V.x-x0)); return (G.home.IRON||0)>=16&&!V.trip; }); return [tick-t0,G.home.IRON,round(far),round(V.x-x0),V.y,CR.map(c=>round(c.hp))]"
     )
     ok("haulers push the lorry to the depot and bring it back", r[1] == 16 and r[2] > 150 and abs(r[3]) < 12, r)
     r = T(
@@ -171,7 +191,11 @@ if part("train"):
     ok("the depot is across the shaft: the train still reaches it", isinstance(r, list) and r[2] == 20 and r[3], r)
 if part("goals"):
     r = T(
-        "mine(1); clearFloor(); G.home.ORE=10; q0.found=1; run(60); const a=goal(); G.home.IRON=40; run(60); const b=goal(); G.home.CRYS=25; G.home.SUNG=40; run(60); const c=goal(); G.deals=10; run(60); const d=goal(); UI.modal=null; document.querySelectorAll('.sheet').forEach(e=>e.remove()); return [a,b,c,d,G.won]"
+        "mine(1); clearFloor(); G.home.ORE=10; run(60); const z=goal(); G.lodes[0].found=1; q0.found=1; run(60); const a=goal(); G.home.IRON=40; run(60); const b=goal(); G.home.CRYS=25; G.home.SUNG=40; run(60); const c=goal(); G.deals=10; run(60); const d=goal(); UI.modal=null; document.querySelectorAll('.sheet').forEach(e=>e.remove()); return [a,b,c,d,z,G.won]"
     )
-    ok("the goals follow each other and end", "iron" in r[0] and "crystal" in r[1] and "orders" in r[2] and "All goals" in r[3], r)
+    ok(
+        "the goals follow each other and end",
+        "iron" in r[0] and "crystal" in r[1] and "orders" in r[2] and "All goals" in r[3] and "big vein" in r[4],
+        r,
+    )
 g.close()

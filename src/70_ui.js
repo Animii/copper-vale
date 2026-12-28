@@ -79,20 +79,24 @@ const UI = {
       p.ui.port.width = p.ui.port.height = 22; const bars = $('span', 'bars'), hb = $('span', 'bar'); hb.append(p.ui.hp); p.ui.airB.append(p.ui.air); bars.append(p.ui.nm, hb, p.ui.airB); who.append(p.ui.port, bars); top.append(who);
       p.ui.coin = $('span', 'coin'); if (!G.melee) top.append(p.ui.coin); p.ui.goal = $('button', 'goal', '', () => { p.goalBig = !p.goalBig; this.hud(true); }); top.append(p.ui.goal);
       if (!p.i) { const r = $('span', 'sys'); if (G.plus && G.players.length < 2) r.append($('button', 'chip', 'Map', () => this.toggleMap())); r.append($('button', 'chip', 'Menu', () => this.pause())); top.append(r); }
-      e.append(top); p.ui.tip = $('div', 'tip'); e.append(p.ui.tip); p.ui.log = $('div', 'log'); e.append(p.ui.log); p.ui.slots = $('div', 'slots'); e.append(p.ui.slots); p.ui.sig = '';
+      e.append(top); p.ui.tip = $('div', 'tip'); e.append(p.ui.tip); p.ui.log = $('div', 'log'); e.append(p.ui.log); p.ui.slots = $('div', 'slots'); if (TOUCH) this.stick(e, p.i, p.ui.slots); e.append(p.ui.slots); p.ui.sig = ''; /* the pack and the buttons lie on top of the stick's area */
       p.ui.acts = $('div', 'acts'); e.append(p.ui.acts); p.ui.b = {};
       for (const [b, l] of [['use', 'Use'], ['item', 'Item'], ['jump', 'Jump'], ['throw', 'Throw'], ['dig', 'Dig']]) { const t = $('button', 'act ' + b); t.append($('span', '', l)); if (!TOUCH) t.append($('kbd', '', LABEL[p.i][b])); this.hold(t, p.i, b); p.ui.acts.append(t); p.ui.b[b] = t; }
-      if (TOUCH) this.stick(e, p.i);
     }
     this.hud(true); for (const p of G.players) if (p.menu) this.draw(p);
   },
   hold(t, i, b) { const on = (e) => { e.preventDefault(); audioOn(); try { t.setPointerCapture(e.pointerId); } catch (_) {} RAW[i].touch[b] = 1; press(i, b); t.classList.add('on'); }, off = () => { RAW[i].touch[b] = 0; t.classList.remove('on'); }; t.addEventListener('pointerdown', on); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(q, off); },
-  stick(e, i) {
+  stick(e, i, sl) {
     const z = $('div', 'zone'), s = $('div', 'stick'), n = $('i'); s.append(n); z.append(s); e.append(z); let id = null, ox = 0, oy = 0;
     const set = (x, y) => { const L = hypot(x, y), R = 38, r = RAW[i]; const u = L > R ? (x / L) * R : x, v = L > R ? (y / L) * R : y; n.style.transform = `translate(${u}px,${v}px)`; if (L < 11) { r.tx = r.ty = 0; return; } const a = x / L, b = y / L; r.tx = abs(a) > 0.38 ? sign(a) : 0; r.ty = abs(b) > 0.42 ? sign(b) : 0; };
-    z.addEventListener('pointerdown', (ev) => { ev.preventDefault(); audioOn(); id = ev.pointerId; try { z.setPointerCapture(id); } catch (_) {} const q = z.getBoundingClientRect(); ox = clamp(ev.clientX - q.left, 54, q.width - 40); oy = clamp(ev.clientY - q.top, 40, q.height - 54); s.style.left = ox + 'px'; s.style.top = oy + 'px'; s.style.bottom = 'auto'; s.classList.add('on'); set(ev.clientX - q.left - ox, ev.clientY - q.top - oy); });
+    const start = (ev, x, y) => { audioOn(); id = ev.pointerId; try { z.setPointerCapture(id); } catch (_) {} const q = z.getBoundingClientRect(); ox = clamp(x - q.left, 54, q.width - 40); oy = clamp(y - q.top, 40, q.height - 54); s.style.left = ox + 'px'; s.style.top = oy + 'px'; s.style.bottom = 'auto'; s.classList.add('on'); set(ev.clientX - q.left - ox, ev.clientY - q.top - oy); };
+    z.addEventListener('pointerdown', (ev) => { ev.preventDefault(); start(ev, ev.clientX, ev.clientY); });
     z.addEventListener('pointermove', (ev) => { if (ev.pointerId !== id) return; const q = z.getBoundingClientRect(); set(ev.clientX - q.left - ox, ev.clientY - q.top - oy); });
-    const end = (ev) => { if (ev.pointerId !== id) return; id = null; s.classList.remove('on'); set(0, 0); }; z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end);
+    const end = (ev) => { if (ev.pointerId !== id) return; id = null; s.classList.remove('on'); s.style.cssText = ''; set(0, 0); /* back to its corner, off the pack */ }; z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end);
+    // The pack: a tap picks the item, also while the other thumb steers. A thumb that slides off a slot steers.
+    let tap = null; sl.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('.slot'); if (b) tap = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, k: [...sl.children].indexOf(b) }; });
+    sl.addEventListener('pointermove', (ev) => { if (!tap || ev.pointerId !== tap.id || hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 12) return; const q = z.getBoundingClientRect(), t = tap; tap = null; if (id === null && t.x < q.right) start(ev, t.x, t.y); });
+    sl.addEventListener('pointerup', (ev) => { if (!tap || ev.pointerId !== tap.id) return; const c = O(G.players[i].cur), k = tap.k; tap = null; if (c && c.inv[k]) { c.sel = k; this.refresh(); } }); sl.addEventListener('pointercancel', () => { tap = null; });
   },
   refresh() { for (const p of G ? G.players : []) if (p.ui) p.ui.sig = ''; if (G && !demo) this.hud(true); },
   hud(force) {

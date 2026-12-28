@@ -40,8 +40,8 @@ kbd { font: 700 11px/1 var(--font); background: #14101480; border: 1px solid #ff
 .tip { position: absolute; left: 50%; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: min(94%, 460px); background: #2a2018e8; border: 2px solid var(--edge); border-radius: 8px; padding: 8px 13px; font-size: 15px; text-align: center; text-wrap: balance; pointer-events: none; }
 .log { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(60px + env(safe-area-inset-top)); display: grid; gap: 2px; font-size: 13px; pointer-events: none; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .tip:not([style*="none"]) + .log { top: calc(122px + env(safe-area-inset-top)); }
-.slots { position: absolute; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; }
-.slot { width: 42px; height: 42px; background: #1c161ab8; border: 2px solid #00000060; border-radius: 7px; display: grid; place-items: center; } .slot .ico { width: 26px; max-height: 28px; object-fit: contain; } .slot.sel { border-color: var(--gold); background: #4a3a22d8; }
+.slots { position: absolute; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 4px; pointer-events: none; }
+.slot { pointer-events: auto; touch-action: none; width: 42px; height: 42px; background: #1c161ab8; border: 2px solid #00000060; border-radius: 7px; display: grid; place-items: center; } .slot .ico { width: 26px; max-height: 28px; object-fit: contain; } .slot.sel { border-color: var(--gold); background: #4a3a22d8; }
 .hn { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 12px; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 4px #000; margin-bottom: 2px; }
 .acts { position: absolute; right: calc(8px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); display: flex; gap: 5px; pointer-events: none; }
 .act { pointer-events: auto; background: #1c161ab8; border-radius: 7px; padding: 6px 9px; display: flex; gap: 7px; align-items: center; font-weight: 700; font-size: 13px; } .act.off { display: none; } .act.dim { opacity: .5; } .act.use { color: #ffe08a; } .act.item { color: #b8e6ff; }
@@ -51,8 +51,8 @@ kbd { font: 700 11px/1 var(--font); background: #14101480; border: 1px solid #ff
 .touch .act.dig { right: 0; bottom: 0; width: 82px; height: 82px; font-size: 16px; background: #8a5426b8; } .touch .act.throw { right: 88px; bottom: 0; } .touch .act.jump { right: 6px; bottom: 90px; } .touch .act.use { right: 78px; bottom: 74px; background: #5a4a1ec8; } .touch .act.item { right: 148px; bottom: 44px; background: #1f4a60c8; width: 62px; height: 62px; }
 .zone { position: absolute; left: 0; bottom: 0; width: min(44%, 320px); height: min(64%, 300px); touch-action: none; }
 .stick { position: absolute; left: 82px; top: calc(100% - 84px - env(safe-area-inset-bottom)); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; background: #2a1f1866; border: 2px solid #ffffff30; } .stick.on { background: #2a1f18a0; } .stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #d99a5a, #7a4c28); border: 2px solid var(--edge); }
-@container (max-width: 430px) { .hd.many { flex-wrap: wrap; } .hd.many .tabs { order: 3; width: 100%; justify-content: space-between; } .bars { width: 78px; } .goal { font-size: 12px; } .top { flex-wrap: wrap; } .slots { bottom: calc(196px + env(safe-area-inset-bottom)); } .hn { font-size: 11px; } .tip { top: calc(96px + env(safe-area-inset-top)); } .log { top: calc(98px + env(safe-area-inset-top)); } .tip:not([style*="none"]) + .log { top: calc(166px + env(safe-area-inset-top)); } }
-body:not(.touch) .slots { bottom: 8px !important; } @container (max-width: 640px) { body:not(.touch) .acts { bottom: 74px; flex-wrap: wrap; justify-content: flex-end; } }
+@container (max-width: 430px) { .hd.many { flex-wrap: wrap; } .hd.many .tabs { order: 3; width: 100%; justify-content: space-between; } .bars { width: 78px; } .goal { font-size: 12px; } .top { flex-wrap: wrap; } .hn { font-size: 11px; } .tip { top: calc(96px + env(safe-area-inset-top)); } .log { top: calc(98px + env(safe-area-inset-top)); } .tip:not([style*="none"]) + .log { top: calc(166px + env(safe-area-inset-top)); } }
+@container (max-width: 560px) { .slots { bottom: calc(196px + env(safe-area-inset-bottom)); } } body:not(.touch) .slots { bottom: 8px !important; } @container (max-width: 640px) { body:not(.touch) .acts { bottom: 74px; flex-wrap: wrap; justify-content: flex-end; } }
 .touch.two .acts { transform: scale(.8); transform-origin: 100% 100%; } .touch.two .stick { scale: .8; }
 
 /* windows that open next to the action */
@@ -3537,20 +3537,24 @@ const UI = {
       p.ui.port.width = p.ui.port.height = 22; const bars = $('span', 'bars'), hb = $('span', 'bar'); hb.append(p.ui.hp); p.ui.airB.append(p.ui.air); bars.append(p.ui.nm, hb, p.ui.airB); who.append(p.ui.port, bars); top.append(who);
       p.ui.coin = $('span', 'coin'); if (!G.melee) top.append(p.ui.coin); p.ui.goal = $('button', 'goal', '', () => { p.goalBig = !p.goalBig; this.hud(true); }); top.append(p.ui.goal);
       if (!p.i) { const r = $('span', 'sys'); if (G.plus && G.players.length < 2) r.append($('button', 'chip', 'Map', () => this.toggleMap())); r.append($('button', 'chip', 'Menu', () => this.pause())); top.append(r); }
-      e.append(top); p.ui.tip = $('div', 'tip'); e.append(p.ui.tip); p.ui.log = $('div', 'log'); e.append(p.ui.log); p.ui.slots = $('div', 'slots'); e.append(p.ui.slots); p.ui.sig = '';
+      e.append(top); p.ui.tip = $('div', 'tip'); e.append(p.ui.tip); p.ui.log = $('div', 'log'); e.append(p.ui.log); p.ui.slots = $('div', 'slots'); if (TOUCH) this.stick(e, p.i, p.ui.slots); e.append(p.ui.slots); p.ui.sig = ''; /* the pack and the buttons lie on top of the stick's area */
       p.ui.acts = $('div', 'acts'); e.append(p.ui.acts); p.ui.b = {};
       for (const [b, l] of [['use', 'Use'], ['item', 'Item'], ['jump', 'Jump'], ['throw', 'Throw'], ['dig', 'Dig']]) { const t = $('button', 'act ' + b); t.append($('span', '', l)); if (!TOUCH) t.append($('kbd', '', LABEL[p.i][b])); this.hold(t, p.i, b); p.ui.acts.append(t); p.ui.b[b] = t; }
-      if (TOUCH) this.stick(e, p.i);
     }
     this.hud(true); for (const p of G.players) if (p.menu) this.draw(p);
   },
   hold(t, i, b) { const on = (e) => { e.preventDefault(); audioOn(); try { t.setPointerCapture(e.pointerId); } catch (_) {} RAW[i].touch[b] = 1; press(i, b); t.classList.add('on'); }, off = () => { RAW[i].touch[b] = 0; t.classList.remove('on'); }; t.addEventListener('pointerdown', on); for (const q of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(q, off); },
-  stick(e, i) {
+  stick(e, i, sl) {
     const z = $('div', 'zone'), s = $('div', 'stick'), n = $('i'); s.append(n); z.append(s); e.append(z); let id = null, ox = 0, oy = 0;
     const set = (x, y) => { const L = hypot(x, y), R = 38, r = RAW[i]; const u = L > R ? (x / L) * R : x, v = L > R ? (y / L) * R : y; n.style.transform = `translate(${u}px,${v}px)`; if (L < 11) { r.tx = r.ty = 0; return; } const a = x / L, b = y / L; r.tx = abs(a) > 0.38 ? sign(a) : 0; r.ty = abs(b) > 0.42 ? sign(b) : 0; };
-    z.addEventListener('pointerdown', (ev) => { ev.preventDefault(); audioOn(); id = ev.pointerId; try { z.setPointerCapture(id); } catch (_) {} const q = z.getBoundingClientRect(); ox = clamp(ev.clientX - q.left, 54, q.width - 40); oy = clamp(ev.clientY - q.top, 40, q.height - 54); s.style.left = ox + 'px'; s.style.top = oy + 'px'; s.style.bottom = 'auto'; s.classList.add('on'); set(ev.clientX - q.left - ox, ev.clientY - q.top - oy); });
+    const start = (ev, x, y) => { audioOn(); id = ev.pointerId; try { z.setPointerCapture(id); } catch (_) {} const q = z.getBoundingClientRect(); ox = clamp(x - q.left, 54, q.width - 40); oy = clamp(y - q.top, 40, q.height - 54); s.style.left = ox + 'px'; s.style.top = oy + 'px'; s.style.bottom = 'auto'; s.classList.add('on'); set(ev.clientX - q.left - ox, ev.clientY - q.top - oy); };
+    z.addEventListener('pointerdown', (ev) => { ev.preventDefault(); start(ev, ev.clientX, ev.clientY); });
     z.addEventListener('pointermove', (ev) => { if (ev.pointerId !== id) return; const q = z.getBoundingClientRect(); set(ev.clientX - q.left - ox, ev.clientY - q.top - oy); });
-    const end = (ev) => { if (ev.pointerId !== id) return; id = null; s.classList.remove('on'); set(0, 0); }; z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end);
+    const end = (ev) => { if (ev.pointerId !== id) return; id = null; s.classList.remove('on'); s.style.cssText = ''; set(0, 0); /* back to its corner, off the pack */ }; z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end);
+    // The pack: a tap picks the item, also while the other thumb steers. A thumb that slides off a slot steers.
+    let tap = null; sl.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('.slot'); if (b) tap = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, k: [...sl.children].indexOf(b) }; });
+    sl.addEventListener('pointermove', (ev) => { if (!tap || ev.pointerId !== tap.id || hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 12) return; const q = z.getBoundingClientRect(), t = tap; tap = null; if (id === null && t.x < q.right) start(ev, t.x, t.y); });
+    sl.addEventListener('pointerup', (ev) => { if (!tap || ev.pointerId !== tap.id) return; const c = O(G.players[i].cur), k = tap.k; tap = null; if (c && c.inv[k]) { c.sel = k; this.refresh(); } }); sl.addEventListener('pointercancel', () => { tap = null; });
   },
   refresh() { for (const p of G ? G.players : []) if (p.ui) p.ui.sig = ''; if (G && !demo) this.hud(true); },
   hud(force) {

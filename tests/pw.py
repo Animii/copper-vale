@@ -48,7 +48,11 @@ def exe():
         home / "Library/Caches/ms-playwright",
     ]
     found = [
-        f for b in bases if b for f in glob.glob(f"{b}/chromium_headless_shell-*/*/*headless*shell*") if re.search(r"shell(\.exe)?$", f)
+        f
+        for b in bases
+        if b
+        for f in glob.glob(f"{b}/chromium_headless_shell-*/*/*headless*shell*")
+        if re.search(r"[/\\](chrome-headless-shell|headless_shell)(\.exe)?$", f)
     ]
     return max(found, key=lambda f: int(re.search(r"headless_shell-(\d+)", f)[1]), default=None)
 

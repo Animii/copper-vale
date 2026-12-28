@@ -573,8 +573,8 @@ const SCEN = {
     goals: () => [],
   },
 };
-const ORDER = ['first', 'vale', 'crag', 'deep', 'ember', 'mops', 'isles', 'fight', 'free', 'claim'],
-  SHOWN = ['first', 'vale', 'claim', ...ORDER.slice(2, -1)]; // the fixed maps are drawn from their place in ORDER
+const ORDER = ['first', 'vale', 'crag', 'deep', 'ember', 'mops', 'isles', 'fight', 'free', 'claim', 'colony'],
+  SHOWN = ['first', 'vale', 'colony', 'claim', ...ORDER.slice(2, -2)]; // the fixed maps are drawn from their place in ORDER
 
 // --------------------------------------------------------------- lessons
 const me = () => O(G.players[0].cur) || {};
@@ -705,6 +705,7 @@ function selectCrew(p, c) {
     o.path = null;
     o.wait = 0;
   }
+  if (c.nap) getUp(c);
   p.cur = c.u;
   c.path = null;
   c.only = null;

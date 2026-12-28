@@ -301,6 +301,21 @@ function spriteItems() {
     p.ball(5, 3.4, 4.8, 2.7, 0xcf9246, { grain: 0.1 });
     for (const x of [3, 5, 7]) p.line(x, 1, x + 1, 2, 0xf0cc8a);
   });
+  item('MUSH', 8, 8, (p) => {
+    p.rect(3, 4, 2, 4, 0xefe3c8);
+    p.ball(4, 3.4, 3.8, 3, 0xd24a38, { grain: 0.1 });
+    p.rect(1, 5, 6, 1, 0xb98a6a);
+    p.px(2, 2, 0xfff2e0);
+    p.px(5, 1, 0xfff2e0);
+    p.px(5, 3, 0xfff2e0);
+  });
+  item('STEW', 9, 7, (p) => {
+    p.ball(4.5, 3.4, 4.3, 3.4, 0x9a6a38, { grain: 0.1 });
+    p.rect(0, 0, 9, 2, 0x7a4c28);
+    p.rect(1, 1, 7, 1, 0xd98a3c);
+    p.px(3, 1, 0xf4d08a);
+    p.px(6, 1, 0xd24a38);
+  });
   item('INTAKE', 9, 10, (p) => {
     p.cap(4.5, 1, 4.5, 5, 1.6, 1.6, 0x8f9bb0);
     p.rect(1, 5, 7, 5, PT.metal(0x7f93c9, 5));

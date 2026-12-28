@@ -22,7 +22,7 @@ function resize() {
           ? { x: i ? ceil(w / 2) + 1 : 0, y: 0, w: floor(w / 2) - 1, h }
           : { x: 0, y: i ? ceil(h / 2) + 1 : 0, w, h: floor(h / 2) - 1 };
     const t = TOUCH ? [205, 235] : [250, 300];
-    r.z = max(1, round(min(r.h / t[0], r.w / t[1])) + (demo ? 0 : SET.zoom));
+    r.z = PLAN.on ? PLAN.z : max(1, round(min(r.h / t[0], r.w / t[1])) + (demo ? 0 : SET.zoom));
     p.rect = r;
     const c = O(p.cur);
     p.vw = ceil(r.w / r.z) + 1;
@@ -35,6 +35,7 @@ function resize() {
     }
     if (c) snapCam(p);
   });
+  if (PLAN.on) planCam();
 }
 
 // ------------------------------------------------------------------ sky
@@ -212,7 +213,7 @@ function skyLight() {
 let lgC = null,
   lgI = null;
 function drawDark(g, p, vx, vy, night) {
-  if (!G.plus || !SET.dark) return;
+  if (!G.plus || !SET.dark || PLAN.on) return; // a plan is read in good light
   skyLight();
   const L = p.lg,
     cw2 = p.lc.width,
@@ -257,7 +258,11 @@ function drawDark(g, p, vx, vy, night) {
     else if (o.id === 'METEOR') lamps.push([o.x, o.y, 90, 1, 0xff7020]);
     else if (o.id === 'MOLE') lamps.push([o.x + (o.dir || 1) * 20, o.y - 12, 84, 1, 0]);
     else if (o.id === 'CASE') lamps.push([o.x, o.y - 18, 50, 0.8, 0xffc060]);
-    else if (D(o).kind === 'building' && o.con >= 100) {
+    else if (D(o).room) {
+      if (o.con < 100) continue;
+      if (o.id === 'LANTERN') lamps.push([o.x, o.y - 28, LANTERN_R, 1, 0xffc060]);
+      else if (o.id === 'KITCHEN') lamps.push([o.x - 12, o.y - 8, 44, 0.9, 0xff8a30]);
+    } else if (D(o).kind === 'building' && o.con >= 100) {
       if (night > 0.2 || under(o.x, o.y - 20)) lamps.push([o.x + (D(o).door || 0), o.y - 20, 60, 0.85, 0xffb050]);
       if (o.id === 'FOUNDRY' && o.job) lamps.push([o.x + 11, o.y - 14, 60, 1, 0xff7a20]);
     } else if (o.id === 'CRYS' && !o.stuck) lamps.push([o.x, o.y - 4, 16, 0.5, 0x60c0ff]);
@@ -332,7 +337,7 @@ function cable(g, x0, y0, x1, y1, c, sag = 0.12) {
   }
 }
 function drawMiner(g, c, x, y, ghost) {
-  let n = c.act,
+  let n = c.act === 'hew' ? 'dig' : c.act,
     f = floor(c.ph);
   const h = held(c);
   if (n === 'walk') n = abs(c.vx) < 0.12 ? 'stand' : h ? 'carry' : 'walk';
@@ -346,6 +351,10 @@ function drawMiner(g, c, x, y, ghost) {
     n = v > 0.5 ? 'drilld' : v < -0.5 ? 'drillu' : 'drill';
     f = floor(c.ph * 2);
   } else if (n === 'chop' || n === 'dig' || n === 'build') f = floor(c.ph * 2);
+  if (n === 'stand' && tick - (c.toilT ?? -99) < 3 && FR.n[c.pose]) {
+    n = c.pose; // busy with something that is not a building site
+    f = floor(tick / 5);
+  }
   if (n === 'stand') f = (tick + c.u * 13) % 60 < 30 ? 0 : 1;
   const q = FR.n[n] ? n : 'stand',
     i = FR.row[q] + (((f % FR.n[q]) + FR.n[q]) % FR.n[q]),
@@ -426,6 +435,7 @@ function drawBuilding(g, o, d, x, y) {
     return;
   }
   g.drawImage(s.c, round(x - s.ox), round(y - s.oy));
+  if (d.room) drawRoomExtras(g, o, x, y);
   if (o.id === 'WINDMILL') {
     rot(g, 'SAILS', x, y - 43, o.spin || 0);
   } else if (o.id === 'SAWMILL') rot(g, 'SAW', x + 23, y - 14, o.sawA || 0);
@@ -513,6 +523,7 @@ function drawView(p) {
     ].push(o);
   }
   if (G.rails.length) drawRails(g, vx, vy, vw, vh);
+  if (colony()) drawHalls(g, vis);
   for (const o of L[0]) {
     const n = 'TREE' + (o.k || 0),
       j = o.shake ? (o.shake-- & 1 ? 1 : -1) : 0;
@@ -614,6 +625,7 @@ function drawView(p) {
     }
   }
   if (gear.length) drawWires(g);
+  if (colony()) drawMarks(g);
   for (const o of L[3]) {
     const d = D(o);
     if (o.id === 'CHUNK') {
@@ -732,6 +744,7 @@ function drawView(p) {
         g.fillStyle = '#e2453a';
         g.fillRect(round(o.dx) - 7, round(o.dy) - 24, (14 * o.hp) / 100, 1);
       }
+      if (o.fed !== undefined && o !== me0) drawThought(g, o, o.dx, o.dy);
       if (o.msg && tick - o.msgT < 80 && o.team === p.team) text(o.msg, o.dx, o.dy - 30, '#fff2c8');
     }
   if (
@@ -911,6 +924,7 @@ function drawMap(p) {
   for (const o of objs) {
     if (o.cont) continue;
     const d = D(o);
+    if (d.room) continue;
     if (d.kind === 'building') dot(o, '#ffb03a', u * 1.2);
     else if (d.kind === 'vehicle' && o.id !== 'TRUNK') dot(o, '#c9ccd6', u);
     else if (d.kind === 'flyer' || d.kind === 'digger') dot(o, '#e6d6b0', u);
@@ -1007,6 +1021,7 @@ function render() {
     ctx.globalAlpha = 1;
     ctx.restore();
     if (UI.mapOn && !demo) drawMap(p);
+    if (PLAN.on) drawPlanner(p);
     if (demo) break;
   }
 }
@@ -1088,7 +1103,7 @@ function unpack(s, a) {
 }
 function saveGame() {
   if (!G || demo || G.melee || (G.over && G.over !== 1)) return false;
-  const skip = new Set(['px', 'py', 'dx', 'dy', 'path', 'in', 'spr', 'foot']),
+  const skip = new Set(['px', 'py', 'dx', 'dy', 'path', 'in', 'spr', 'foot', 'task']),
     L = objs
       .filter((o) => !o.gone && o.id !== 'METEOR')
       .map((o) => {

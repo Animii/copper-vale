@@ -1,7 +1,7 @@
 // ------------------------------------------------------------ building a mine
 // The blasting box and the ore chute belong to every Plus game. Layers, falling
 // roofs, rails, the ore train, orders and the growing town belong to Deep Claim.
-const deepMode = () => !!(G && G.S.layers);
+const deepMode = () => !!(G && G.S.layers && !G.S.colony);
 const layerAt = (y) => {
   const L = G.S.layers;
   let k = 0;
@@ -980,6 +980,7 @@ const LOCKS = {
 const locked = (id) => (deepMode() && LOCKS[id] && !G.home[LOCKS[id]] ? 'Bring home ' + DEF[LOCKS[id]].name.toLowerCase() + ' first' : '');
 const offered = (id) => {
   const d = DEF[id];
+  if (d.colony && !colony()) return false;
   return (!d.plus || G.plus) && (!d.claim || deepMode()) && (deepMode() || (id !== 'STEEL' && id !== 'IRON'));
 };
 function homeGot(h, id, n = 1) {
@@ -1377,6 +1378,7 @@ function drawPlan(g, c, p) {
 function stepClaim() {
   if (tick % 16 === 0) sortGear();
   waveOver();
+  if (colony()) stepColony();
   if (!deepMode()) return;
   stepRoofs();
   stepRails();

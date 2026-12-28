@@ -380,7 +380,7 @@ const UI = {
         k = devicePixelRatio || 1;
       e.style.cssText = `left:${q.x / k}px;top:${q.y / k}px;width:${q.w / k}px;height:${q.h / k}px`;
       const top = $('div', 'top'),
-        who = $('button', 'who', '', () => this.crew(p));
+        who = $('button', 'who', '', () => (colony() ? this.people(p) : this.crew(p)));
       p.ui = { port: $('canvas'), nm: $('b'), hp: $('i'), air: $('i'), airB: $('span', 'bar air') };
       p.ui.port.width = p.ui.port.height = 22;
       const bars = $('span', 'bars'),
@@ -390,7 +390,7 @@ const UI = {
       bars.append(p.ui.nm, hb, p.ui.airB);
       who.append(p.ui.port, bars);
       top.append(who);
-      p.ui.coin = $('span', 'coin');
+      p.ui.coin = colony() ? $('button', 'coin folk', '', () => this.people(p)) : $('span', 'coin');
       if (!G.melee) top.append(p.ui.coin);
       p.ui.goal = $('button', 'goal', '', () => {
         p.goalBig = !p.goalBig;
@@ -399,6 +399,7 @@ const UI = {
       top.append(p.ui.goal);
       if (!p.i) {
         const r = $('span', 'sys');
+        if (colony()) top.append($('button', 'chip planb', 'Plan', openPlan));
         if (G.plus && G.players.length < 2) r.append($('button', 'chip', 'Map', () => this.toggleMap()));
         r.append($('button', 'chip', 'Menu', () => this.pause()));
         top.append(r);
@@ -635,13 +636,13 @@ const UI = {
           u.b.item.classList.toggle('dim', !!(i && i.off));
         }
       }
-      if (!G.melee) set(u.coin, G.wealth[p.team] + '');
+      if (!G.melee) set(u.coin, colony() ? `${folk().length} <small>${moodWord(avgMood())}</small>` : G.wealth[p.team] + '');
       let gt = '';
       if (p.i === 0 && G.id === 'first' && G.tut < TUTOR.length) gt = '';
       else if (G.goals.length && p.i === 0) {
         const L = G.goals.filter((g) => !g.hide);
         const cur = L.find((g) => !g.done),
-          hint = gapHint(c);
+          hint = colony() ? colonyHint() : gapHint(c);
         const row = (g) => `<span class="${g.done ? 'dn' : ''}">${g.t} <em>${min(g.n, g.f())}/${g.n}</em></span>`;
         gt = L.length
           ? (p.goalBig ? L.map(row).join('') : cur ? row(cur) : '<span>All goals reached</span>') +
@@ -734,6 +735,7 @@ const UI = {
   escape() {
     const p = G && G.players.find((q) => q.menu || q.place || q.span);
     if (this.modal === 'pause') return this.resume();
+    if (this.modal === 'plan') return closePlan();
     if (this.modal) return;
     if (this.mapOn) {
       this.mapOn = false;
@@ -886,6 +888,7 @@ const UI = {
   },
   building(p, c, b) {
     const d = D(b);
+    if (d.base && colony()) return this.stockroom(p, c, b, p.baseTab === 'Trader' ? 'Trader' : 'Stock');
     if (d.base) return this.base(p, c, b, p.baseTab || (deepMode() ? 'Orders' : 'Buy'));
     if (d.dock) return this.depot(p, c, b, p.menu ? p.depotTab || 'Stock' : 'Stock');
     const bagRow = () =>
@@ -1111,35 +1114,8 @@ const UI = {
           },
         });
       }
-    else if (tab === 'Stock') {
-      for (const k in b.bag)
-        items.push({
-          ic: k,
-          n: DEF[k].name,
-          d: 'Take one',
-          r: b.bag[k],
-          off: c.inv.length >= slots(c) ? 'Your pack is full' : '',
-          f: () => {
-            put(b.bag, k, -1);
-            give(c, k).old = 1;
-            again();
-            this.refresh();
-          },
-        });
-      for (const o of c.inv)
-        items.push({
-          ic: o.id,
-          n: 'Put away ' + D(o).name.toLowerCase(),
-          d: 'Leave it in the hut',
-          r: '↓',
-          f: () => {
-            if (o.id === 'INTAKE' || o.id === 'OUTLET') return;
-            deposit(c, b, o);
-            again();
-            this.refresh();
-          },
-        });
-    } else if (tab === 'Sell') {
+    else if (tab === 'Stock') items.push(...this.stockItems(c, b, again));
+    else if (tab === 'Sell') {
       for (const o of c.inv)
         if (D(o).value && o.id !== 'KIT')
           items.push({
@@ -1204,6 +1180,132 @@ const UI = {
       foot: tab === 'Orders' ? () => 'Orders filled: ' + G.deals + '.' + nextHouse() : w,
       none: tab === 'Stock' ? 'The hut is empty.' : 'Nothing to sell.',
     });
+  },
+  stockItems(c, b, again) {
+    // everything in the hut, and everything in the pack
+    const L = [];
+    for (const k in b.bag)
+      L.push({
+        ic: k,
+        n: DEF[k].name,
+        d: 'Take one',
+        r: b.bag[k],
+        off: c.inv.length >= slots(c) ? 'Your pack is full' : '',
+        f: () => {
+          put(b.bag, k, -1);
+          give(c, k).old = 1;
+          again();
+          this.refresh();
+        },
+      });
+    for (const o of c.inv)
+      L.push({
+        ic: o.id,
+        n: 'Put away ' + D(o).name.toLowerCase(),
+        d: 'Leave it in the hut',
+        r: '↓',
+        f: () => {
+          if (o.id === 'INTAKE' || o.id === 'OUTLET') return;
+          deposit(c, b, o);
+          again();
+          this.refresh();
+        },
+      });
+    return L;
+  },
+  stockroom(p, c, b, tab) {
+    // the hut of a colony: one stock for everybody, and a trader who takes gold nuggets
+    p.baseTab = tab;
+    const go = (t) => () => {
+        p.menu = null;
+        this.stockroom(p, c, b, t);
+      },
+      again = () => {
+        this.stockroom(p, c, b, tab);
+        this.refresh();
+      },
+      gold = b.bag.GOLD || 0;
+    const wares = TRADE.map(([id, n, cost]) => ({
+      ic: id,
+      n: (n > 1 ? n + ' ' : '') + DEF[id].name,
+      d: DEF[id].desc,
+      r: cost,
+      off: gold < cost ? `That takes ${cost} gold nuggets, you have ${gold}` : '',
+      f: () => {
+        put(b.bag, 'GOLD', -cost);
+        put(b.bag, id, n);
+        snd('coin');
+        again();
+      },
+    }));
+    this.open(p, {
+      title: 'Hut',
+      tabs: [
+        ['Stock', go('Stock'), tab === 'Stock'],
+        ['Trader', go('Trader'), tab === 'Trader'],
+      ],
+      items: tab === 'Stock' ? this.stockItems(c, b, again) : wares,
+      sel: p.menu ? p.menu.sel : 0,
+      foot: () =>
+        tab === 'Stock'
+          ? 'Everybody takes from here. Pack ' + c.inv.length + '/' + slots(c)
+          : `The trader takes gold nuggets. You have ${gold}.`,
+      none: 'The hut is empty.',
+    });
+  },
+  people(p, tab = 'People') {
+    // who lives here, how they are, and what matters most
+    if (!G || p.menu) return;
+    const go = (t) => () => {
+      p.menu = null;
+      this.people(p, t);
+    };
+    this.open(p, {
+      title: 'Colony',
+      tabs: [
+        ['People', go('People'), tab === 'People'],
+        ['Work', go('Work'), tab === 'Work'],
+      ],
+      list: 1,
+      items: tab === 'People' ? folk().map((c) => this.person(p, c)) : Object.keys(WORKS).map((k) => this.duty(p, k)),
+      foot: () =>
+        tab === 'People'
+          ? `Beds: ${bedsN()} for ${folk().length} people. Food: ${foodText()}.`
+          : 'Tap to change how often. "First" goes before everything else.',
+    });
+  },
+  person(p, c) {
+    const e = $('canvas', 'ico');
+    e.width = e.height = 22;
+    e.getContext('2d').drawImage(PORT[c.col], 0, 0);
+    settle(c);
+    return {
+      ic: e,
+      n: `${c.name} <i>${moodWord(c.mood)}</i>`,
+      d: `${doing(c)}. ${mainFeeling(c)}.<br>Fed ${round(c.fed)} %, rested ${round(c.rested)} %`,
+      r: c.u === p.cur ? 'You' : 'Take over',
+      f: () => {
+        if (c.u === p.cur) return;
+        this.closeMenu(p);
+        selectCrew(p, c);
+      },
+    };
+  },
+  duty(p, k) {
+    return {
+      n: WORKS[k].n,
+      d: WORKS[k].d,
+      r: OFTEN[G.prio[k]],
+      f: () => {
+        const sel = p.menu.sel;
+        G.prio[k] = (G.prio[k] + 1) % OFTEN.length;
+        if (!G.prio[k]) for (const c of folk()) if (c.task && c.task.w === k) c.task = null;
+        p.menu = null;
+        this.people(p, 'Work');
+        p.menu.sel = sel;
+        this.mark(p);
+      },
+    };
   },
   cargo(p, c, v) {
     // what a lorry, blimp, mole or catapult carries

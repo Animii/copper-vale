@@ -441,6 +441,69 @@ function spriteBuildings() {
     win(p, 14, 66, 7, 7);
     win(p, 57, 66, 7, 7);
   });
+  B('BED', 30, 14, (p) => {
+    p.rect(1, 1, 2, 13, DARKOAK);
+    p.rect(27, 4, 2, 10, DARKOAK);
+    p.rect(3, 8, 24, 3, PT.planks(OAK, 31, 3));
+    p.rect(3, 5, 24, 3, (x, y) => shade(0xe6dcc6, 1.05 - (y - 5) * 0.12));
+    p.rect(4, 3, 6, 3, 0xf4ead6);
+    p.rect(11, 4, 16, 5, (x, y) => shade(x % 6 < 3 ? 0x8a3a2c : 0xa84a36, 1.15 - (y - 4) * 0.1));
+    p.rect(1, 1, 2, 1, 0xb98448);
+  });
+  B('LANTERN', 14, 36, (p) => {
+    p.rect(6, 8, 2, 27, (x) => shade(0xb06a3c, x < 7 ? 1.2 : 0.7));
+    p.rect(3, 34, 8, 2, 0x4c2614);
+    p.rect(4, 0, 6, 1, 0x4c2614);
+    p.rect(3, 1, 8, 2, 0x8a4a28);
+    p.rect(3, 3, 8, 7, (x, y) => shade(0xffd977, 1.15 - abs(y - 6) * 0.07));
+    for (const x of [3, 6, 10]) p.rect(x, 3, 1, 7, 0x6e3b22);
+    p.rect(3, 10, 8, 1, 0x8a4a28);
+  });
+  B('FARM', 42, 12, (p) => {
+    p.rect(1, 4, 40, 8, lit(PT.planks(0x8a5a30, 32, 4), 1, 40));
+    p.rect(2, 2, 38, 3, (x, y) => shade(0x4a3222, 0.8 + hash(x, y, 7) * 0.5));
+    for (const x of [1, 20, 39]) p.rect(x, 3, 2, 9, DARKOAK);
+  });
+  B('KITCHEN', 48, 42, (p) => {
+    p.rect(8, 0, 6, 26, lit(PT.brick(0x9a5a44, 33), 8, 6));
+    p.rect(7, 0, 8, 2, 0x6a3a2c);
+    p.rect(2, 22, 20, 20, lit(PT.stone(STONE, 33, 5), 2, 20));
+    p.rect(7, 31, 10, 9, 0x2a1a14);
+    p.rect(9, 36, 6, 3, 0xe2622a);
+    p.rect(10, 35, 3, 2, 0xffc24a);
+    p.ball(12, 21, 7, 4.5, 0x3f3c46, { spec: 0.4 });
+    p.rect(5, 17, 15, 1, 0x6a6672);
+    p.rect(26, 26, 21, 3, PT.planks(0xb98448, 34, 3));
+    p.rect(28, 29, 2, 13, DARKOAK);
+    p.rect(43, 29, 2, 13, DARKOAK);
+    p.rect(27, 14, 19, 2, PT.planks(0xa9743f, 35, 3));
+    for (const [x, c] of [
+      [30, 0xc47a48],
+      [35, 0x8a9ab0],
+      [40, 0xd9a441],
+    ])
+      p.ball(x, 12, 2, 2.4, c);
+  });
+  B('SHELF', 44, 34, (p) => {
+    p.rect(1, 2, 42, 32, 0x2e2420);
+    p.rect(0, 0, 44, 3, PT.planks(0xb98448, 36, 3));
+    for (const y of [12, 22, 32]) p.rect(1, y, 42, 2, PT.planks(0xa9743f, y, 3));
+    for (const x of [0, 21, 42]) p.rect(x, 2, 2, 32, DARKOAK);
+    for (const [x, y, c] of [
+      [6, 9, 0x9a9ba2],
+      [12, 9, 0x9a9ba2],
+      [27, 9, 0xe08a4a],
+      [33, 9, 0xe08a4a],
+      [6, 19, 0xcf9246],
+      [13, 19, 0xd24a38],
+      [28, 19, 0x47434c],
+      [35, 19, 0x8d6250],
+      [8, 29, 0xa86f3a],
+      [14, 29, 0xa86f3a],
+      [31, 29, 0xf2b81f],
+    ])
+      p.ball(x + 1, y, 3, 2.8, c, { grain: 0.2 });
+  });
   {
     const p = new Pix(9, 9);
     p.ball(4.5, 4.5, 4.3, 4.3, 0x4a4650);

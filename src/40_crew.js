@@ -650,7 +650,7 @@ function leave(c) {
   const b = O(c.inside);
   c.inside = 0;
   if (b) {
-    c.x = b.x + D(b).door;
+    c.x = b.x + (D(b).door || 0);
     c.y = b.y;
   }
   setAct(c, 'walk');
@@ -669,7 +669,7 @@ function deposit(c, b, o) {
   }
   kill(o);
   if (!o.old && !D(b).dock) homeGot(b, o.id);
-  if (D(b).base && o.id === 'GOLD') {
+  if (D(b).base && o.id === 'GOLD' && !colony()) {
     b.bag.GOLD = (b.bag.GOLD || 0) + 1;
     sell(b, 'GOLD', 1);
   } else put(b.bag, o.id);
@@ -1064,7 +1064,7 @@ function stepCrew(c) {
       c.inside = 0;
       return;
     }
-    c.x = b.x + D(b).door;
+    c.x = b.x + (D(b).door || 0);
     c.y = b.y;
     c.air = 100;
     c.fire = 0;
@@ -1132,7 +1132,7 @@ function stepCrew(c) {
     }
   } else if (I.throwP && canThrow && !c.cool) doThrow(c);
 
-  if (c.guide && !G.isPlayer(c) && ['walk', 'jump', 'scale', 'hangle', 'swim', 'dig', 'chop', 'build'].includes(c.act)) {
+  if (c.guide && !G.isPlayer(c) && ['walk', 'jump', 'scale', 'hangle', 'swim', 'dig', 'chop', 'build', 'hew'].includes(c.act)) {
     stepGuide(c);
     return;
   }
@@ -1325,7 +1325,7 @@ function stepCrew(c) {
     }
     case 'scale': {
       const d = c.dir,
-        sp = PHY.scale * (1 + rank(c) * 0.06) * (plus ? 1.15 : 1);
+        sp = PHY.scale * (1 + rank(c) * 0.06) * (plus ? 1.15 : 1) * (onLadder(c.x, c.y) ? 1.8 : 1);
       if (wet && head) {
         setAct(c, 'swim');
         break;
@@ -1807,6 +1807,17 @@ function stepCrew(c) {
         setAct(c, 'walk');
       break;
     }
+    case 'hew': // the people of a colony at a marked spot, see hew()
+      c.ph += 0.2;
+      c.vx = 0;
+      if (tick - (c.hewT || 0) <= 1 && holding(c)) break;
+      if (c.scaf && c.y < c.scaf && bodyFree(c.x, c.y + 1) && !gnd(floor(c.x), floor(c.y) + 1)) {
+        c.y = min(c.scaf, c.y + 1.6); // down the scaffold
+        break;
+      }
+      c.scaf = 0;
+      setAct(c, stands(c) ? 'walk' : 'jump');
+      break;
     case 'winch':
       stepWinch(c);
       break;

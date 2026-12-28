@@ -67,7 +67,7 @@ function tell(got) {
 function foundLode(l) {
   l.found = 1;
   G.banner = {
-    t: `<b>A big vein: ${MATNAME[l.m].toLowerCase()}!</b> About ${round(l.n / 10) * 10} pieces. That is worth rails and a train. It is on the map now.`,
+    t: `<b>A big vein: ${MATNAME[l.m].toLowerCase()}!</b> About ${round(l.n / 10) * 10} pieces. ${colony() ? 'Mark it in the plan and they will dig it out.' : 'That is worth rails and a train. It is on the map now.'}`,
     until: tick + 520,
     keep: tick + 200,
   };

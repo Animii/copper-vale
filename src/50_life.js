@@ -824,7 +824,7 @@ function stepGuide(c) {
         s === 'walk'
           ? PHY.walk
           : s === 'scale'
-            ? PHY.scale * boost * (uy > 0.5 ? 1.5 : 1)
+            ? PHY.scale * boost * (uy > 0.5 ? 1.5 : 1) * (onLadder(c.x, c.y) ? 1.8 : 1)
             : s === 'hangle'
               ? PHY.hangle * 1.3 * boost
               : s === 'swim'
@@ -868,6 +868,23 @@ function stepGuide(c) {
         }
       }
       if (stone && hard(nx, ny - 9)) {
+        // Around a corner: first down or up, then sideways, if need be over a low edge or with a step back.
+        const u = clamp(dx, -1.4, 1.4),
+          v = clamp(dy, -1.4, 1.4);
+        const slide = [
+          [c.x, c.y + v],
+          [c.x + u, c.y],
+          ...(abs(dx) > 1 ? [3, 6, 9].map((k) => [c.x + u, c.y - k]) : []),
+          [c.x - u, c.y + v],
+          [c.x - u * 2, c.y + v],
+        ].find(([a, b]) => hypot(a - c.x, b - c.y) > 0.5 && bodyFree(a, b));
+        if (slide) {
+          c.lost = (c.lost || 0) + 0.25;
+          [c.x, c.y] = slide;
+          moved = 1;
+          act = s;
+          if (c.lost < 20) break;
+        }
         c.lost = (c.lost || 0) + 1;
         if (c.lost > 20) {
           c.path = null;
@@ -907,6 +924,10 @@ function goHome(c, x, y, r) {
     c.trap = (c.trap || 0) + 1;
     if (!digs(c) && !diggingOut(c) && c.trap > 2) {
       c.trap = 0;
+      if (colony()) {
+        pullOut(c);
+        return q;
+      }
       c.digOut = tick + 2400;
       sayC(c, 'No way out. I have to dig.');
     }
@@ -1493,6 +1514,7 @@ function mineJob(c) {
 function brain(c) {
   c.in = blankIn();
   c.guide = 0;
+  if (c.nap) return sleepOn(c);
   if (c.inside && !c.rest) {
     if (!c.wait) leave(c);
   }
@@ -1565,6 +1587,7 @@ function brain(c) {
       }
     }
   }
+  if (colony()) return colonist(c);
   const j = c.job || 'stay';
   if (j === 'follow') {
     const l = O(G.players[0].cur);

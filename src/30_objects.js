@@ -38,6 +38,8 @@ def('KIT', { name: 'Construction kit', value: 15, use: 'Build', desc: 'Starts an
 def('LINE', { name: 'Cable reel', value: 8, use: 'Connect', desc: 'Join two machines to share power.' });
 def('BREAD', { name: 'Bread', value: 4, use: 'Eat', desc: 'Restores 50 health.' });
 def('ROPE', { name: 'Grapple', value: 12, use: 'Hook', plus: 1, desc: 'Hook a wall or ceiling and swing.' });
+def('MUSH', { name: 'Mushroom', value: 1, h: 7, colony: 1, desc: 'Grows in the dark. Fills a stomach, but nobody likes it raw.' });
+def('STEW', { name: 'Stew', value: 3, colony: 1, desc: 'Warm, brown and good.' });
 def('PLUNGER', {
   name: 'Blasting box',
   value: 14,
@@ -275,6 +277,54 @@ bd('COTTAGE', { name: 'Cottage', w: 46, h: 42, comp: { WOOD: 4 }, town: 1, desc:
 bd('STORE', { name: 'Trading post', w: 62, h: 46, comp: { WOOD: 5 }, town: 1, desc: 'Pays better.' });
 bd('TAVERN', { name: 'Tavern', w: 66, h: 56, comp: { WOOD: 6 }, town: 1, desc: 'Everybody sleeps better.' });
 bd('HALL', { name: 'Town hall', w: 74, h: 84, comp: { ROCK: 8 }, town: 1, flam: 0.002, hp: 200, desc: 'It was a camp once.' });
+// Furniture for a hall. `room` means it stands in a hall and nowhere else.
+bd('BED', {
+  name: 'Bed',
+  w: 28,
+  h: 14,
+  comp: { WOOD: 2, METAL: 1 },
+  room: 1,
+  colony: 1,
+  desc: 'One person sleeps here. Free beds bring newcomers.',
+});
+bd('LANTERN', {
+  name: 'Lantern',
+  w: 10,
+  h: 34,
+  comp: { METAL: 2 },
+  room: 1,
+  colony: 1,
+  flam: 0.002,
+  desc: 'Lights 11 m of the hall to either side. People sleep better in its light.',
+});
+bd('FARM', {
+  name: 'Mushroom bed',
+  w: 40,
+  h: 14,
+  comp: { WOOD: 3 },
+  room: 1,
+  colony: 1,
+  desc: 'Three mushrooms every four minutes. With a kitchen that feeds five people.',
+});
+bd('KITCHEN', {
+  name: 'Kitchen',
+  w: 46,
+  h: 38,
+  comp: { ROCK: 4, METAL: 3 },
+  room: 1,
+  colony: 1,
+  flam: 0.002,
+  desc: 'Turns two mushrooms into three warm stews. People come here to eat.',
+});
+bd('SHELF', {
+  name: 'Store',
+  w: 42,
+  h: 32,
+  comp: { WOOD: 4, METAL: 2 },
+  room: 1,
+  colony: 1,
+  desc: 'A second door to the stock of the hut. Saves the way up.',
+});
 const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'ELEVATOR', 'DEPOT', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
 
 function spawn(id, x, y, o = {}) {
@@ -370,7 +420,8 @@ function stepFx() {
         const X = floor(p.x),
           Y = floor(p.y);
         if (MOVER[p.m] && matAt(X, Y) === AIR) {
-          if (p.m !== WATER || !p.rain || rnd() < 0.5) setM(X, Y, p.m);
+          const dry = p.rain && colony() && under(X, Y); // the shafts of a colony have a roof
+          if (!dry && (p.m !== WATER || !p.rain || rnd() < 0.5)) setM(X, Y, p.m);
           if (p.m === LAVA) heat(X, Y, 7);
         }
         live = false;
@@ -1134,6 +1185,7 @@ function placeProblem(id, x, y) {
   const d = DEF[id],
     half = d.w / 2;
   if (x < half + 4 || x > W - half - 4) return 'Too close to the edge';
+  if (d.room && !hallAt(x, y - 4)) return 'It belongs in a finished hall';
   let lo = -99,
     hi = 99;
   for (let k = -half + 3; k <= half - 3; k += 4) {
@@ -1150,7 +1202,7 @@ function placeProblem(id, x, y) {
         return own ? 'Granite is in the way' : 'Something is in the way';
   if (liquid(x, y - 6)) return 'Under water';
   for (const o of objs)
-    if (D(o).kind === 'building' && abs(o.x - x) < (D(o).w + d.w) / 2 - 3 && abs(o.y - y) < 40)
+    if (D(o).kind === 'building' && !o.gone && abs(o.x - x) < (D(o).w + d.w) / 2 - 3 && abs(o.y - y) < 40)
       return 'Too close to the ' + D(o).name.toLowerCase();
   if (d.dock) {
     if (!own) return 'It goes down into the mine';
@@ -1184,6 +1236,7 @@ const BED = 8,
   };
 const inBed = (o, X, Y) => bedOf(o).some(([a, b, y]) => X >= a && X <= b && Y >= y && Y < y + BED);
 function layBed(o) {
+  if (D(o).room) return; // furniture stands on the floor of its hall
   const body = [];
   for (const q of objs) {
     if (q === o || q.gone || q.cont || q.inside || q.y <= o.y || q.y > o.y + 40 || abs(q.x - o.x) > D(o).w / 2 + 30) continue;
@@ -1407,8 +1460,9 @@ function stepBuilding(o, d) {
   }
   if (o.id === 'PUMP') stepPump(o);
   if (d.dock) stepDepot(o);
+  if (d.room) stepRoom(o);
   if (o.id === 'WINDMILL') o.spin = (o.spin || 0) + G.wind * 0.0022;
-  if (d.base && (tick + o.u) % 25 === 0) for (const k of Object.keys(o.bag)) if (k === 'GOLD') sell(o, 'GOLD', o.bag.GOLD);
+  if (d.base && !colony() && (tick + o.u) % 25 === 0) for (const k of Object.keys(o.bag)) if (k === 'GOLD') sell(o, 'GOLD', o.bag.GOLD);
 }
 // A hut close enough to carry a whole load across.
 // A depot also takes what stops at its shaft, on either side of it.
@@ -1433,7 +1487,7 @@ function unloadAll(v, h, only = null) {
     put(h.bag, k, q);
     if (!D(h).base) continue;
     homeGot(h, k, q);
-    if (k === 'GOLD') sell(h, k, q);
+    if (k === 'GOLD' && !colony()) sell(h, k, q);
   }
   if (n) snd('stow', h.x, h.y);
   return n;

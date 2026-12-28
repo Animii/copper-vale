@@ -31,6 +31,17 @@ A claim that was saved in an earlier version keeps its old map, with all its ore
 
 Blasted a pit too deep to climb out of? Call the lift from down there: the cage comes as far as it can and lets a rope down to you, round corners too.
 
+## Colony
+
+A Plus game about people who move into the ground. It is a first version: one kind of hall, up to twelve people.
+
+- **Plan** stops the time. Mark halls and tunnels with a finger, set beds, lanterns, kitchens and mushroom beds in them, and the people do the rest: dig, haul, raise the arches, build. If a mark has no way in, a shaft or a tunnel is planned with it.
+- They dig where it is marked and nowhere else. Rock and ore, which a miner cannot dig, they chisel out of a marked area, slowly.
+- Everybody gets hungry and tired and finds their own way to food and bed. Nobody starves. Unhappy people work slower, and leave if nothing changes.
+- Free beds bring newcomers.
+- There are no coins. What comes out of the ground gets built into the place, and a trader takes gold nuggets for what the ground does not have.
+- You steer one of them yourself, as in the other games, and can take over anybody else. How much each kind of work matters is set for all of them together.
+
 ## Working on it
 
 `src/` holds the parts in load order. `node build.mjs` joins them into `index.html`. Setup, commands and the patterns to follow are in [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -46,10 +57,13 @@ Blasted a pit too deep to climb out of? Call the lift from down there: the cage 
 | `52_claim`              | blasting box, chutes, roofs, rails, ore train, orders, the growing town |
 | `54_depot`              | the granite and its gaps, building underground, the depot, supplies     |
 | `56_scout`              | hidden ore: what gets known, knocking, the dark parts of the map        |
+| `57_colony`             | the people of a colony: digging, needs, moods, halls and furniture      |
 | `60_scen`               | scenarios, lessons, goals                                               |
 | `65_claim`              | the Deep Claim map                                                      |
 | `65_sound`              | sound playback, and the old synthesized sounds                          |
+| `66_colony`             | the Colony map                                                          |
 | `70_ui`                 | input, menus                                                            |
+| `74_plan`               | the plan screen of a colony                                             |
 | `80_main`               | drawing, camera, main loop, saves                                       |
 
 ### Sounds

@@ -175,8 +175,8 @@ function begin(id) { demo = false; UI.mapOn = false; newGame(id, { players: SCEN
 function pack(a) { const out = []; let i = 0; while (i < a.length) { const v = a[i]; let n = 1; while (i + n < a.length && a[i + n] === v) n++; i += n; out.push(v); while (n > 127) { out.push((n & 127) | 128); n >>= 7; } out.push(n); } let s = ''; for (let k = 0; k < out.length; k += 8192) s += String.fromCharCode.apply(null, out.slice(k, k + 8192)); return btoa(s); }
 function unpack(s, a) { const b = atob(s); let i = 0, k = 0; while (k < b.length) { const v = b.charCodeAt(k++); let n = 0, q = 0, c; do { c = b.charCodeAt(k++); n |= (c & 127) << q; q += 7; } while (c & 128); a.fill(v, i, i + n); i += n; } return i === a.length; }
 function saveGame() {
-  if (!G || demo || G.melee || (G.over && G.over !== 1)) return false; for (const o of objs) if (o.id === 'CHUNK' && !o.gone) { stampChunk(o); kill(o); }
-  const skip = new Set(['px', 'py', 'dx', 'dy', 'path', 'in', 'spr', 'foot']), L = objs.filter((o) => !o.gone && o.id !== 'METEOR').map((o) => { const c = {}; for (const k in o) if (!skip.has(k)) c[k] = k === 'inv' ? o.inv.map((i) => i.u) : o[k]; return c; });
+  if (!G || demo || G.melee || (G.over && G.over !== 1)) return false;
+  const skip = new Set(['px', 'py', 'dx', 'dy', 'path', 'in', 'spr', 'foot']), L = objs.filter((o) => !o.gone && o.id !== 'METEOR').map((o) => { const c = {}; for (const k in o) if (!skip.has(k)) c[k] = k === 'inv' ? o.inv.map((i) => i.u) : k === 'm' && o.id === 'CHUNK' ? pack(o.m) : o[k]; return c; });
   const g = {}; for (const k of Object.keys(G)) if (!['players', 'goals', 'log', 'S'].includes(k)) g[k] = G[k]; g.done = G.goals.map((q) => q.done || 0); g.cur = G.players.map((p) => p.cur);
   const ok = store('save:' + G.id, { g, L, tick, uidN, decos, w: W, h: H, mat: pack(mat), bg: pack(bg) }); if (ok) store('has:' + G.id, 1); return ok;
 }
@@ -184,7 +184,7 @@ function loadGame(id) {
   const s = store('save:' + id); if (!s || !s.mat) return false;
   try {
     demo = false; const S = SCEN[id]; S.seed = s.g.seed; allocLand(s.w, s.h); layerPaint(S); if (!unpack(s.mat, mat) || !unpack(s.bg, bg)) throw 0; objs = []; byId = new Map(); plats = []; parts = []; drops = []; burning = []; burnT.clear(); decos = s.decos; tick = s.tick; uidN = s.uidN;
-    for (const o of s.L) { o.px = o.x; o.py = o.y; if (o.id === 'CREW') o.in = blankIn(); objs.push(o); byId.set(o.u, o); if (o.id === 'CASE') plats.push(o); } for (const o of objs) if (o.inv) o.inv = o.inv.map(O).filter(Boolean);
+    for (const o of s.L) { o.px = o.x; o.py = o.y; if (o.id === 'CREW') o.in = blankIn(); if (o.id === 'CHUNK') { const m = new Uint8Array(o.cw * o.chh); if (!unpack(o.m, m)) throw 0; Object.assign(o, { m }, chunkLooks(m, o.cw, o.chh, o.x, o.y0)); } objs.push(o); byId.set(o.u, o); if (o.id === 'CASE') plats.push(o); } for (const o of objs) if (o.inv) o.inv = o.inv.map(O).filter(Boolean);
     const { done, cur, ...g } = s.g; G = Object.assign(Object.create(GAME), newState(), g, { log: [], players: cur.map((u, i) => ({ i, team: 0, cur: u, cam: { x: 0, y: 0 }, vw: 400, vh: 240, menu: null, place: null })) }); Object.defineProperty(G, 'S', { value: S, enumerable: false }); G.goals = S.goals(); G.goals.forEach((q, i) => (q.done = done[i])); pathInit(); SL = null; slVer = -1; for (const o of objs) if (D(o).kind === 'building' && !o.gone) layBed(o); sortGear(); // saves from before there were foundations
     for (let i = 0; i < N; i++) if (MOVER[mat[i]] && !SOLID[mat[i]]) { act[i] = 1; qa[qn++] = i; } UI.mapOn = false; resize(); UI.build(); for (const p of G.players) { const c = O(p.cur); if (c && c.inside) UI.building(p, c, O(c.inside)); } acc = 0; last = 0; return true;
   } catch (e) { console.error(e); store('has:' + id, null); UI.title(); return false; }

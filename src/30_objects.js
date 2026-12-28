@@ -562,9 +562,19 @@ function stepBuilding(o, d) {
 // A depot also takes what stops at its shaft, on either side of it.
 const dockAt = (v, team) => objs.find((h) => (D(h).base || D(h).dock) && ready(h) && !h.gone && h.team === team && v.y > h.y - (D(h).dock ? 34 : 80) && v.y < h.y + 30 && (abs(h.x - v.x) < D(h).w / 2 + (D(h).dock ? 24 : 45) || (D(h).dock && shaftOf(h) && abs(shaftOf(h).x - v.x) < 52)));
 function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (!D(h).base) continue; homeGot(h, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('stow', h.x, h.y); return n; }
+// Goods bought at the hut can be sold back for what they cost, but that is a refund, not income: it never counts towards a coin goal.
+const stockOf = (id, held) => { let n = 0; for (const o of objs) if (!o.gone) { if (o.id === id && (!held || o.cont)) n++; if (o.bag) n += o.bag[id] || 0; } return n; };
+const boughtOf = (id) => (G.stats.bought && G.stats.bought[id]) || 0;
+function noteBought(id) { const b = G.stats.bought || (G.stats.bought = {}); b[id] = (b[id] || 0) + 1; }
+function trimBought() { for (const id in G.stats.bought || {}) { const n = min(boughtOf(id), stockOf(id)); if (n) G.stats.bought[id] = n; else delete G.stats.bought[id]; } } // used up: no longer there to sell back
+function saleOf(id, n) { // your own goods go first, the bought ones last
+  const back = clamp(n - max(0, stockOf(id, true) - boughtOf(id)), 0, min(n, boughtOf(id))), income = priceOf(id) * (n - back);
+  return { back, income, coins: income + DEF[id].value * back };
+}
 function sell(o, id, n = 1) {
   n = min(n, o.bag[id] || 0); if (!n) return;
-  put(o.bag, id, -n); const m = priceOf(id) * n; G.wealth[o.team] += m; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += m;
+  const { back, income, coins: m } = saleOf(id, n); put(o.bag, id, -n); if (back) put(G.stats.bought, id, -back);
+  G.wealth[o.team] += m; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += income;
   note(o.x + rr(-12, 12), o.y - D(o).h, '+' + m, '#ffe14a'); snd('coin', o.x, o.y);
 }
 function stepPump(o) {
@@ -647,10 +657,10 @@ function waitAtShaft(c, k) {
 }
 function callLift(c) {
   // Standing at a shaft and asking for the cage.
-  for (const k of plats) if (abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6) { const e = O(k.of); if (!e || c.y < e.y - 14) continue; if (!e.pow && e.netGen === undefined) { sayC(c, 'The lift has no power'); return true; }
+  for (const k of plats) if (abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6) { const e = O(k.of); if (!e || c.y < e.y - 14) continue; if (!e.pow && !G.plus) { sayC(c, 'The lift has no power'); return true; }
     let to = clamp(floor(c.y), e.y, cableEnd()); if (to > k.y) { let y = floor(k.y); while (y < to && !solid(k.x, y + 1)) y++; if (to - y > 22) { if (y - k.y < 6) { sayC(c, !k.tail ? 'The shaft ends up there' : ropeReach(c, k) || c.y < k.y + ROPE_MAX ? 'It ends up there. Take the rope' : 'The rope does not get down here'); return true; } to = y; sayC(c, 'It comes as far as it can'); } } // the last bit it digs for the one who called
     else { let y = to; while (y < k.y && !solid(k.x, y)) y++; if (y < k.y) { sayC(c, 'The shaft is blocked'); return true; } }
     k.goal = to; k.crew = 0; snd('bell', c.x, c.y); return true; }
-  const k = ropeCall(c); if (k) { const e = O(k.of); if (!e.pow && e.netGen === undefined) sayC(c, 'The lift has no power'); else { k.goal = ropeLow(k); k.crew = 0; snd('bell', c.x, c.y); sayC(c, 'It comes as far as it can'); } return true; } // from down in the pit: it brings the rope
+  const k = ropeCall(c); if (k) { const e = O(k.of); if (!e.pow && !G.plus) sayC(c, 'The lift has no power'); else { k.goal = ropeLow(k); k.crew = 0; snd('bell', c.x, c.y); sayC(c, 'It comes as far as it can'); } return true; } // from down in the pit: it brings the rope
   return false;
 }

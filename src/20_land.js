@@ -287,18 +287,20 @@ function looseGround(cx, cy, r) {
 function dropChunk(list) {
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (const i of list) { const x = i % W, y = (i / W) | 0; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); }
-  const w = x1 - x0 + 1, h = y1 - y0 + 1, m = new Uint8Array(w * h), c = mkCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), u = new Uint32Array(im.data.buffer);
-  for (const i of list) { const x = i % W, y = (i / W) | 0; m[x - x0 + (y - y0) * w] = mat[i]; u[x - x0 + (y - y0) * w] = cellColor(x, y); }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, m = new Uint8Array(w * h);
+  for (const i of list) { const x = i % W, y = (i / W) | 0; m[x - x0 + (y - y0) * w] = mat[i]; }
+  const looks = chunkLooks(m, w, h, x0, y0);
   for (const i of list) setM(i % W, (i / W) | 0, AIR);
-  g.putImageData(im, 0, 0);
-  const foot = [];
-  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (m[x + y * w] && !(y + 1 < h && m[x + (y + 1) * w])) foot.push([x, y]);
-  spawn('CHUNK', x0, y0, { cw: w, chh: h, m, spr: c, foot, vy: 0, wait: 5 });
+  spawn('CHUNK', x0, y0, { cw: w, chh: h, m, ...looks, y0, vy: 0, wait: 5 });
   freeStuck((x0 + x1) / 2, (y0 + y1) / 2, max(w, h) / 2, 0);
   snd('crumble', x0 + w / 2, y0 + h / 2);
 }
-function stampChunk(o) {
-  for (let y = 0; y < o.chh; y++) for (let x = 0; x < o.cw; x++) { const m = o.m[x + y * o.cw]; if (m) setM(round(o.x) + x, round(o.y) + y, m); }
+// Picture and underside of a chunk, painted as the ground looked where it broke off. Not saved, made again after loading.
+function chunkLooks(m, w, h, x0, y0) {
+  const spr = mkCanvas(w, h), g = spr.getContext('2d'), im = g.createImageData(w, h), u = new Uint32Array(im.data.buffer), foot = [], was = new Uint8Array(w * h);
+  const each = (f) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[x + y * w]) f(x + y * w, x0 + x + (y0 + y) * W, x, y); };
+  each((k, i) => { was[k] = mat[i]; mat[i] = m[k]; }); each((k, i, x, y) => { u[k] = cellColor(x0 + x, y0 + y); if (!(y + 1 < h && m[k + w])) foot.push([x, y]); }); each((k, i) => { mat[i] = was[k]; });
+  g.putImageData(im, 0, 0); return { spr, foot };
 }
 
 // ------------------------------------------------------------- generation

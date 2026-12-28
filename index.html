@@ -905,18 +905,20 @@ function looseGround(cx, cy, r) {
 function dropChunk(list) {
   let x0 = W, y0 = H, x1 = 0, y1 = 0;
   for (const i of list) { const x = i % W, y = (i / W) | 0; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); }
-  const w = x1 - x0 + 1, h = y1 - y0 + 1, m = new Uint8Array(w * h), c = mkCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), u = new Uint32Array(im.data.buffer);
-  for (const i of list) { const x = i % W, y = (i / W) | 0; m[x - x0 + (y - y0) * w] = mat[i]; u[x - x0 + (y - y0) * w] = cellColor(x, y); }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, m = new Uint8Array(w * h);
+  for (const i of list) { const x = i % W, y = (i / W) | 0; m[x - x0 + (y - y0) * w] = mat[i]; }
+  const looks = chunkLooks(m, w, h, x0, y0);
   for (const i of list) setM(i % W, (i / W) | 0, AIR);
-  g.putImageData(im, 0, 0);
-  const foot = [];
-  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (m[x + y * w] && !(y + 1 < h && m[x + (y + 1) * w])) foot.push([x, y]);
-  spawn('CHUNK', x0, y0, { cw: w, chh: h, m, spr: c, foot, vy: 0, wait: 5 });
+  spawn('CHUNK', x0, y0, { cw: w, chh: h, m, ...looks, y0, vy: 0, wait: 5 });
   freeStuck((x0 + x1) / 2, (y0 + y1) / 2, max(w, h) / 2, 0);
   snd('crumble', x0 + w / 2, y0 + h / 2);
 }
-function stampChunk(o) {
-  for (let y = 0; y < o.chh; y++) for (let x = 0; x < o.cw; x++) { const m = o.m[x + y * o.cw]; if (m) setM(round(o.x) + x, round(o.y) + y, m); }
+// Picture and underside of a chunk, painted as the ground looked where it broke off. Not saved, made again after loading.
+function chunkLooks(m, w, h, x0, y0) {
+  const spr = mkCanvas(w, h), g = spr.getContext('2d'), im = g.createImageData(w, h), u = new Uint32Array(im.data.buffer), foot = [], was = new Uint8Array(w * h);
+  const each = (f) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[x + y * w]) f(x + y * w, x0 + x + (y0 + y) * W, x, y); };
+  each((k, i) => { was[k] = mat[i]; mat[i] = m[k]; }); each((k, i, x, y) => { u[k] = cellColor(x0 + x, y0 + y); if (!(y + 1 < h && m[k + w])) foot.push([x, y]); }); each((k, i) => { mat[i] = was[k]; });
+  g.putImageData(im, 0, 0); return { spr, foot };
 }
 
 // ------------------------------------------------------------- generation
@@ -1556,9 +1558,19 @@ function stepBuilding(o, d) {
 // A depot also takes what stops at its shaft, on either side of it.
 const dockAt = (v, team) => objs.find((h) => (D(h).base || D(h).dock) && ready(h) && !h.gone && h.team === team && v.y > h.y - (D(h).dock ? 34 : 80) && v.y < h.y + 30 && (abs(h.x - v.x) < D(h).w / 2 + (D(h).dock ? 24 : 45) || (D(h).dock && shaftOf(h) && abs(shaftOf(h).x - v.x) < 52)));
 function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (!D(h).base) continue; homeGot(h, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('stow', h.x, h.y); return n; }
+// Goods bought at the hut can be sold back for what they cost, but that is a refund, not income: it never counts towards a coin goal.
+const stockOf = (id, held) => { let n = 0; for (const o of objs) if (!o.gone) { if (o.id === id && (!held || o.cont)) n++; if (o.bag) n += o.bag[id] || 0; } return n; };
+const boughtOf = (id) => (G.stats.bought && G.stats.bought[id]) || 0;
+function noteBought(id) { const b = G.stats.bought || (G.stats.bought = {}); b[id] = (b[id] || 0) + 1; }
+function trimBought() { for (const id in G.stats.bought || {}) { const n = min(boughtOf(id), stockOf(id)); if (n) G.stats.bought[id] = n; else delete G.stats.bought[id]; } } // used up: no longer there to sell back
+function saleOf(id, n) { // your own goods go first, the bought ones last
+  const back = clamp(n - max(0, stockOf(id, true) - boughtOf(id)), 0, min(n, boughtOf(id))), income = priceOf(id) * (n - back);
+  return { back, income, coins: income + DEF[id].value * back };
+}
 function sell(o, id, n = 1) {
   n = min(n, o.bag[id] || 0); if (!n) return;
-  put(o.bag, id, -n); const m = priceOf(id) * n; G.wealth[o.team] += m; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += m;
+  const { back, income, coins: m } = saleOf(id, n); put(o.bag, id, -n); if (back) put(G.stats.bought, id, -back);
+  G.wealth[o.team] += m; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += income;
   note(o.x + rr(-12, 12), o.y - D(o).h, '+' + m, '#ffe14a'); snd('coin', o.x, o.y);
 }
 function stepPump(o) {
@@ -1641,11 +1653,11 @@ function waitAtShaft(c, k) {
 }
 function callLift(c) {
   // Standing at a shaft and asking for the cage.
-  for (const k of plats) if (abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6) { const e = O(k.of); if (!e || c.y < e.y - 14) continue; if (!e.pow && e.netGen === undefined) { sayC(c, 'The lift has no power'); return true; }
+  for (const k of plats) if (abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6) { const e = O(k.of); if (!e || c.y < e.y - 14) continue; if (!e.pow && !G.plus) { sayC(c, 'The lift has no power'); return true; }
     let to = clamp(floor(c.y), e.y, cableEnd()); if (to > k.y) { let y = floor(k.y); while (y < to && !solid(k.x, y + 1)) y++; if (to - y > 22) { if (y - k.y < 6) { sayC(c, !k.tail ? 'The shaft ends up there' : ropeReach(c, k) || c.y < k.y + ROPE_MAX ? 'It ends up there. Take the rope' : 'The rope does not get down here'); return true; } to = y; sayC(c, 'It comes as far as it can'); } } // the last bit it digs for the one who called
     else { let y = to; while (y < k.y && !solid(k.x, y)) y++; if (y < k.y) { sayC(c, 'The shaft is blocked'); return true; } }
     k.goal = to; k.crew = 0; snd('bell', c.x, c.y); return true; }
-  const k = ropeCall(c); if (k) { const e = O(k.of); if (!e.pow && e.netGen === undefined) sayC(c, 'The lift has no power'); else { k.goal = ropeLow(k); k.crew = 0; snd('bell', c.x, c.y); sayC(c, 'It comes as far as it can'); } return true; } // from down in the pit: it brings the rope
+  const k = ropeCall(c); if (k) { const e = O(k.of); if (!e.pow && !G.plus) sayC(c, 'The lift has no power'); else { k.goal = ropeLow(k); k.crew = 0; snd('bell', c.x, c.y); sayC(c, 'It comes as far as it can'); } return true; } // from down in the pit: it brings the rope
   return false;
 }
 
@@ -3457,6 +3469,7 @@ function stepGame() {
   stepFlow(); stepBurn(); stepFx(); stepDeco(); if (G.plus) stepClaim();
   if (G.plus && !G.S.noon) G.time = (G.time + 1 / 21000) % 1;
   for (let i = G.respawn.length - 1; i >= 0; i--) { const r = G.respawn[i]; if (tick >= r.at) { G.respawn.splice(i, 1); reviveFor(r); } }
+  if (tick % 50 === 0) trimBought();
   if (G.melee) stepMelee(); else if (tick % 12 === 0) stepGoals();
 }
 // Whatever reaches the bottom of the sky is gone. Pump hoses are reeled back in, a pump is useless without them.
@@ -3789,11 +3802,11 @@ const UI = {
   },
   base(p, c, b, tab) {
     p.baseTab = tab; const go = (t) => () => { p.menu = null; this.base(p, c, b, t); }, w = () => G.wealth[p.team] + ' coins. Pack ' + c.inv.length + '/' + slots(c), again = () => { this.base(p, c, b, tab); };
-    const tabs = [['Buy', go('Buy'), tab === 'Buy'], ['Stock', go('Stock'), tab === 'Stock'], ['Sell', go('Sell'), tab === 'Sell']]; if (deepMode()) tabs.unshift(['Orders', go('Orders'), tab === 'Orders']); if (!G.solo) tabs.push(['Crew', go('Crew'), tab === 'Crew']); const items = [], sel = p.menu ? p.menu.sel : 0;
+    const tabs = [['Buy', go('Buy'), tab === 'Buy'], ['Stock', go('Stock'), tab === 'Stock'], ['Sell', go('Sell'), tab === 'Sell']]; if (deepMode()) tabs.unshift(['Orders', go('Orders'), tab === 'Orders']); if (!G.S.solo) tabs.push(['Crew', go('Crew'), tab === 'Crew']); const items = [], sel = p.menu ? p.menu.sel : 0;
     if (tab === 'Orders') for (const o of G.orders) { const mine = c.inv.filter((q) => q.id === o.id), n = min(o.n - o.got, (b.bag[o.id] || 0) + mine.length), name = DEF[o.id].name.toLowerCase(); items.push({ ic: o.id, n: o.n + ' ' + name, d: o.got + ' of ' + o.n + ' handed over', r: '+' + o.pay, off: n ? '' : 'Bring home ' + name + (o.far ? '. Look deeper down' : ''), f: () => { for (const q of mine) deposit(c, b, q); deliver(b, o); again(); this.refresh(); } }); }
-    else if (tab === 'Buy') for (const k of BUY) { const d = DEF[k]; if (!offered(k) || (deepMode() && k === 'COAL' && !G.home.COAL)) continue; const cost = ceil(d.value * (k === 'LORRY' ? 1.25 : 1)); items.push({ ic: k, n: d.name, d: d.desc, r: cost, off: locked(k) || (G.wealth[p.team] < cost ? 'Not enough coins' : ''), f: () => { G.wealth[p.team] -= cost; if (d.kind === 'vehicle') { spawn(k, b.x + 40, topY(b.x + 40, max(0, b.y - 40)), {}); say(p.team, d.name + ' delivered outside'); } else if (c.inv.length < slots(c)) give(c, k).old = 1; else put(b.bag, k); snd('coin'); again(); this.refresh(); } }); }
+    else if (tab === 'Buy') for (const k of BUY) { const d = DEF[k]; if (!offered(k) || (deepMode() && k === 'COAL' && !G.home.COAL)) continue; const cost = ceil(d.value * (k === 'LORRY' ? 1.25 : 1)); items.push({ ic: k, n: d.name, d: d.desc, r: cost, off: locked(k) || (G.wealth[p.team] < cost ? 'Not enough coins' : ''), f: () => { G.wealth[p.team] -= cost; if (d.kind === 'vehicle') { spawn(k, b.x + 40, topY(b.x + 40, max(0, b.y - 40)), {}); say(p.team, d.name + ' delivered outside'); } else { noteBought(k); if (c.inv.length < slots(c)) give(c, k).old = 1; else put(b.bag, k); } snd('coin'); again(); this.refresh(); } }); }
     else if (tab === 'Stock') { for (const k in b.bag) items.push({ ic: k, n: DEF[k].name, d: 'Take one', r: b.bag[k], off: c.inv.length >= slots(c) ? 'Your pack is full' : '', f: () => { put(b.bag, k, -1); give(c, k).old = 1; again(); this.refresh(); } }); for (const o of c.inv) items.push({ ic: o.id, n: 'Put away ' + D(o).name.toLowerCase(), d: 'Leave it in the hut', r: '↓', f: () => { if (o.id === 'INTAKE' || o.id === 'OUTLET') return; deposit(c, b, o); again(); this.refresh(); } }); }
-    else if (tab === 'Sell') { for (const o of c.inv) if (D(o).value && o.id !== 'KIT') items.push({ ic: o.id, n: 'Sell ' + D(o).name.toLowerCase(), d: 'From your pack', r: '+' + priceOf(o.id), f: () => { deposit(c, b, o); sell(b, o.id, 1); again(); this.refresh(); } }); for (const k in b.bag) if (DEF[k].value) items.push({ ic: k, n: 'Sell ' + DEF[k].name.toLowerCase(), d: b.bag[k] + ' in the hut', r: '+' + priceOf(k), f: () => { sell(b, k, 1); again(); } }); }
+    else if (tab === 'Sell') { for (const o of c.inv) if (D(o).value && o.id !== 'KIT') items.push({ ic: o.id, n: 'Sell ' + D(o).name.toLowerCase(), d: 'From your pack', r: '+' + saleOf(o.id, 1).coins, f: () => { deposit(c, b, o); sell(b, o.id, 1); again(); this.refresh(); } }); for (const k in b.bag) if (DEF[k].value) items.push({ ic: k, n: 'Sell ' + DEF[k].name.toLowerCase(), d: b.bag[k] + ' in the hut', r: '+' + saleOf(k, 1).coins, f: () => { sell(b, k, 1); again(); } }); }
     else { const n = objs.filter((q) => q.id === 'CREW' && alive(q) && q.team === p.team).length; items.push({ ic: PORT[p.team], n: 'Hire a miner', d: n + ' of 8 in the crew', r: 25, off: n >= 8 ? 'The hut is full' : G.wealth[p.team] < 25 ? 'Not enough coins' : '', f: () => { G.wealth[p.team] -= 25; const q = newCrew(p.team, b.x + 24, topY(b.x + 24, max(0, b.y - 40)), { col: p.team }); say(p.team, q.name + ' joins the crew'); again(); } }); }
     const it = items.map((q) => (q.ic instanceof HTMLCanvasElement ? { ...q, ic: (() => { const e = $('canvas', 'ico'); e.width = e.height = 22; e.getContext('2d').drawImage(q.ic, 0, 0); return e; })() } : q));
     this.open(p, { title: placeName(), tabs, items: it, sel, list: tab === 'Orders' ? 1 : 0, foot: tab === 'Orders' ? () => 'Orders filled: ' + G.deals + '.' + nextHouse() : w, none: tab === 'Stock' ? 'The hut is empty.' : 'Nothing to sell.' });
@@ -4027,8 +4040,8 @@ function begin(id) { demo = false; UI.mapOn = false; newGame(id, { players: SCEN
 function pack(a) { const out = []; let i = 0; while (i < a.length) { const v = a[i]; let n = 1; while (i + n < a.length && a[i + n] === v) n++; i += n; out.push(v); while (n > 127) { out.push((n & 127) | 128); n >>= 7; } out.push(n); } let s = ''; for (let k = 0; k < out.length; k += 8192) s += String.fromCharCode.apply(null, out.slice(k, k + 8192)); return btoa(s); }
 function unpack(s, a) { const b = atob(s); let i = 0, k = 0; while (k < b.length) { const v = b.charCodeAt(k++); let n = 0, q = 0, c; do { c = b.charCodeAt(k++); n |= (c & 127) << q; q += 7; } while (c & 128); a.fill(v, i, i + n); i += n; } return i === a.length; }
 function saveGame() {
-  if (!G || demo || G.melee || (G.over && G.over !== 1)) return false; for (const o of objs) if (o.id === 'CHUNK' && !o.gone) { stampChunk(o); kill(o); }
-  const skip = new Set(['px', 'py', 'dx', 'dy', 'path', 'in', 'spr', 'foot']), L = objs.filter((o) => !o.gone && o.id !== 'METEOR').map((o) => { const c = {}; for (const k in o) if (!skip.has(k)) c[k] = k === 'inv' ? o.inv.map((i) => i.u) : o[k]; return c; });
+  if (!G || demo || G.melee || (G.over && G.over !== 1)) return false;
+  const skip = new Set(['px', 'py', 'dx', 'dy', 'path', 'in', 'spr', 'foot']), L = objs.filter((o) => !o.gone && o.id !== 'METEOR').map((o) => { const c = {}; for (const k in o) if (!skip.has(k)) c[k] = k === 'inv' ? o.inv.map((i) => i.u) : k === 'm' && o.id === 'CHUNK' ? pack(o.m) : o[k]; return c; });
   const g = {}; for (const k of Object.keys(G)) if (!['players', 'goals', 'log', 'S'].includes(k)) g[k] = G[k]; g.done = G.goals.map((q) => q.done || 0); g.cur = G.players.map((p) => p.cur);
   const ok = store('save:' + G.id, { g, L, tick, uidN, decos, w: W, h: H, mat: pack(mat), bg: pack(bg) }); if (ok) store('has:' + G.id, 1); return ok;
 }
@@ -4036,7 +4049,7 @@ function loadGame(id) {
   const s = store('save:' + id); if (!s || !s.mat) return false;
   try {
     demo = false; const S = SCEN[id]; S.seed = s.g.seed; allocLand(s.w, s.h); layerPaint(S); if (!unpack(s.mat, mat) || !unpack(s.bg, bg)) throw 0; objs = []; byId = new Map(); plats = []; parts = []; drops = []; burning = []; burnT.clear(); decos = s.decos; tick = s.tick; uidN = s.uidN;
-    for (const o of s.L) { o.px = o.x; o.py = o.y; if (o.id === 'CREW') o.in = blankIn(); objs.push(o); byId.set(o.u, o); if (o.id === 'CASE') plats.push(o); } for (const o of objs) if (o.inv) o.inv = o.inv.map(O).filter(Boolean);
+    for (const o of s.L) { o.px = o.x; o.py = o.y; if (o.id === 'CREW') o.in = blankIn(); if (o.id === 'CHUNK') { const m = new Uint8Array(o.cw * o.chh); if (!unpack(o.m, m)) throw 0; Object.assign(o, { m }, chunkLooks(m, o.cw, o.chh, o.x, o.y0)); } objs.push(o); byId.set(o.u, o); if (o.id === 'CASE') plats.push(o); } for (const o of objs) if (o.inv) o.inv = o.inv.map(O).filter(Boolean);
     const { done, cur, ...g } = s.g; G = Object.assign(Object.create(GAME), newState(), g, { log: [], players: cur.map((u, i) => ({ i, team: 0, cur: u, cam: { x: 0, y: 0 }, vw: 400, vh: 240, menu: null, place: null })) }); Object.defineProperty(G, 'S', { value: S, enumerable: false }); G.goals = S.goals(); G.goals.forEach((q, i) => (q.done = done[i])); pathInit(); SL = null; slVer = -1; for (const o of objs) if (D(o).kind === 'building' && !o.gone) layBed(o); sortGear(); // saves from before there were foundations
     for (let i = 0; i < N; i++) if (MOVER[mat[i]] && !SOLID[mat[i]]) { act[i] = 1; qa[qn++] = i; } UI.mapOn = false; resize(); UI.build(); for (const p of G.players) { const c = O(p.cur); if (c && c.inside) UI.building(p, c, O(c.inside)); } acc = 0; last = 0; return true;
   } catch (e) { console.error(e); store('has:' + id, null); UI.title(); return false; }

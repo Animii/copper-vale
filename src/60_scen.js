@@ -233,6 +233,7 @@ function stepGame() {
   stepFlow(); stepBurn(); stepFx(); stepDeco(); if (G.plus) stepClaim();
   if (G.plus && !G.S.noon) G.time = (G.time + 1 / 21000) % 1;
   for (let i = G.respawn.length - 1; i >= 0; i--) { const r = G.respawn[i]; if (tick >= r.at) { G.respawn.splice(i, 1); reviveFor(r); } }
+  if (tick % 50 === 0) trimBought();
   if (G.melee) stepMelee(); else if (tick % 12 === 0) stepGoals();
 }
 // Whatever reaches the bottom of the sky is gone. Pump hoses are reeled back in, a pump is useless without them.

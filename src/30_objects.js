@@ -563,7 +563,7 @@ function stepBuilding(o, d) {
 const dockAt = (v, team) => objs.find((h) => (D(h).base || D(h).dock) && ready(h) && !h.gone && h.team === team && v.y > h.y - (D(h).dock ? 34 : 80) && v.y < h.y + 30 && (abs(h.x - v.x) < D(h).w / 2 + (D(h).dock ? 24 : 45) || (D(h).dock && shaftOf(h) && abs(shaftOf(h).x - v.x) < 52)));
 function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (!D(h).base) continue; homeGot(h, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('stow', h.x, h.y); return n; }
 // Goods bought at the hut can be sold back for what they cost, but that is a refund, not income: it never counts towards a coin goal.
-const stockOf = (id, held) => { let n = 0; for (const o of objs) if (!o.gone) { if (o.id === id && (!held || o.cont)) n++; if (o.bag) n += o.bag[id] || 0; } return n; };
+const stockOf = (id, held) => { let n = (G.down || []).filter((q) => q.id === id).length; for (const o of objs) if (!o.gone) { if (o.id === id && (!held || o.cont)) n++; if (o.bag) n += o.bag[id] || 0; } return n; };
 const boughtOf = (id) => (G.stats.bought && G.stats.bought[id]) || 0;
 function noteBought(id) { const b = G.stats.bought || (G.stats.bought = {}); b[id] = (b[id] || 0) + 1; }
 function trimBought() { for (const id in G.stats.bought || {}) { const n = min(boughtOf(id), stockOf(id)); if (n) G.stats.bought[id] = n; else delete G.stats.bought[id]; } } // used up: no longer there to sell back

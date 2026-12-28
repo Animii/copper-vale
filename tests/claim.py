@@ -2,10 +2,7 @@
 from pw import *
 import sys
 only = sys.argv[1:]
-g = Game(390, 844, True, 3); bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i, flush=True)
-    if not v: bad.append(n)
+g = Game(390, 844, True, 3)
 g.ev("""(()=>{ window.lab=(b)=>{UI.hud(true); const e=document.querySelector('.act.'+b); return e.classList.contains('off')?'':e.firstChild.textContent;}; window.tapB=(b)=>{RAW[0].hit[b]=1; run(1);};
  window.run=(n,x=0,y=0,f)=>{ RAW[0].tx=x; RAW[0].ty=y; for(let i=0;i<n;i++){ if(f&&f(i)) break; for(const p of G.players) feed(p); stepGame(); } RAW[0].tx=RAW[0].ty=0; };
  window.box=(a,b,c,d,m=AIR)=>{for(let y=b;y<d;y++) for(let x=a;x<c;x++) setM(x,y,m);};
@@ -128,4 +125,4 @@ if part("call"):
     r3 = T("scene('vale'); room(640,ORE,120,40); give(C,'PLUNGER'); C.x=850; tapB('item'); run(12); box(785,700,900,740); C.x=790; C.y=740; C.dir=-1; C.inv=[]; give(C,'FLINT'); run(2); L=[lab('item')]; tapB('item'); run(50); const o=objs.find(o=>o.id==='FLINT'); L.push(!!o&&!o.wire&&o.fuse>0); return L;".replace("L=[","const L=["))
     ok("a box one level up does not hold back a charge down here", r3 == ["Drill in", True], r3)
     ok("box too close: a warning, it can be moved, the charges stay wired", "very close" not in rb[3] and r2[0] == 1 and r2[1] == "Blast 1" and "very close" in r2[2] and r2[3] == "Pick up box" and r2[4] == 0 and r2[5] == "PLUNGER" and "wired again" in r2[6] and r2[7] == 1 and r2[8] == "Blast 1" and r2[9] == "" and r2[10] and r2[11] > 3, [rb, r2])
-print("failed", bad, g.err[:3]); g.close()
+g.close()

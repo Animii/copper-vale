@@ -2,10 +2,7 @@
 from pw import *
 import sys; sys.stdout.reconfigure(encoding="utf-8")
 only = sys.argv[1:]
-g = Game(390, 844, True, 3); bad = []
-def ok(n, v, i=""):
-    print("PASS" if v else "FAIL", n, i, flush=True)
-    if not v: bad.append(n)
+g = Game(390, 844, True, 3)
 g.ev("""(()=>{ window.run=(n,x=0,y=0,f)=>{ RAW[0].tx=x; RAW[0].ty=y; for(let i=0;i<n;i++){ G.wind=55; if(f&&f(i)) break; for(const p of G.players) feed(p); stepGame(); } RAW[0].tx=RAW[0].ty=0; };
  window.box=(a,b,c,d,m=AIR)=>{ if(a>c)[a,c]=[c,a]; for(let y=b;y<d;y++) for(let x=a;x<c;x++) if(mat[x+y*W]!==GRANITE) setM(x,y,m); };
  window.tip=()=>{UI.hud(true); const e=document.querySelector('.tip'); return e.style.display==='none'?'':e.textContent;}; window.goal=()=>{UI.hud(true);return document.querySelector('.goal').textContent;};
@@ -72,6 +69,8 @@ if part("window"):
     print("from the hut", r); g.shot("mine_supply")
     r2 = T("run(700); return [G.down.length,D1.bag.PROP||0,HT.bag.PROP]")
     ok("supplies from the hut arrive in the depot", r2[0] == 0 and r2[1] >= 1 and r2[1] + r2[2] == 5, r2)
+    r3 = T("delete HT.bag.METAL; G.stats.bought={}; UI.depot(PL,C,D1,'Hut'); const it=PL.menu.items.find(e=>e.n==='Buy copper bar'); if(!it) return PL.menu.items.map(e=>e.n); G.wealth[0]=99; it.f(); const way=G.down.length; run(100); const mid=G.stats.bought.METAL; run(700); return [way,mid,D1.bag.METAL||0,G.stats.bought.METAL]")
+    ok("a bar bought down there is known as bought, on its way and after", r3 == [1, 1, 1, 1], r3)
 if part("crew"):
     r = T("mine(3); clearFloor(); CR.forEach(c=>c.job='haul'); for(let i=0;i<18;i++) spawn('IRON',q0.x-d1*(60+i*5),F1-2); let dug=0; const f=digCircle; digCircle=function(x,y,r,c){ const q=f(x,y,r,c); if(c&&c.id==='CREW'&&!G.isPlayer(c)) dug+=q.n; return q; }; const t0=tick; run(9000,0,0,()=>(G.home.IRON||0)>=18); digCircle=f; return [tick-t0,G.home.IRON,G.stats.lifted,dug,CR.map(c=>round(c.hp))]")
     ok("haulers bring ore to the depot, not all the way up", r[1] == 18 and r[2] >= 12 and not r[3] and min(r[4]) > 90, r)
@@ -89,4 +88,4 @@ if part("train"):
 if part("goals"):
     r = T("mine(1); clearFloor(); G.home.ORE=10; q0.found=1; run(60); const a=goal(); G.home.IRON=40; run(60); const b=goal(); G.home.CRYS=25; G.home.SUNG=40; run(60); const c=goal(); G.deals=10; run(60); const d=goal(); UI.modal=null; document.querySelectorAll('.sheet').forEach(e=>e.remove()); return [a,b,c,d,G.won]")
     ok("the goals follow each other and end", "iron" in r[0] and "crystal" in r[1] and "orders" in r[2] and "All goals" in r[3], r)
-print("failed", bad, g.err[:3]); g.close()
+g.close()

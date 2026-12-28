@@ -41,6 +41,7 @@ function stepChunk(o) {
   for (let k = 0; k < n; k++) {
     const ny = o.y + o.vy / n;
     if (floor(ny) !== floor(o.y)) {
+      if (isVoid() && ny + o.chh >= H - 1) { kill(o); return; }
       let hits = 0, X = round(o.x), Y = floor(ny);
       for (const [a, b] of o.foot) if (solid(X + a, Y + b) || Y + b >= H - 1) hits++;
       if (hits > max(1, o.foot.length * 0.06) || Y > H) {
@@ -98,7 +99,7 @@ function pathInit() { const w = ceil(W / PG), h = ceil(H / PG), n = w * h; PF = 
 function cellKind(i) { // 0 blocked, 1 supported, 2 open air, 3 diggable, 4 water
   const P = PF; if (P.kst[i] === P.run) return P.kind[i];
   P.kst[i] = P.run; const gx = i % P.w, gy = (i / P.w) | 0, y = gy * PG + PG; let x = gx * PG + 4, yy = y, k = 0;
-  if (x > 8 && x < W - 8 && y > 22 && y < H - 2) {
+  if (x > 8 && x < W - 8 && y > 22 && y < H - (isVoid() ? 12 : 2)) {
     let free = false; find: for (const a of [0, 3, -3]) for (const s of [0, -3, 3, -6]) if (bodyFree(x + a, y + s)) { free = true; x += a; yy = y + s; break find; }
     if (free) {
       const m = matAt(x, yy - 8), low = matAt(x, yy - 1), under1 = matAt(x, yy + 3); k = m === LAVA || low === LAVA || under1 === LAVA ? 0 : LIQ[m] ? 4 : 2;

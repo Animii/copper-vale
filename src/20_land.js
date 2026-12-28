@@ -107,6 +107,7 @@ function reach(i, dir, m, R) {
   return -1;
 }
 let flowTick = 0;
+const isVoid = () => !!G.S.solid; // floating islands: nothing below them to land on
 function stepFlow(cap = 26000) {
   flowTick++;
   const src = qa, n = qn;
@@ -128,7 +129,7 @@ function stepFlow(cap = 26000) {
       if (!bg[i] && y < H && hash(i, flowTick) < 0.02 && mat[i] === GAS) { mat[i] = AIR; dirty(x, y); }
       continue;
     }
-    if (y >= H - 1) continue;
+    if (y >= H - 1) { if (isVoid()) setM(x, y, AIR); continue; }
     if (lighter(mat[i + W], m)) {
       let j = i + W, fall = m === SNOW ? 1 : 4;
       while (--fall > 0 && j + W < N && lighter(mat[j + W], m)) j += W;

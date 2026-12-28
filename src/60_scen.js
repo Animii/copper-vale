@@ -155,7 +155,7 @@ const GAME = {
   isPlayer(c) { return this.players.some((p) => p.cur === c.u); },
   controlled(c) { return this.players.some((p) => p.cur === c.u); },
   onDeath(c) {
-    const p = this.players.find((q) => q.cur === c.u);
+    const p = this.players.find((q) => q.cur === c.u); if (p) UI.closeMenu(p);
     if (this.melee) { this.lives[c.team]--; if (this.lives[c.team] > 0) this.respawn.push({ team: c.team, at: tick + 70, p: p ? p.i : -1, name: c.name }); else if (p) say(c.team, 'Out of lives'); return; }
     if (p) { const n = nextCrew(p, 1); if (n) selectCrew(p, n); else this.respawn.push({ team: c.team, at: tick + 80, p: p.i }); }
   },
@@ -170,6 +170,7 @@ function nextCrew(p, dir = 1) {
   const i = L.findIndex((c) => c.u === p.cur); if (i < 0) return L[0]; return L.length > 1 ? L[(i + dir + L.length) % L.length] : null;
 }
 function selectCrew(p, c) {
+  UI.closeMenu(p);
   const o = O(p.cur); if (o) { o.in = blankIn(); o.charge = 0; o.path = null; o.wait = 0; } p.cur = c.u; c.path = null; c.only = null; c.in = blankIn(); p.menu = null; p.place = null; p.span = null; c.mark = tick + 40;
   if (c.inside) { const b = O(c.inside); if (b) UI.building(p, c, b); } UI.refresh();
 }
@@ -224,6 +225,7 @@ function stepGame() {
       case 'meteor': stepMeteor(o); break;
     }
   }
+  if (isVoid()) stepVoid();
   // Resting items that are never on the grid keep the list compact.
   if (tick % 4 === 0) objs = objs.filter((o) => !o.gone);
   stepFlow(); stepBurn(); stepFx(); stepDeco();
@@ -231,9 +233,22 @@ function stepGame() {
   for (let i = G.respawn.length - 1; i >= 0; i--) { const r = G.respawn[i]; if (tick >= r.at) { G.respawn.splice(i, 1); reviveFor(r); } }
   if (G.melee) stepMelee(); else if (tick % 12 === 0) stepGoals();
 }
+// Whatever reaches the bottom of the sky is gone. Pump hoses are reeled back in, a pump is useless without them.
+function stepVoid() {
+  for (const o of objs) {
+    if (o.gone || o.cont || o.y < H - 2) continue;
+    const k = D(o).kind, pump = (o.id === 'INTAKE' || o.id === 'OUTLET') && O(o.of);
+    if (pump) { o.x = o.px = pump.x; o.y = o.py = pump.y - 4; o.vx = o.vy = 0; o.rest = false; }
+    else if (k === 'crew') { if (alive(o)) hurt(o, 999, -1, 'fall'); else kill(o); }
+    else if (k === 'item' || k === 'vehicle' || k === 'digger') kill(o);
+  }
+}
 function reviveFor(r) {
   if (G.melee) { let x = 0; for (let t = 0; t < 60; t++) { x = rr(60, W - 60); const y = topY(x); if (!LIQ[matAt(x, y - 3)] && y > 60 && !objs.some((o) => o.id === 'CREW' && alive(o) && abs(o.x - x) < 120)) break; } const c = newCrew(r.team, x, topY(x), { col: r.team, name: r.name, shield: tick + 70 }); if (r.p >= 0) selectCrew(G.players[r.p], c); return; }
-  const b = baseOf(r.team), p = G.players[r.p]; if (!b) { endGame(false, 'No crew and no hut left.'); return; }
+  const b = baseOf(r.team), p = G.players[r.p], free = p && nextCrew(p); if (free) { selectCrew(p, free); return; }
+  // The other player is still on their feet: wait for a hut, or for coins.
+  if ((!b || (!G.plus && G.wealth[r.team] < 25)) && objs.some((c) => c.id === 'CREW' && c.team === r.team && alive(c))) { if (!r.told) say(r.team, 'Player ' + (r.p + 1) + (b ? ' returns once there are 25 coins' : ' returns once there is a hut')); r.told = 1; r.at = tick + 80; G.respawn.push(r); return; }
+  if (!b) { endGame(false, 'No crew and no hut left.'); return; }
   if (G.wealth[r.team] >= 25) G.wealth[r.team] -= 25; else if (!G.plus) { endGame(false, 'No crew left, and no coins to hire anyone.'); return; } else G.wealth[r.team] = 0;
   const c = newCrew(r.team, b.x, b.y); if (p) selectCrew(p, c); say(r.team, c.name + ' joins the crew');
 }

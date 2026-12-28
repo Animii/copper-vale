@@ -1,7 +1,6 @@
 """Dig and blast around a lift and a hut: they must stay level, and a lorry must still get from one to the other."""
 
 from pw import *
-import os
 
 g = Game(844, 390, True, 2)
 MK = """(()=>{ window.C=O(G.players[0].cur); for(const o of objs) if(o.id==='CREW'&&o!==C) kill(o);

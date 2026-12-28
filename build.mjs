@@ -1,5 +1,6 @@
 // Joins src/ and the picked sounds into one self-contained index.html, and makes audition.html,
 // the page for choosing sounds. Run: node build.mjs
+// node build.mjs --check writes nothing and fails if index.html does not match src/ any more.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,6 +55,13 @@ ${extra}</script>
 </html>
 `;
 const save = (f, html) => {
+  if (process.argv.includes('--check')) {
+    if (f !== 'index.html') return; // the only built file in the repository
+    if (existsSync(join(root, f)) && read(f) === html) return console.log(f, 'is up to date');
+    console.error(f, 'does not match src/. Run: npm run build');
+    process.exitCode = 1;
+    return;
+  }
   writeFileSync(join(root, f), html);
   console.log(f, Math.round(html.length / 1024) + ' KB');
 };

@@ -1,8 +1,11 @@
 """Watch crew orders work alone for ten minutes per seed and list where they get stuck."""
 
+import collections
+import os  # URLARG: compare with another build
+import sys
+
+import pw
 from pw import *
-import sys, collections
-import os, pw  # URLARG: compare with another build
 
 if os.environ.get("BUILD"):
     pw.URL = pathlib.Path(os.environ["BUILD"]).resolve().as_uri()

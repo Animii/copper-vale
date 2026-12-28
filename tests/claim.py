@@ -1,7 +1,8 @@
 """Deep Claim: layers, unlocks, the blasting box, roofs and props, chutes, rails, the train, orders and the town."""
 
-from pw import *
 import sys
+
+from pw import *
 
 only = sys.argv[1:]
 g = Game(390, 844, True, 3)

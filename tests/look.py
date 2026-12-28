@@ -1,5 +1,6 @@
-from pw import *
 import sys
+
+from pw import *
 
 g = Game()
 g.p.wait_for_timeout(1500)

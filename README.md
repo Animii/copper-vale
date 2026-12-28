@@ -31,7 +31,7 @@ Blasted a pit too deep to climb out of? Call the lift from down there: the cage 
 
 ## Working on it
 
-`src/` holds the parts in load order. `node build.mjs` joins them into `index.html`.
+`src/` holds the parts in load order. `node build.mjs` joins them into `index.html`. Setup, commands and the patterns to follow are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | File                    | What is in it                                                           |
 | ----------------------- | ----------------------------------------------------------------------- |
@@ -59,4 +59,4 @@ Blasted a pit too deep to climb out of? Call the lift from down there: the cage 
 
 `tests/audition.py` checks that every scene plays its sound with all five takes.
 
-Tests need Python and Playwright: `python tests/tutorial.py` plays the tutorial with real key presses, `tests/feel.py` measures movement, `tests/skills.py`, `tests/systems.py`, `tests/bots.py`, `tests/mobile.py` and `tests/flow.py` cover the rest. `tests/claim.py` and `tests/mine.py` are for Deep Claim.
+`npm test` runs the tests, see [CONTRIBUTING.md](CONTRIBUTING.md#tests).

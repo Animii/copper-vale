@@ -2811,7 +2811,7 @@ function cellColor(x, y) {
     const c = mul(T[TUNNEL][t], l);
     return m === GAS ? mixA(c, TEX[GAS][t], 0.34) : c;
   }
-  let c = T[m][t];
+  const c = T[m][t];
   if (LIQ[m]) {
     const top = !LIQ[up] && !SOLID[up];
     if (m === LAVA) return top ? 0xffa8f4ff : c;
@@ -3075,21 +3075,6 @@ function digCircle(cx, cy, r, by) {
     }
   if (n) freeStuck(cx, cy, r + 1, 0);
   return { stop, n };
-}
-function digRect(x0, y0, x1, y1, by) {
-  let n = 0,
-    stop = 0;
-  for (let y = y0; y < y1; y++)
-    for (let x = x0; x < x1; x++) {
-      const m = matAt(x, y);
-      if (!SOLID[m]) continue;
-      if (DIGF[m]) {
-        setM(x, y, AIR);
-        n++;
-      } else stop = m;
-    }
-  if (n) freeStuck((x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) / 2 + 2, 0);
-  return { n, stop };
 }
 function blastLand(cx, cy, r) {
   const got = {},
@@ -3357,6 +3342,7 @@ const topY = (x, from = 0) => {
 // --------------------------------------------------------------- objects
 // Everything in the valley is an object: a lump of coal, a tree, a hut, a
 // miner. References between objects are ids, so a save is plain data.
+/* exported G, tick, objs, byId, parts, drops -- other files assign them */
 let G = null,
   tick = 0,
   objs = [],
@@ -3865,7 +3851,6 @@ function stepFire(o, d) {
     else kill(o);
   }
 }
-const buildLoss = [];
 function hurtBuilding(o, n, by) {
   if (o.con < 100) {
     o.con = max(1, o.con - n * 0.6);
@@ -4064,7 +4049,6 @@ function stepItem(o, d) {
 function strike(o, d, v) {
   for (const c of objs) {
     if (c.gone || c.cont || c === o) continue;
-    const k = D(c);
     if (c.id === 'CREW') {
       if (c.u === o.by && o.fresh) continue;
       if (c.inside || c.act === 'dead' || abs(c.x - o.x) > 6 || o.y < c.y - 20 || o.y > c.y + 2) continue;
@@ -4101,7 +4085,7 @@ function contact(o, d, v) {
   return false;
 }
 function burst(o) {
-  const { x, y, team, by } = o,
+  const { x, y, by } = o,
     h = D(o).h,
     big = o.big || 0; // one of many charges on one box hits harder
   kill(o);
@@ -4144,8 +4128,7 @@ function stepVehicle(o, d) {
     stepFire(o, d);
     if (o.gone) return;
   }
-  const wet = liquid(o.x, o.y - 4),
-    load = 1 + (o.bag ? bagN(o.bag) / 90 : 0);
+  const wet = liquid(o.x, o.y - 4);
   let a = footing(o.x - d.ww, o.y, 9),
     b = footing(o.x + d.ww, o.y, 9);
   const c = footing(o.x, o.y, 5);
@@ -4736,7 +4719,7 @@ function stepBuilding(o, d) {
   if (d.make) {
     if (!o.job) {
       const q = (o.queue || [])[0];
-      let r = q !== undefined ? d.make[q] : (o.bag.IRON ? d.make.slice().reverse() : d.make).find((m) => m.auto && hasAll(o.bag, m.need));
+      const r = q !== undefined ? d.make[q] : (o.bag.IRON ? d.make.slice().reverse() : d.make).find((m) => m.auto && hasAll(o.bag, m.need));
       if (r && hasAll(o.bag, r.need)) {
         for (const k in r.need) put(o.bag, k, -r.need[k]);
         o.job = { i: d.make.indexOf(r), t: 0 };
@@ -6604,8 +6587,8 @@ function stepCrew(c) {
         break;
       }
       const sp = PHY.dig * (1 + rank(c) * 0.07) * (plus ? 1.35 : 1);
-      let ix = I.x,
-        iy = I.y;
+      const iy = I.y;
+      let ix = I.x;
       if (ix) c.dir = ix;
       if (!ix && iy <= 0) ix = c.dir;
       const vx = ix * sp,
@@ -7195,9 +7178,9 @@ function stepChunk(o) {
         kill(o);
         return;
       }
-      let hits = 0,
-        X = round(o.x),
+      const X = round(o.x),
         Y = floor(ny);
+      let hits = 0;
       for (const [a, b] of o.foot) if (solid(X + a, Y + b) || Y + b >= H - 1) hits++;
       if (hits > max(1, o.foot.length * 0.06) || Y > H) {
         for (let y = o.chh - 1; y >= 0; y--)
@@ -7532,7 +7515,7 @@ function findPath(x0, y0, x1, y1, o = {}) {
         if (a < 1 || b < 1 || a >= w - 1 || b >= P.h) continue;
         const j = a + b * w;
         if (P.cl[j] === P.run) continue;
-        let k = cellKind(j);
+        const k = cellKind(j);
         if (!k && j !== goal) continue;
         let c = dx && dy ? 1.4 : 1,
           air = 0;
@@ -11799,8 +11782,9 @@ SCEN.claim = {
     });
   },
   setup() {
-    const { COAL: _, ...bag } = goodsStart;
-    camp(this.start, 3, { ...bag, KIT: 2, WOOD: 10 });
+    const bag = { ...goodsStart, KIT: 2, WOOD: 10 };
+    delete bag.COAL;
+    camp(this.start, 3, bag);
     plant(40, [0, 1, 2, 3], 20, W - 20, [[656, 800]]);
     spawn('LORRY', 796, topY(796));
     batsIn(14);
@@ -12234,7 +12218,6 @@ const LABEL = [
   { dig: 'E', throw: 'Q', use: 'F', item: 'X', jump: 'Space', next: 'R', crew: 'Tab' },
   { dig: ',', throw: '.', use: '/', item: 'R-Shift', jump: 'Enter', next: 'M', crew: 'N' },
 ];
-const BTN = ['left', 'right', 'up', 'down', 'jump', 'dig', 'throw', 'use', 'item'];
 const mkRaw = () => ({ down: {}, hit: {}, tx: 0, ty: 0, touch: {}, pad: {} });
 const RAW = [mkRaw(), mkRaw()];
 let TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
@@ -12447,7 +12430,6 @@ const $ = (t, cl, h, on) => {
     });
   return e;
 };
-const iconURL = {};
 function icon(id, s = 0) {
   // small canvas copy of a sprite
   const c = $('canvas', 'ico'),
@@ -12472,6 +12454,7 @@ function icon(id, s = 0) {
   }
   return c;
 }
+/* exported demo -- 80_main.js assigns it */
 let PORT = [],
   demo = false;
 function roomFor(a, b) {
@@ -13499,7 +13482,6 @@ const UI = {
         r: cur ? 'You' : other ? 'Player ' + (2 - p.i) : 'Take over',
         f: () => {
           if (!other && !cur) {
-            const w = p.menu;
             this.closeMenu(p);
             selectCrew(p, c);
           }
@@ -13580,8 +13562,7 @@ const UI = {
       cur = this.cur = id;
       for (const k in rows) rows[k].classList.toggle('on', k === id);
       const S = SCEN[id],
-        sv = store('has:' + id),
-        melee = S.melee;
+        sv = store('has:' + id);
       info.innerHTML = '';
       info.append($('h2', '', S.name), $('p', '', S.desc));
       const op = $('div', 'ops'),
@@ -13935,7 +13916,7 @@ function buildSkyArt() {
   const f = (x, y, s) => noise(x / s, y / (s * 0.55), w / s, 90);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      let v = f(x, y, 128) * 0.45 + f(x, y, 64) * 0.27 + f(x, y, 32) * 0.16 + f(x, y, 16) * 0.12;
+      const v = f(x, y, 128) * 0.45 + f(x, y, 64) * 0.27 + f(x, y, 32) * 0.16 + f(x, y, 16) * 0.12;
       const u = f(x + 3, y + 4, 64) * 0.5 + f(x + 3, y + 4, 32) * 0.5,
         e = smooth(clamp(y / 30, 0, 1)) * smooth(clamp((h - y) / 60, 0, 1));
       const a = clamp((v - 0.47) * 6, 0, 1) * e;
@@ -14645,9 +14626,9 @@ function drawView(p) {
     const v = O(me0.tgt),
       a = v.aim ?? 0.9,
       d = v.dir || 1;
+    const ax = d * cos(a) * 6.4;
     let x = v.x + d * 6,
       y = v.y - 22,
-      ax = d * cos(a) * 6.4,
       ay = -sin(a) * 6.4;
     g.fillStyle = '#fff6c8';
     for (let k = 0; k < 100; k++) {

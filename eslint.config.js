@@ -18,9 +18,19 @@ const rules = {
 export default [
   { ignores: ['skybound/', 'index.html', 'audition.html', 'node_modules/'] },
   {
-    files: ['src/*.js', 'tools/audition.js'],
+    files: ['src/*.js'],
     languageOptions: { sourceType: 'script', ecmaVersion: 2024, globals: { ...globals.browser, ...shared } },
     // A name declared in its own file is also in the shared list, so redeclaring is checked across files by tools/globals.mjs instead.
+    rules: { ...rules, 'no-redeclare': 'off' },
+  },
+  {
+    // The sound review page runs after the game's files and swaps some of its functions for its own.
+    files: ['tools/audition.js'],
+    languageOptions: {
+      sourceType: 'script',
+      ecmaVersion: 2024,
+      globals: { ...globals.browser, ...shared, LIST: 'readonly', PICKED: 'readonly', stepGame: 'writable', saveGame: 'writable' },
+    },
     rules: { ...rules, 'no-redeclare': 'off' },
   },
   {

@@ -1,7 +1,8 @@
 """Only the Mine order digs. Everybody else uses the tunnels that are there."""
 
-from pw import *
 import sys
+
+from pw import *
 
 if len(sys.argv) > 1:
     import pw

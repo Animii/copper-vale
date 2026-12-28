@@ -1481,8 +1481,8 @@ function stepCrew(c) {
         break;
       }
       const sp = PHY.dig * (1 + rank(c) * 0.07) * (plus ? 1.35 : 1);
-      let ix = I.x,
-        iy = I.y;
+      const iy = I.y;
+      let ix = I.x;
       if (ix) c.dir = ix;
       if (!ix && iy <= 0) ix = c.dir;
       const vx = ix * sp,

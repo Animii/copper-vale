@@ -152,7 +152,7 @@ function cellColor(x, y) {
     const c = mul(T[TUNNEL][t], l);
     return m === GAS ? mixA(c, TEX[GAS][t], 0.34) : c;
   }
-  let c = T[m][t];
+  const c = T[m][t];
   if (LIQ[m]) {
     const top = !LIQ[up] && !SOLID[up];
     if (m === LAVA) return top ? 0xffa8f4ff : c;
@@ -416,21 +416,6 @@ function digCircle(cx, cy, r, by) {
     }
   if (n) freeStuck(cx, cy, r + 1, 0);
   return { stop, n };
-}
-function digRect(x0, y0, x1, y1, by) {
-  let n = 0,
-    stop = 0;
-  for (let y = y0; y < y1; y++)
-    for (let x = x0; x < x1; x++) {
-      const m = matAt(x, y);
-      if (!SOLID[m]) continue;
-      if (DIGF[m]) {
-        setM(x, y, AIR);
-        n++;
-      } else stop = m;
-    }
-  if (n) freeStuck((x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) / 2 + 2, 0);
-  return { n, stop };
 }
 function blastLand(cx, cy, r) {
   const got = {},

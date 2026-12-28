@@ -1,6 +1,8 @@
 """Which slopes a lorry climbs, and the way home from a sunken lift by touch: loam ramp and a slope dug by hand."""
 
-import sys, pathlib
+import pathlib
+import sys
+
 import pw
 from pw import *
 

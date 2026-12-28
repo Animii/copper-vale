@@ -1,7 +1,8 @@
 """Haulers and a deep mine: they ride the lift, fill the lorry, bring it up and put it back, and leave the cage to the player."""
 
-from pw import *
 import sys
+
+from pw import *
 
 if len(sys.argv) > 1 and sys.argv[1].endswith("html"):
     import pw

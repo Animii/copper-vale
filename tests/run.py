@@ -3,7 +3,14 @@
 Without names it runs every script that checks something on its own. Full output goes to tests/shots/<name>.log.
 """
 
-import argparse, concurrent.futures as cf, os, pathlib, re, subprocess, sys, time
+import argparse
+import concurrent.futures as cf
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 LOGS = HERE / "shots"

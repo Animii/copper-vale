@@ -1,7 +1,6 @@
 """Every list scrolls under a finger, wherever the finger lands."""
 
 from pw import *
-import sys
 
 for name, w, h in (("port", 360, 652), ("land", 740, 330)):
     g = Game(w, h, True, 3)

@@ -1,7 +1,8 @@
 """Play First Shift from start to end with nothing but key presses."""
 
-from pw import *
 import time
+
+from pw import *
 
 g = Game()
 g.start("first")

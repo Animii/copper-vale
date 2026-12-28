@@ -8,10 +8,10 @@
   "scripts": {
     "build": "node build.mjs",
     "lint": "eslint . && python -m ruff check",
-    "format": "prettier --write . && python -m ruff format",
+    "format": "prettier --write . && python -m ruff check --fix-only && python -m ruff format",
     "format:check": "prettier --check . && python -m ruff format --check",
     "check": "npm run lint && npm run format:check && node build.mjs --check",
-    "test": "python tests/run.py"
+    "test": "node build.mjs && python tests/run.py"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

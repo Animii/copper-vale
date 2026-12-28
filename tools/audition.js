@@ -61,8 +61,7 @@ const keepSave = () => {
 // -------------------------------------------------------- a stage to play on
 let X = 0,
   C = null,
-  S1 = null,
-  S2 = null;
+  S1 = null;
 const key = (b, on = 1) => {
     RAW[0].down[b] = on;
   },

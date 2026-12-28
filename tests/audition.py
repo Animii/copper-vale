@@ -1,9 +1,11 @@
 """The sound review page: every scene must play its own sound, with each take, through the real game code."""
 
-import pw, sys
+import sys
+
+import pw
+from playwright.sync_api import sync_playwright
 
 pw.URL = (pw.ROOT / "audition.html").as_uri() + "#all"
-from playwright.sync_api import sync_playwright
 
 W, H = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (1280, 800)
 pwr = sync_playwright().start()

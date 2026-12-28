@@ -1,6 +1,7 @@
 // --------------------------------------------------------------- objects
 // Everything in the valley is an object: a lump of coal, a tree, a hut, a
 // miner. References between objects are ids, so a save is plain data.
+/* exported G, tick, objs, byId, parts, drops -- other files assign them */
 let G = null,
   tick = 0,
   objs = [],
@@ -509,7 +510,6 @@ function stepFire(o, d) {
     else kill(o);
   }
 }
-const buildLoss = [];
 function hurtBuilding(o, n, by) {
   if (o.con < 100) {
     o.con = max(1, o.con - n * 0.6);
@@ -708,7 +708,6 @@ function stepItem(o, d) {
 function strike(o, d, v) {
   for (const c of objs) {
     if (c.gone || c.cont || c === o) continue;
-    const k = D(c);
     if (c.id === 'CREW') {
       if (c.u === o.by && o.fresh) continue;
       if (c.inside || c.act === 'dead' || abs(c.x - o.x) > 6 || o.y < c.y - 20 || o.y > c.y + 2) continue;
@@ -745,7 +744,7 @@ function contact(o, d, v) {
   return false;
 }
 function burst(o) {
-  const { x, y, team, by } = o,
+  const { x, y, by } = o,
     h = D(o).h,
     big = o.big || 0; // one of many charges on one box hits harder
   kill(o);
@@ -788,8 +787,7 @@ function stepVehicle(o, d) {
     stepFire(o, d);
     if (o.gone) return;
   }
-  const wet = liquid(o.x, o.y - 4),
-    load = 1 + (o.bag ? bagN(o.bag) / 90 : 0);
+  const wet = liquid(o.x, o.y - 4);
   let a = footing(o.x - d.ww, o.y, 9),
     b = footing(o.x + d.ww, o.y, 9);
   const c = footing(o.x, o.y, 5);
@@ -1380,7 +1378,7 @@ function stepBuilding(o, d) {
   if (d.make) {
     if (!o.job) {
       const q = (o.queue || [])[0];
-      let r = q !== undefined ? d.make[q] : (o.bag.IRON ? d.make.slice().reverse() : d.make).find((m) => m.auto && hasAll(o.bag, m.need));
+      const r = q !== undefined ? d.make[q] : (o.bag.IRON ? d.make.slice().reverse() : d.make).find((m) => m.auto && hasAll(o.bag, m.need));
       if (r && hasAll(o.bag, r.need)) {
         for (const k in r.need) put(o.bag, k, -r.need[k]);
         o.job = { i: d.make.indexOf(r), t: 0 };

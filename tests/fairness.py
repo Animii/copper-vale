@@ -1,6 +1,5 @@
 """Coin goals, saving while ground falls, the Classic lift without power, and hiring in First Shift."""
 
-import sys
 from pw import *
 
 g = Game()

@@ -230,8 +230,9 @@ SCEN.claim = {
     });
   },
   setup() {
-    const { COAL: _, ...bag } = goodsStart;
-    camp(this.start, 3, { ...bag, KIT: 2, WOOD: 10 });
+    const bag = { ...goodsStart, KIT: 2, WOOD: 10 };
+    delete bag.COAL;
+    camp(this.start, 3, bag);
     plant(40, [0, 1, 2, 3], 20, W - 20, [[656, 800]]);
     spawn('LORRY', 796, topY(796));
     batsIn(14);

@@ -8,7 +8,13 @@ g.close()
 A script exits with 1 if any check failed or a page reported an error, no matter how it ends.
 """
 
-import atexit, glob, os, pathlib, re, sys
+import atexit
+import glob
+import os
+import pathlib
+import re
+import sys
+
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

@@ -1,7 +1,8 @@
 """A mine with levels: the granite and its gaps, building underground, the depot, supplies, haulers, lorries and trains between shafts."""
 
-from pw import *
 import sys
+
+from pw import *
 
 sys.stdout.reconfigure(encoding="utf-8")
 only = sys.argv[1:]
@@ -37,7 +38,7 @@ if part("map"):
           G.gaps.forEach((q,i)=>{{ let open=0,cols=0; for(let x=12;x<W-12;x++){{ let g=0; for(let y=q.y-40;y<q.y+70;y++) if(mat[x+y*W]===GRANITE) g++; if(!g) {{ open++; if(Math.abs(x-q.x)>q.w+12) wall.push([i,x]); }} }} let free=1; for(let y=q.y-60;y<q.y+90;y++) for(let x=q.x-16;x<=q.x+16;x++) if(mat[x+y*W]===GRANITE) free=0; q.t=[open,free]; }});
           const near=(m,x,y0,y1,r)=>{{ let n=0; for(let y=y0;y<y1;y++) for(let X=Math.max(0,x-r);X<Math.min(W,x+r);X++) if(mat[X+y*W]===m) n++; return Math.round(n/YIELD_BLAST[m][1]); }};
           return {{ms:Math.round(ms),x:top,open:G.gaps.map(q=>q.t),wall:wall.slice(0,4),cop:[near(ORE,S0,300,880,150),near(ORE,S0,300,880,2000)],iron:[near(IRON,q0.x,890,1240,150),near(IRON,q0.x,890,1240,2000)],crys:near(CRYS,q1.x,890,1590,2000),sung:near(LODE,0,1500,2200,4000)}}""")
-        far = [abs(a - b) / 10 for a, b in zip(r["x"], r["x"][1:])]
+        far = [abs(a - b) / 10 for a, b in zip(r["x"], r["x"][1:], strict=False)]
         ok(
             f"map {seed}: three gaps, each somewhere else, the granite shut everywhere else",
             len(far) == 3 and min(far) > 36 and all(o[0] > 60 and o[1] for o in r["open"]) and not r["wall"],

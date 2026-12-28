@@ -1,7 +1,9 @@
 """Walk out of blast craters in low tunnels: many shapes, only one direction held."""
 
+import json
+import sys
+
 from pw import *
-import sys, json
 
 if len(sys.argv) > 1:
     import pw

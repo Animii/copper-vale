@@ -1,7 +1,6 @@
 """Falling out of Skylands, keys for two, windows that close, and one player down in a game for two."""
 
 from pw import *
-import sys
 
 g = Game()
 k = g.p.keyboard

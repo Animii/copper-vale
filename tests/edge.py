@@ -1,6 +1,7 @@
 """Pushing a lorry towards a shaft while the cage is away: it stops at the edge, the cage comes, on it goes."""
 
-import sys, pathlib
+import pathlib
+
 from pw import *
 
 src = pathlib.Path(__file__).with_name("deep.py").read_text(encoding="utf8").split('V = "window.V')[0]

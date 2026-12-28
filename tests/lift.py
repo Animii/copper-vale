@@ -1,7 +1,6 @@
 """The lift on a phone: getting on, riding with a sloppy thumb, the open shaft, getting out again."""
 
 from pw import *
-import sys
 
 g = Game(844, 390, True, 3)
 cdp = g.c.new_cdp_session(g.p)

@@ -51,7 +51,7 @@ function buildSkyArt() {
   const f = (x, y, s) => noise(x / s, y / (s * 0.55), w / s, 90);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      let v = f(x, y, 128) * 0.45 + f(x, y, 64) * 0.27 + f(x, y, 32) * 0.16 + f(x, y, 16) * 0.12;
+      const v = f(x, y, 128) * 0.45 + f(x, y, 64) * 0.27 + f(x, y, 32) * 0.16 + f(x, y, 16) * 0.12;
       const u = f(x + 3, y + 4, 64) * 0.5 + f(x + 3, y + 4, 32) * 0.5,
         e = smooth(clamp(y / 30, 0, 1)) * smooth(clamp((h - y) / 60, 0, 1));
       const a = clamp((v - 0.47) * 6, 0, 1) * e;
@@ -761,9 +761,9 @@ function drawView(p) {
     const v = O(me0.tgt),
       a = v.aim ?? 0.9,
       d = v.dir || 1;
+    const ax = d * cos(a) * 6.4;
     let x = v.x + d * 6,
       y = v.y - 22,
-      ax = d * cos(a) * 6.4,
       ay = -sin(a) * 6.4;
     g.fillStyle = '#fff6c8';
     for (let k = 0; k < 100; k++) {

@@ -68,7 +68,6 @@ const LABEL = [
   { dig: 'E', throw: 'Q', use: 'F', item: 'X', jump: 'Space', next: 'R', crew: 'Tab' },
   { dig: ',', throw: '.', use: '/', item: 'R-Shift', jump: 'Enter', next: 'M', crew: 'N' },
 ];
-const BTN = ['left', 'right', 'up', 'down', 'jump', 'dig', 'throw', 'use', 'item'];
 const mkRaw = () => ({ down: {}, hit: {}, tx: 0, ty: 0, touch: {}, pad: {} });
 const RAW = [mkRaw(), mkRaw()];
 let TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
@@ -281,7 +280,6 @@ const $ = (t, cl, h, on) => {
     });
   return e;
 };
-const iconURL = {};
 function icon(id, s = 0) {
   // small canvas copy of a sprite
   const c = $('canvas', 'ico'),
@@ -306,6 +304,7 @@ function icon(id, s = 0) {
   }
   return c;
 }
+/* exported demo -- 80_main.js assigns it */
 let PORT = [],
   demo = false;
 function roomFor(a, b) {
@@ -1333,7 +1332,6 @@ const UI = {
         r: cur ? 'You' : other ? 'Player ' + (2 - p.i) : 'Take over',
         f: () => {
           if (!other && !cur) {
-            const w = p.menu;
             this.closeMenu(p);
             selectCrew(p, c);
           }
@@ -1414,8 +1412,7 @@ const UI = {
       cur = this.cur = id;
       for (const k in rows) rows[k].classList.toggle('on', k === id);
       const S = SCEN[id],
-        sv = store('has:' + id),
-        melee = S.melee;
+        sv = store('has:' + id);
       info.innerHTML = '';
       info.append($('h2', '', S.name), $('p', '', S.desc));
       const op = $('div', 'ops'),

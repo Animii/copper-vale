@@ -119,9 +119,9 @@ function stepChunk(o) {
         kill(o);
         return;
       }
-      let hits = 0,
-        X = round(o.x),
+      const X = round(o.x),
         Y = floor(ny);
+      let hits = 0;
       for (const [a, b] of o.foot) if (solid(X + a, Y + b) || Y + b >= H - 1) hits++;
       if (hits > max(1, o.foot.length * 0.06) || Y > H) {
         for (let y = o.chh - 1; y >= 0; y--)
@@ -456,7 +456,7 @@ function findPath(x0, y0, x1, y1, o = {}) {
         if (a < 1 || b < 1 || a >= w - 1 || b >= P.h) continue;
         const j = a + b * w;
         if (P.cl[j] === P.run) continue;
-        let k = cellKind(j);
+        const k = cellKind(j);
         if (!k && j !== goal) continue;
         let c = dx && dy ? 1.4 : 1,
           air = 0;

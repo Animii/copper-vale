@@ -1,7 +1,6 @@
 """Punching bats with things lying about or a full pack, and charges drilled into the ore."""
 
 from pw import *
-import sys
 
 g = Game(390, 844, True, 3)
 g.ev("""(()=>{ window.lab=(b)=>{const e=document.querySelector('.act.'+b); return e.classList.contains('off')?'':e.firstChild.textContent;};

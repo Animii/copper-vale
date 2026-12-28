@@ -49,10 +49,10 @@ print("  fight start", g.ev("objs.filter(o=>o.id==='CREW').map(c=>[c.name,c.team
 for m in range(4): ff(1500); print("  fight", g.ev("[G.lives,G.stats.blasts,G.over,objs.filter(o=>o.id==='CREW').map(c=>[c.name,c.act,Math.round(c.hp),c.kills||0,c.inv.length])]"))
 # save / load
 lab(); g.ev("(()=>{const L=objs.filter(c=>c.id==='CREW'); L[1].job='mine'; give(C,'FLINT'); mk('WINDMILL',820); mk('ELEVATOR',900); UI.modal=null;})()"); ff(1500)
-a=g.ev("(()=>{const r=saveGame(); let h=0; for(let i=0;i<N;i++) h=(h*31+mat[i])|0; return [r,h,objs.filter(o=>!o.gone&&o.id!=='METEOR').length,G.wealth[0],tick,C.inv.length,plats.length,(localStorage.getItem('coppervale3:save:vale')||'').length]})()")
+a=g.ev("(()=>{UI.modal='pause'; const r=saveGame(); let h=0; for(let i=0;i<N;i++) h=(h*31+mat[i])|0; return [r,h,objs.filter(o=>!o.gone&&o.id!=='METEOR').length,G.wealth[0],tick,C.inv.length,plats.length,(localStorage.getItem('coppervale3:save:vale')||'').length]})()")
 g.p.reload(); g.p.wait_for_function("typeof UI!=='undefined' && UI.modal==='title'"); 
 b=g.ev("(()=>{UI.close(); const r=loadGame('vale'); let h=0; for(let i=0;i<N;i++) h=(h*31+mat[i])|0; return [r,h,objs.length,G.wealth[0],tick,O(G.players[0].cur).inv.length,plats.length]})()")
-ok("save and load", a[:4]==b[:4] and a[5:7]==b[5:7], [a,b]); g.p.wait_for_timeout(500); ff(500); g.shot("loaded")
+ok("save and load", a[:7]==b[:7], [a,b]); g.p.wait_for_timeout(500); ff(500); g.shot("loaded")
 for sid in ["first","vale","crag","deep","ember","mops","isles","fight","free"]:
     for plus in (True,False):
         if not plus and sid in("first",): continue

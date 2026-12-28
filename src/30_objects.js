@@ -37,7 +37,7 @@ def('TRUNK', { name: 'Tree trunk', kind: 'vehicle', w: 34, h: 6, ww: 13, mass: 6
 def('LORRY', { name: 'Lorry', kind: 'vehicle', w: 26, h: 18, ww: 8, mass: 75, value: 20, cap: 50, desc: 'Holds 50 items. Grab it, then open Cargo. Rides in a lift too.' });
 def('CATAPULT', { name: 'Catapult', kind: 'vehicle', w: 28, h: 18, ww: 9, mass: 60, value: 25, cap: 6, flam: 0.01, desc: 'Lobs whatever you load.' });
 def('BLIMP', { name: 'Blimp', kind: 'flyer', w: 70, h: 62, mass: 80, value: 90, cap: 30, seats: 3, flam: 0.02, desc: 'Flies. Carries three miners and 30 items.' });
-def('MOLE', { name: 'Mole', kind: 'digger', w: 34, h: 22, mass: 160, value: 110, cap: 40, seats: 1, plus: 1, desc: 'Bores through everything but granite. Burns coal.' });
+def('MOLE', { name: 'Mole', kind: 'digger', w: 34, h: 22, mass: 160, value: 110, cap: 40, seats: 1, plus: 1, desc: 'Bores wide tunnels through earth and rock. Ore and granite stop it. Burns coal.' });
 def('CASE', { name: 'Lift cage', kind: 'case', w: 28, h: 28, mass: 100 });
 def('CHUNK', { name: 'Falling ground', kind: 'chunk' });
 def('METEOR', { name: 'Meteor', kind: 'meteor', w: 12, h: 12 });
@@ -308,7 +308,8 @@ function footing(x, y, range = 8) { x = floor(x); y = floor(y); for (let k = -ra
 function stepVehicle(o, d) {
   if (o.fire) { stepFire(o, d); if (o.gone) return; }
   const wet = liquid(o.x, o.y - 4), load = 1 + (o.bag ? bagN(o.bag) / 90 : 0);
-  const a = footing(o.x - d.ww, o.y, 9), b = footing(o.x + d.ww, o.y, 9), c = footing(o.x, o.y, 5);
+  let a = footing(o.x - d.ww, o.y, 9), b = footing(o.x + d.ww, o.y, 9); const c = footing(o.x, o.y, 5);
+  if (c !== null && (a === null) !== (b === null)) { const k = c - (a ?? b); if (abs(k) >= 6 && abs(k) <= 9) { if (a === null) a = c + k; else b = c + k; } } // a double step on a steep slope: the slope goes on
   const on = o.vy >= 0 && (a !== null || b !== null || c !== null);
   if (d.float && wet) { o.vy += -0.18; o.vy *= 0.88; o.vx *= 0.96; o.y += o.vy; o.ang = (o.ang || 0) * 0.9; }
   else if (on) {
@@ -358,7 +359,7 @@ function stepFlyer(o, d) {
   o.ang = lerp(o.ang || 0, o.vx * 0.05, 0.1);
   catchFreight(o, d);
 }
-const GRIND = { [ROCK]: 0.3, [ORE]: 0.4, [GOLD]: 0.4, [CRYS]: 0.25 };
+const GRIND = { [ROCK]: 0.3 }; // ore is for flints: the mole only makes the way to it
 function stepDigger(o, d) {
   const p = objs.find((c) => c.tgt === o.u && c.act === 'ride'), ix = p ? sign(p.in.x) : 0, iy = p ? sign(p.in.y) : 0;
   let run = false;
@@ -367,22 +368,24 @@ function stepDigger(o, d) {
     if (o.fuel > 0) {
       run = true; o.fuel--;
       if (ix) o.dir = ix;
-      let slow = 1; const cx = o.x + ix * 5, cy = o.y - 11 + iy * 4, R = 14.5, gain = {};
+      let slow = 1, hard = 0; const cx = o.x + ix * 5, cy = o.y - 11 + iy * 4, R = 14.5, gain = {};
       let budget = 26;
       for (let y = floor(cy - R) - 2; y <= cy + R + 2; y++) for (let x = floor(cx - R) - 6; x <= cx + R + 6; x++) {
         if ((x - cx) ** 2 + (y - cy) ** 2 > R * R && !(abs(x - o.x - ix) <= 10.5 && y >= o.y - 20 + iy && y < o.y + (iy > 0 ? 1.5 : -0.5))) continue; // drill head, and room for the hull
+        if (y >= floor(o.y) + (iy > 0 ? 2 : 0)) continue; // level is level, and down is no steeper than the stick
         const m = matAt(x, y);
         if (!SOLID[m]) continue;
         if (DIGF[m]) { setM(x, y, AIR); gain[m] = (gain[m] || 0) + 1; }
         else if (GRIND[m]) { slow = min(slow, GRIND[m]); if (budget > 0) { budget--; setM(x, y, AIR); gain[m] = (gain[m] || 0) + 1; } }
-        else slow = 0;
+        else hard = m;
       }
       freeStuck(cx, cy, R, 0);
       o.dug = o.dug || {};
       for (const m in gain) { const q = YIELD_BLAST[m] || YIELD_DIG[m]; if (!q) continue; o.dug[m] = (o.dug[m] || 0) + gain[m]; while (o.dug[m] >= q[1]) { o.dug[m] -= q[1]; if (bagN(o.bag) < d.cap) put(o.bag, q[0]); else spawn(q[0], o.x, o.y - 14, { vy: -1 }); } }
-      const sp = 0.85 * (slow || 0.001), nx = o.x + ix * sp, ny = o.y + iy * sp;
+      const sp = 0.85 * slow, nx = o.x + ix * sp, ny = o.y + iy * sp, x0 = o.x, y0 = o.y;
       if (boxFree(nx, o.y, 9, 18) && nx > 24 && nx < W - 24) o.x = nx;
       if (boxFree(o.x, ny, 9, 18) && ny < H - 6) o.y = ny;
+      if (hard && o.x === x0 && o.y === y0 && tick % 24 === 0) { snd('clink', o.x, o.y); sayC(p, MATNAME[hard] + (hard === GRANITE ? '. No way through.' : '. Blast it out of the way.')); }
       if (tick % 3 === 0) sparks(o.x + ix * 18, o.y - 10 + iy * 12, 1, slow < 1 ? 0xffd27a : 0xa07a50);
       if (tick % 8 === 0) { smoke(o.x - (o.dir || 1) * 12, o.y - 22, 1 + ri(2)); snd('grind', o.x, o.y); }
       for (const q of objs) if (!q.gone && !q.cont && !q.stuck && D(q).kind === 'item' && !D(q).animal && !q.fuse && q.id !== 'INTAKE' && q.id !== 'OUTLET' && near(q, o.x, o.y - 8, 20) && bagN(o.bag) < d.cap) { put(o.bag, q.id); kill(q); }

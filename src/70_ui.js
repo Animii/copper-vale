@@ -67,8 +67,17 @@ function feed(p) {
   if (p.menu) { const nx = x !== (p.mx || 0) || h.left || h.right ? x : 0, ny = y !== (p.my || 0) || h.up || h.down ? y : 0; p.mx = x; p.my = y; if (nx || ny) UI.nav(p, nx, ny); if (h.throw || h.item || h.jump) UI.pickSel(p); else if (h.use || h.dig) UI.closeMenu(p, true); c.in = blankIn(); return; }
   p.mx = x; p.my = y; if (!alive(c)) { c.in = blankIn(); return; }
   const I = blankIn(); I.x = x; I.y = y; for (const b of ['jump', 'dig', 'throw', 'use', 'item']) { I[b] = on(b) ? 1 : 0; I[b + 'P'] = h[b] ? 1 : 0; }
-  if (h.up && c.act === 'walk' && !p.place) I.jumpP = 1;
+  if (h.up && c.act === 'walk' && !p.place && !p.span) I.jumpP = 1;
   if (p.place) { const ok = I.itemP || I.useP || I.throwP; if (ok) UI.place(p, c); else if (I.digP) { p.place = null; UI.refresh(); } I.itemP = I.useP = I.throwP = I.digP = I.throw = I.dig = 0; if (!alive(c) || c.act !== 'walk') p.place = null; }
+  if (p.span) { // walk about with the preview, up and down tilt it
+    const k = held(c); if (c.act !== 'walk' || !k || k.id !== 'LOAM' || c.inside) { p.span = null; UI.refresh(); }
+    else {
+      if (y && y !== p.sy) p.span.t = clamp((p.span.t ?? 0) + y, -1, 1); p.sy = y;
+      if (I.itemP || I.useP || I.throwP) { const q = spanPlan(c, p.span.t), bad = spanBad(q); if (bad) { sayC(c, bad); snd('clink'); } else { p.span = null; laySpan(c, q); UI.refresh(); } } else if (I.digP) { p.span = null; UI.refresh(); }
+      I.y = I.jump = I.jumpP = I.dig = I.digP = I.throw = I.throwP = I.use = I.useP = I.item = I.itemP = 0;
+      if (I.x) { const a = c.x + I.x * (3 + c.vx * c.vx); let firm = false; for (let q = -4; q < 9 && !firm; q++) firm = gnd(floor(a), floor(c.y) + q); if (!firm || wallAt(c.x, c.y, I.x)) { c.dir = I.x; I.x = 0; } } // never over the edge, never up the wall
+    }
+  }
   c.in = I;
 }
 
@@ -129,11 +138,12 @@ const UI = {
         const lab = (b, k) => { const t = u.b[b], s = t.firstChild; if (!k) { t.classList.add('off'); return; } t.classList.remove('off'); if (s.textContent !== k) s.textContent = k; };
         if (p.menu) { for (const b in u.b) lab(b, null); }
         else if (p.place) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); lab('item', pr ? null : 'Build here'); lab('dig', 'Cancel'); lab('throw', null); lab('use', null); lab('jump', null); }
+        else if (p.span) { lab('item', spanBad(spanPlan(c, p.span.t)) ? null : 'Build'); lab('dig', 'Cancel'); lab('throw', null); lab('use', null); lab('jump', null); }
         else { const d = ctxDig(c), t = ctxThrow(c), s = ctxUse(c), i = ctxItem(c); lab('dig', d && d.t); lab('throw', t && t.t); lab('use', s && s.t); lab('item', i && i.t); lab('jump', c.inside ? null : 'Jump'); u.b.item.classList.toggle('dim', !!(i && i.off)); }
       }
       if (!G.melee) set(u.coin, G.wealth[p.team] + '');
       let gt = ''; if (p.i === 0 && G.id === 'first' && G.tut < TUTOR.length) gt = ''; else if (G.goals.length && p.i === 0) { const L = G.goals.filter((g) => !g.hide); const cur = L.find((g) => !g.done) || L[0]; const row = (g) => `<span class="${g.done ? 'dn' : ''}">${g.t} <em>${min(g.n, g.f())}/${g.n}</em></span>`; gt = L.length ? (p.goalBig ? L.map(row).join('') : row(cur)) : ''; } set(u.goal, gt); u.goal.style.display = gt ? '' : 'none';
-      let tip = ''; if (G.id === 'first' && G.tut < TUTOR.length && !p.menu) tip = TUTOR[G.tut].t.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + (TOUCH ? { dig: 'Dig', throw: 'Throw', use: TUTOR[G.tut].btn || 'Enter', item: 'Build' }[k] || k : LABEL[p.i][k]) + '</kbd>'); else if (p.place && c) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); tip = DEF[p.place].name + ': ' + (pr || 'good spot') + '. Needs ' + costText(DEF[p.place].comp) + '.'; } set(u.tip, tip); u.tip.style.display = tip ? '' : 'none';
+      let tip = ''; if (G.id === 'first' && G.tut < TUTOR.length && !p.menu) tip = TUTOR[G.tut].t.replace(/\{(\w+)\}/g, (_, k) => '<kbd>' + (TOUCH ? { dig: 'Dig', throw: 'Throw', use: TUTOR[G.tut].btn || 'Enter', item: 'Build' }[k] || k : LABEL[p.i][k]) + '</kbd>'); else if (p.place && c) { const pr = placeProblem(p.place, round(c.x), floor(c.y)); tip = DEF[p.place].name + ': ' + (pr || 'good spot') + '. Needs ' + costText(DEF[p.place].comp) + '.'; } else if (p.span && c) { const q = spanPlan(c, p.span.t); tip = spanBad(q) ? (q.end === 'wall' ? 'Loam: too close to the wall. Step back a little.' : 'Loam: walk to an edge, or push up for a ramp.') : `Loam ${q.dy ? 'ramp' : 'bridge'}: ${q.end === 'land' ? (q.dy < 0 ? 'reaches the top' : q.dy ? 'reaches the ground' : 'reaches the other side') : q.end === 'wall' ? 'ends at the wall' : 'ends in the air'}. Uses ${q.need}. Up and down tilt it.`; } set(u.tip, tip); u.tip.style.display = tip ? '' : 'none';
       set(u.log, G.log.filter((l) => tick - l.at < 170 && (l.team === p.team || G.melee)).slice(-3).map((l) => `<span>${l.t}</span>`).join(''));
     }
   },
@@ -141,7 +151,7 @@ const UI = {
   digit(k) { const p = G.players[0], c = O(p.cur); if (p.menu) return; if (c && c.inv[k]) { c.sel = k; this.refresh(); } },
   zoom(d) { SET.zoom = clamp(SET.zoom + d, -2, 3); store('set', SET); resize(); this.build(); },
   toggleMap() { if (!G.plus || G.players.length > 1) return; this.mapOn = !this.mapOn; },
-  escape() { const p = G && G.players.find((q) => q.menu || q.place); if (this.modal === 'pause') return this.resume(); if (this.modal) return; if (this.mapOn) { this.mapOn = false; return; } if (p) { if (p.place) { p.place = null; this.refresh(); } else this.closeMenu(p, true); return; } this.pause(); },
+  escape() { const p = G && G.players.find((q) => q.menu || q.place || q.span); if (this.modal === 'pause') return this.resume(); if (this.modal) return; if (this.mapOn) { this.mapOn = false; return; } if (p) { if (p.place || p.span) { p.place = p.span = null; this.refresh(); } else this.closeMenu(p, true); return; } this.pause(); },
 
   // --- in-world windows. The valley keeps running behind them.
   open(p, m) { p.menu = m; m.sel = clamp(m.sel ?? 0, 0, max(0, m.items.length - 1)); this.draw(p); this.hud(true); },

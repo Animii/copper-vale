@@ -161,6 +161,7 @@ const GAME = {
   },
   onEnter(c, b) { const p = this.players.find((q) => q.cur === c.u); if (p) UI.building(p, c, b); },
   openBuild(c) { const p = this.players.find((q) => q.cur === c.u); if (p) UI.buildMenu(p, c); },
+  openSpan(c) { const p = this.players.find((q) => q.cur === c.u); if (p) { p.span = { t: c.in.y || null }; p.sy = c.in.y; UI.refresh(); } },
   openCargo(c, v) { const p = this.players.find((q) => q.cur === c.u); if (p) UI.cargo(p, c, v); },
   menuOpen(c) { const p = this.players.find((q) => q.cur === c.u); return !!(p && p.menu); },
 };
@@ -169,7 +170,7 @@ function nextCrew(p, dir = 1) {
   const i = L.findIndex((c) => c.u === p.cur); if (i < 0) return L[0]; return L.length > 1 ? L[(i + dir + L.length) % L.length] : null;
 }
 function selectCrew(p, c) {
-  const o = O(p.cur); if (o) { o.in = blankIn(); o.charge = 0; o.path = null; o.wait = 0; } p.cur = c.u; c.path = null; c.only = null; c.in = blankIn(); p.menu = null; p.place = null; c.mark = tick + 40;
+  const o = O(p.cur); if (o) { o.in = blankIn(); o.charge = 0; o.path = null; o.wait = 0; } p.cur = c.u; c.path = null; c.only = null; c.in = blankIn(); p.menu = null; p.place = null; p.span = null; c.mark = tick + 40;
   if (c.inside) { const b = O(c.inside); if (b) UI.building(p, c, b); } UI.refresh();
 }
 function say(team, t) { if (!G) return; G.log.push({ t, at: tick, team }); if (G.log.length > 5) G.log.shift(); }

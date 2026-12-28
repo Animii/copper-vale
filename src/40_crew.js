@@ -182,6 +182,31 @@ function setCharge(c, o, x, y, fuse) { // o goes off at x, y
   release(o, x, y + 3, 0, 0, c); o.safe = 1; o.plug = 1; o.fuse = fuse; o.noTake = tick + 200; o.fresh = 0; snd('fuse', c.x, c.y); sayC(c, 'Fire in the hole!');
 }
 function drillDone(c) { const r = c.dr, v = O(c.tgt); c.dr = 0; setAct(c, r && r.back === 'push' && v && v.id === 'CASE' && abs(v.y - c.y) < 5 ? 'push' : r && r.back !== 'push' ? r.back : 'walk'); }
+// ---- loam: one step of laying it, shared by the preview and the work itself
+const SPAN = () => (G.plus ? 56 : 44), earthy = (x, y) => SOLID[matAt(x, y)] && matAt(x, y) !== LOAM;
+function spanStep(b) { // '' goes on, 'land' has reached firm ground, 'wall' runs into something
+  b.x += b.dx * 0.9; b.y += b.dy * 0.9; b.n += 0.9; const X = floor(b.x), Y = floor(b.y);
+  if (b.n > 7 && earthy(X, Y - 3)) return b.dy > 0 && b.air > 3 ? 'land' : 'wall';
+  if (earthy(X, Y)) b.gnd = (b.gnd || 0) + 1; else { b.gnd = 0; if (!SOLID[matAt(X, Y)]) b.air = (b.air || 0) + 1; }
+  if (b.dy < 0) { const low = earthy(X, Y + 5); if (!low) b.up = 1; return b.up && low ? 'land' : ''; } // off the ground first, then onto the upper edge
+  return b.air > 3 && b.gnd > (b.dy ? 1 : 7) ? 'land' : '';
+}
+const spanStart = (c, dx, dy) => ({ x: c.x + dx * 2, y: floor(c.y), dx, dy, n: 0 });
+function spanTry(c, dy, have) {
+  const b = spanStart(c, c.dir, dy), P = []; let end = '';
+  while (!end && b.n < SPAN() * have) { end = spanStep(b); if (end !== 'wall') P.push([floor(b.x), floor(b.y), b.n]); }
+  if (end === 'land') return { dy, P, end, need: ceil(b.n / SPAN()), lay: b.air || 0 };
+  const L = P.filter((q) => q[2] <= SPAN()); return { dy, P: L, end: end === 'wall' && b.n <= SPAN() ? 'wall' : 'air', need: 1, lay: L.some((q) => !SOLID[matAt(q[0], q[1])]) ? 4 : 0 };
+}
+// tilt -1 up, 0 level, 1 down, null: whatever reaches firm ground from here. The angle that needs the least loam wins, then the gentlest.
+const SLOPES = []; for (let a = 0.15; a < 1.01; a += 0.05) SLOPES.push(a);
+function spanPlan(c, tilt) {
+  const have = max(1, invCount(c, 'LOAM')), best = (s) => SLOPES.map((a) => spanTry(c, a * s, have)).filter((q) => q.end === 'land' && q.lay > 3).sort((a, b) => a.need - b.need || abs(a.dy) - abs(b.dy))[0];
+  if (tilt) return best(tilt) || spanTry(c, tilt * 0.62, have);
+  const flat = spanTry(c, 0, have); if (tilt === 0 || (flat.end === 'land' && flat.lay > 3)) return flat; return best(-1) || best(1) || flat;
+}
+const spanBad = (q) => (q.lay > 3 ? '' : q.end === 'wall' ? 'No ramp fits this close to the wall' : 'Nothing to bridge here');
+function laySpan(c, q) { if (!invUse(c, 'LOAM')) return; c.br = { ...spanStart(c, c.dir, q.dy), want: q.need, used: 1 }; setAct(c, 'bridge'); }
 const netNear = (c) => objs.find((o) => D(o).net && ready(o) && abs(o.x - c.x) < D(o).w / 2 + 6 && abs(o.y - c.y) < 18);
 
 function doUse(c) {
@@ -250,7 +275,7 @@ function doItem(c, arg) {
   const h = held(c), k = ctxItem(c); if (!k || k.off || k.a) return;
   if (h.id === 'BREAD') { invUse(c, 'BREAD'); c.hp = min(100, c.hp + 50); note(c.x, c.y - 24, '+50', '#9ff0b0'); snd('eat', c.x, c.y); }
   else if (h.id === 'DYNA') { c.inv.splice(c.sel, 1); c.sel = 0; release(h, c.x + c.dir * 5, c.y - 3, 0, 0, c); h.fuse = 120; if (c.act === 'scale') { h.x = c.x + c.dir * 3; h.y = c.y - 6; h.stuck = 0; } snd('fuse', c.x, c.y); sayC(c, 'Run!'); }
-  else if (h.id === 'LOAM') { const dy = c.in.y < 0 ? -1 : c.in.y > 0 ? 1 : 0; invUse(c, 'LOAM'); c.br = { x: c.x + c.dir * 2, y: floor(c.y), dx: c.dir, dy: dy * 0.62, n: 0 }; setAct(c, 'bridge'); }
+  else if (h.id === 'LOAM') { const dy = c.in.y < 0 ? -1 : c.in.y > 0 ? 1 : 0; invUse(c, 'LOAM'); c.br = { ...spanStart(c, c.dir, dy * 0.62), want: 1, used: 1 }; setAct(c, 'bridge'); }
   else if (h.id === 'LINE') {
     const b = netNear(c); if (!b) return;
     if (!h.a) { h.a = b.u; snd('clack', c.x, c.y); sayC(c, 'Now walk to the next machine'); }
@@ -350,7 +375,7 @@ function stepCrew(c) {
   collect(c);
   // Buttons that work in most states
   if (I.useP) doUse(c);
-  if (I.itemP) { const q = ctxItem(c); if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (q && q.a === 'grab') grab(c, q.v); else if (q && q.a === 'drill') { c.dr = { ...q.at, back: c.act }; if (q.at.u) c.dir = sign(q.at.u); setAct(c, 'drill'); I.itemP = 0; } else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
+  if (I.itemP) { const q = ctxItem(c); if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (q && q.a === 'grab') grab(c, q.v); else if (q && q.a === 'drill') { c.dr = { ...q.at, back: c.act }; if (q.at.u) c.dir = sign(q.at.u); setAct(c, 'drill'); I.itemP = 0; } else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else if (G.isPlayer(c) && held(c) && held(c).id === 'LOAM' && ctxItem(c)) G.openSpan(c); else doItem(c); }
   const canThrow = c.act !== 'drill' && c.act !== 'tumble' && c.act !== 'kneel' && c.act !== 'throw' && c.act !== 'bridge';
   if (plus && G.isPlayer(c)) {
     if (I.throwP && canThrow) { const k = ctxThrow(c, 1); if (k && k.a === 'throw') c.charge = 1; else if (k && !c.cool) doThrow(c); }
@@ -564,14 +589,12 @@ function stepCrew(c) {
     }
     case 'bridge': {
       const b = c.br; c.ph += 0.3; if (!b || I.jumpP) { setAct(c, 'walk'); break; }
-      b.x += b.dx * 0.9; b.y += b.dy * 0.9; b.n += 0.9;
-      const X = floor(b.x), Y = floor(b.y);
-      if (b.n > 7 && SOLID[matAt(X, Y - 3)] && matAt(X, Y - 3) !== LOAM) { setAct(c, 'walk'); break; }
+      const end = spanStep(b), X = floor(b.x), Y = floor(b.y);
+      if (end === 'wall') { setAct(c, 'walk'); break; }
       for (let k = 0; k < 5; k++) for (let q = 0; q < 2; q++) if (!SOLID[matAt(X + q, Y + k)]) setM(X + q, Y + k, LOAM);
       const bx = b.x - b.dx * 5; if (bodyFree(bx, floor(b.y - b.dy * 5))) { c.x = bx; c.y = floor(b.y - b.dy * 5); } snapDown(c, 5);
       if (c.at % 10 === 0) snd('dig', c.x, c.y, 0.5);
-      const under = matAt(X, Y + 5), top = b.dy < 0 && b.n > 12 && SOLID[under] && under !== LOAM; // a ramp ends where it reaches the surface
-      if (top || b.n >= (plus ? 56 : 44)) setAct(c, 'walk');
+      if (end || (b.n >= SPAN() * (b.used || 1) && !((b.used || 1) < b.want && invUse(c, 'LOAM') && (b.used = (b.used || 1) + 1)))) setAct(c, 'walk');
       break;
     }
     case 'rope': {

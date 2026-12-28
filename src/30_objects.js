@@ -22,15 +22,22 @@ def('FLINT', { name: 'Flint', value: 5, boom: 18, desc: 'Explodes on impact. Thr
 def('TFLINT', { name: 'Terra flint', value: 6, h: 8, desc: 'Three second fuse. Clears a huge hole. Drill it into ore.' });
 def('SFLINT', { name: 'Super flint', value: 12, h: 8, boom: 30, desc: 'A flint with a temper.' });
 def('DYNA', { name: 'Dynamite', value: 8, h: 10, use: 'Light', desc: 'Set it down, light it, leave.' });
+def('IRON', { name: 'Iron ore', value: 5, h: 7, desc: 'Smelt it into steel.' });
+def('STEEL', { name: 'Steel bar', value: 12, desc: 'For rails and the ore train.' });
+def('SUNG', { name: 'Sun gold', value: 20, h: 8, desc: 'From the very bottom. It is still warm.' });
 def('KIT', { name: 'Construction kit', value: 15, use: 'Build', desc: 'Starts any building.' });
 def('LINE', { name: 'Cable reel', value: 8, use: 'Connect', desc: 'Join two machines to share power.' });
 def('BREAD', { name: 'Bread', value: 4, use: 'Eat', desc: 'Restores 50 health.' });
 def('ROPE', { name: 'Grapple', value: 12, use: 'Hook', plus: 1, desc: 'Hook a wall or ceiling and swing.' });
+def('PLUNGER', { name: 'Blasting box', value: 14, h: 10, use: 'Set up', plus: 1, desc: 'Set it up, drill in as many charges as you like, then blast them all at once.' });
+def('PROP', { name: 'Pit prop', value: 2, use: 'Set up', plus: 1, claim: 1, desc: 'Holds the roof of a blasted room.' });
+def('CHUTE', { name: 'Ore chute', value: 4, use: 'Lay', plus: 1, desc: 'Ore slides down by itself. Park a lorry under the end.' });
+def('RAIL', { name: 'Rails', value: 4, use: 'Lay', plus: 1, claim: 1, desc: 'Track for the ore train.' });
 def('LAMP', { name: 'Lamp', value: 4, h: 9, plus: 1, desc: 'Lights a tunnel wherever you leave it.' });
 def('INTAKE', { name: 'Pump intake', value: 0, h: 9, mass: 20, desc: 'Drop it into the water.' });
 def('OUTLET', { name: 'Pump outlet', value: 0, h: 9, mass: 20, desc: 'Water comes out here.' });
 def('MOP', { name: 'Mopkin', value: 0, w: 10, h: 10, mass: 12, animal: 1, auto: 0, desc: 'Small, round, easily startled.' });
-const BUY = ['FLINT', 'TFLINT', 'SFLINT', 'DYNA', 'WOOD', 'METAL', 'ROCK', 'LOAM', 'COAL', 'KIT', 'LINE', 'BREAD', 'ROPE', 'LAMP', 'LORRY'];
+const BUY = ['FLINT', 'TFLINT', 'SFLINT', 'DYNA', 'WOOD', 'METAL', 'ROCK', 'LOAM', 'COAL', 'KIT', 'LINE', 'BREAD', 'ROPE', 'LAMP', 'PLUNGER', 'PROP', 'CHUTE', 'RAIL', 'LORRY'];
 
 // Vehicles
 def('TRUNK', { name: 'Tree trunk', kind: 'vehicle', w: 34, h: 6, ww: 13, mass: 60, flam: 0.02, float: 1, desc: 'Drag it to a sawmill, or chop it up here.' });
@@ -38,6 +45,11 @@ def('LORRY', { name: 'Lorry', kind: 'vehicle', w: 26, h: 18, ww: 8, mass: 75, va
 def('CATAPULT', { name: 'Catapult', kind: 'vehicle', w: 28, h: 18, ww: 9, mass: 60, value: 25, cap: 6, flam: 0.01, desc: 'Lobs whatever you load.' });
 def('BLIMP', { name: 'Blimp', kind: 'flyer', w: 70, h: 62, mass: 80, value: 90, cap: 30, seats: 3, flam: 0.02, desc: 'Flies. Carries three miners and 30 items.' });
 def('MOLE', { name: 'Mole', kind: 'digger', w: 34, h: 22, mass: 160, value: 110, cap: 40, seats: 1, plus: 1, desc: 'Bores wide tunnels through earth and rock. Ore and granite stop it. Burns coal.' });
+def('TRAIN', { name: 'Ore train', kind: 'vehicle', w: 28, h: 18, ww: 8, mass: 110, value: 80, cap: 60, plus: 1, claim: 1, desc: 'Runs on rails and takes the lift by itself. Scoops up what lies on the track.' });
+// Things that stand where you put them.
+def('POST', { name: 'Pit prop', kind: 'gear', w: 4, h: 20 });
+def('BOX', { name: 'Blasting box', kind: 'gear', w: 12, h: 14 });
+def('SLIDE', { name: 'Ore chute', kind: 'gear', w: 10, h: 10 });
 def('CASE', { name: 'Lift cage', kind: 'case', w: 28, h: 28, mass: 100 });
 def('CHUNK', { name: 'Falling ground', kind: 'chunk' });
 def('METEOR', { name: 'Meteor', kind: 'meteor', w: 12, h: 12 });
@@ -52,12 +64,16 @@ const bd = (id, d) => def(id, { kind: 'building', hp: 100, flam: 0.01, mass: 900
 bd('HUT', { name: 'Hut', w: 54, h: 46, door: 0, comp: { WOOD: 4, ROCK: 2 }, base: 1, desc: 'Home. Buy, sell, store and heal here.' });
 bd('WINDMILL', { name: 'Windmill', w: 32, h: 60, comp: { WOOD: 4, METAL: 1 }, gen: 1, net: 1, desc: 'Power whenever the wind blows.' });
 bd('SAWMILL', { name: 'Sawmill', w: 72, h: 50, door: -3, comp: { WOOD: 4, METAL: 2 }, use: 20, net: 1, desc: 'Cuts five wood from every trunk. Needs power.' });
-bd('FOUNDRY', { name: 'Foundry', w: 68, h: 58, door: -15, comp: { ROCK: 5, WOOD: 3 }, flam: 0.002, hp: 160, desc: 'Smelts copper bars from ore and coal.', make: [{ out: 'METAL', n: 2, need: { ORE: 2, COAL: 1 }, t: 260, auto: 1 }] });
-bd('WORKSHOP', { name: 'Workshop', w: 74, h: 54, door: 18, comp: { WOOD: 5, METAL: 3 }, use: 20, net: 1, desc: 'Builds vehicles, kits and tools. Needs power.', make: [{ out: 'KIT', n: 1, need: { WOOD: 2, METAL: 1 }, t: 200 }, { out: 'LINE', n: 1, need: { METAL: 1 }, t: 140 }, { out: 'ROPE', n: 1, need: { WOOD: 1, METAL: 1 }, t: 160 }, { out: 'LAMP', n: 3, need: { METAL: 1 }, t: 120 }, { out: 'LORRY', n: 1, need: { METAL: 2 }, t: 320 }, { out: 'CATAPULT', n: 1, need: { WOOD: 3, METAL: 1 }, t: 360 }, { out: 'BLIMP', n: 1, need: { WOOD: 6, METAL: 4 }, t: 700 }, { out: 'MOLE', n: 1, need: { METAL: 6, CRYS: 2 }, t: 800 }] });
+bd('FOUNDRY', { name: 'Foundry', w: 68, h: 58, door: -15, comp: { ROCK: 5, WOOD: 3 }, flam: 0.002, hp: 160, desc: 'Smelts copper bars from ore and coal.', make: [{ out: 'METAL', n: 2, need: { ORE: 2, COAL: 1 }, t: 260, auto: 1 }, { out: 'STEEL', n: 2, need: { IRON: 2, COAL: 1 }, t: 300, auto: 1 }] });
+bd('WORKSHOP', { name: 'Workshop', w: 74, h: 54, door: 18, comp: { WOOD: 5, METAL: 3 }, use: 20, net: 1, desc: 'Builds vehicles, kits and tools. Needs power.', make: [{ out: 'KIT', n: 1, need: { WOOD: 2, METAL: 1 }, t: 200 }, { out: 'LINE', n: 1, need: { METAL: 1 }, t: 140 }, { out: 'ROPE', n: 1, need: { WOOD: 1, METAL: 1 }, t: 160 }, { out: 'LAMP', n: 3, need: { METAL: 1 }, t: 120 }, { out: 'LORRY', n: 1, need: { METAL: 2 }, t: 320 }, { out: 'CATAPULT', n: 1, need: { WOOD: 3, METAL: 1 }, t: 360 }, { out: 'BLIMP', n: 1, need: { WOOD: 6, METAL: 4 }, t: 700 }, { out: 'MOLE', n: 1, need: { METAL: 6, CRYS: 2 }, t: 800 }, { out: 'PLUNGER', n: 1, need: { WOOD: 1, METAL: 1 }, t: 180 }, { out: 'PROP', n: 4, need: { WOOD: 2 }, t: 120 }, { out: 'CHUTE', n: 2, need: { WOOD: 2 }, t: 120 }, { out: 'RAIL', n: 4, need: { STEEL: 1 }, t: 140 }, { out: 'TRAIN', n: 1, need: { STEEL: 4, METAL: 2 }, t: 600 }] });
 bd('ELEVATOR', { name: 'Lift', w: 38, h: 60, comp: { WOOD: 4, METAL: 2 }, use: 25, net: 1, desc: 'Sinks its own shaft. Carries miners and lorries. Needs power.' });
 bd('PUMP', { name: 'Pump', w: 28, h: 32, comp: { WOOD: 2, METAL: 2 }, use: 22, net: 1, desc: 'Drop intake and outlet where you like. Needs power.' });
 bd('STEAM', { name: 'Steam engine', w: 62, h: 52, door: -17, comp: { ROCK: 5, METAL: 3 }, gen: 2, net: 1, flam: 0.002, hp: 160, desc: 'Burns coal or wood for steady power.' });
 bd('LAB', { name: 'Powder lab', w: 50, h: 60, door: -11, comp: { ROCK: 5, METAL: 2 }, use: 15, net: 1, flam: 0.004, hp: 140, desc: 'Turns sulphur into explosives. Needs power.', make: [{ out: 'FLINT', n: 4, need: { SULF: 1, ROCK: 1 }, t: 150 }, { out: 'TFLINT', n: 3, need: { SULF: 1, COAL: 1 }, t: 170 }, { out: 'SFLINT', n: 2, need: { SULF: 2, COAL: 1 }, t: 220 }, { out: 'DYNA', n: 2, need: { SULF: 1, WOOD: 1 }, t: 180 }] });
+bd('COTTAGE', { name: 'Cottage', w: 46, h: 42, comp: { WOOD: 4 }, town: 1, desc: 'Somebody lives here now.' });
+bd('STORE', { name: 'Trading post', w: 62, h: 46, comp: { WOOD: 5 }, town: 1, desc: 'Pays better.' });
+bd('TAVERN', { name: 'Tavern', w: 66, h: 56, comp: { WOOD: 6 }, town: 1, desc: 'Everybody sleeps better.' });
+bd('HALL', { name: 'Town hall', w: 74, h: 84, comp: { ROCK: 8 }, town: 1, flam: 0.002, hp: 200, desc: 'It was a camp once.' });
 const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'ELEVATOR', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
 
 function spawn(id, x, y, o = {}) {
@@ -71,7 +87,7 @@ const kill = (o) => { o.gone = true; byId.delete(o.u); };
 const bagN = (b) => { let n = 0; for (const k in b) n += b[k]; return n; };
 const put = (b, id, n = 1) => { b[id] = (b[id] || 0) + n; if (b[id] <= 0) delete b[id]; };
 const near = (o, x, y, r) => abs(o.x - x) <= r && abs(o.y - y) <= r;
-const onPlat = (x, y) => { for (const p of plats) if (floor(p.y) === y && x >= p.x - 14 && x <= p.x + 14) return true; return false; };
+const onPlat = (x, y) => { for (const p of plats) if (floor(p.y) === y && x >= floor(p.x) - 15 && x <= floor(p.x) + 15) return true; return false; };
 const gnd = (x, y) => solid(x, y) || (plats.length > 0 && onPlat(floor(x), floor(y)));
 
 // --------------------------------------------------------------- effects
@@ -124,6 +140,7 @@ function explode(x, y, level, by = -1, soft = 0) {
     if (d.kind === 'building') { if (abs(dx) < d.w / 2 + level * 0.6 && y > o.y - d.h - level * 0.6 && y < o.y + level * 0.5) hurtBuilding(o, level * (soft ? 0.5 : 1.3) * clamp(1.2 - max(0, abs(dx) - d.w / 2) / level, 0.3, 1), by); continue; }
     if (L > R) continue;
     const f = 1 - L / R, ux = L < 1 ? 0 : dx / L, uy = L < 1 ? -1 : dy / L;
+    if (d.kind === 'gear') continue;
     if (d.kind === 'crew') { hurt(o, (soft ? 0.35 : 1) * level * (0.5 + 1.5 * f), by, 'blast'); fling(o, ux * (1.4 + f * level * 0.17), uy * (1 + f * level * 0.12) - 1.4); }
     else if (d.kind === 'tree') { if (L < level) fellTree(o, sign(dx) || 1); }
     else if (d.kind === 'animal') { o.hp -= level; }
@@ -136,7 +153,8 @@ function explode(x, y, level, by = -1, soft = 0) {
       if (d.kind === 'flyer' || d.kind === 'vehicle' || d.kind === 'digger') { o.dmg = (o.dmg || 0) + f * level; if (o.dmg > (d.kind === 'digger' ? 130 : 70)) wreck(o); }
     }
   }
-  looseGround(x, y, level);
+  if (gear.length) blastGear(x, y, level);
+  looseGround(x, y, level); roomBlasted(x, y);
 }
 function heat(x, y, r, chance = 0.35) {
   for (const o of objs) {
@@ -213,8 +231,9 @@ function stepItem(o, d) {
   if (o.stuck) return;
   if (o.fresh) o.fresh--;
   if (o.fuse) { if (o.fuse % 4 === 0) sparks(o.x, o.y - d.h, 1); if (--o.fuse <= 0) return burst(o); }
-  if (o.plug) { let n = 0; for (let k = 0; k < 8; k++) if (solid(o.x + cos((k / 8) * TAU) * 7, o.y - 3 + sin((k / 8) * TAU) * 7)) n++; if (n > 2) return; o.plug = 0; } // sits tight in its drill hole
+  if (o.plug) { let n = 0; for (let k = 0; k < 8; k++) if (solid(o.x + cos((k / 8) * TAU) * 7, o.y - 3 + sin((k / 8) * TAU) * 7)) n++; if (n > 2 || (o.wire && o.fuse)) return; o.plug = 0; } // sits tight in its drill hole
   if (o.fire) { stepFire(o, d); if (o.gone) return; }
+  if (slides.length) { const s = onSlide(o); if (s) return slideDown(o, s); }
   const h = d.h, wet = liquid(o.x, o.y - h / 2);
   if (o.rest) {
     if ((tick + o.u) % 6 === 0 && (!gnd(o.x, o.y) || (wet && d.float))) o.rest = false;
@@ -280,11 +299,11 @@ function contact(o, d, v) {
   return false;
 }
 function burst(o) {
-  const { x, y, team, by } = o, h = D(o).h;
+  const { x, y, team, by } = o, h = D(o).h, big = o.big || 0; // one of many charges on one box hits harder
   kill(o);
-  if (o.id === 'TFLINT') explode(x, y - 4, 27, by, 1);
-  else if (o.id === 'DYNA') explode(x, y - 4, 26, by);
-  else explode(x, y - h / 2, D(o).boom || 18, by);
+  if (o.id === 'TFLINT') explode(x, y - 4, 27 + big, by, 1);
+  else if (o.id === 'DYNA') explode(x, y - 4, 26 + big, by);
+  else explode(x, y - h / 2, (D(o).boom || 18) + big, by);
 }
 const splash = (x, y, v) => { snd('splash', x, y, min(1, v / 5)); for (let i = 0; i < v * 3; i++) parts.push({ k: 0, x: x + rr(-4, 4), y, vx: rr(-1, 1), vy: -rr(0.6, 1 + v * 0.4), c: 0xffe8c890, l: 26 }); };
 
@@ -292,11 +311,11 @@ const splash = (x, y, v) => { snd('splash', x, y, min(1, v / 5)); for (let i = 0
 function catchFreight(v, d) {
   if (bagN(v.bag) >= d.cap) return;
   for (const o of objs) {
-    if (o.gone || o.cont || o.stuck || o.fuse || D(o).kind !== 'item' || o.id === 'INTAKE' || o.id === 'OUTLET' || o.id === 'MOP') continue;
+    if (o.gone || o.cont || o.stuck || o.fuse || o.wire || D(o).kind !== 'item' || o.id === 'INTAKE' || o.id === 'OUTLET' || o.id === 'MOP') continue;
     if (o.fresh && o.by && o.vy < 0) continue;
     if (abs(o.x - v.x) > d.w / 2 || o.y < v.y - d.h - 3 || o.y > v.y - 2) continue;
     if (v.id === 'BLIMP' && o.y < v.y - 14) continue;
-    if (v.id === 'LORRY' && o.rest) continue;
+    if (v.id !== 'BLIMP' && o.rest) continue;
     if (D(o).boom && hypot(o.vx, o.vy) > 5) continue;
     put(v.bag, o.id); kill(o); snd('clack', v.x, v.y, 0.5);
     if (bagN(v.bag) >= d.cap) return;
@@ -332,7 +351,7 @@ function stepVehicle(o, d) {
   } else o.vx = 0;
   if (o.jam) o.jam--;
   o.grab = 0;
-  if (o.id === 'LORRY') catchFreight(o, d);
+  if (o.id === 'LORRY' || o.id === 'TRAIN') catchFreight(o, d);
   if (o.id === 'CATAPULT' && o.cool) o.cool--;
   if (o.y > H + 40) kill(o);
 }
@@ -388,7 +407,7 @@ function stepDigger(o, d) {
       if (hard && o.x === x0 && o.y === y0 && tick % 24 === 0) { snd('clink', o.x, o.y); sayC(p, MATNAME[hard] + (hard === GRANITE ? '. No way through.' : '. Blast it out of the way.')); }
       if (tick % 3 === 0) sparks(o.x + ix * 18, o.y - 10 + iy * 12, 1, slow < 1 ? 0xffd27a : 0xa07a50);
       if (tick % 8 === 0) { smoke(o.x - (o.dir || 1) * 12, o.y - 22, 1 + ri(2)); snd('grind', o.x, o.y); }
-      for (const q of objs) if (!q.gone && !q.cont && !q.stuck && D(q).kind === 'item' && !D(q).animal && !q.fuse && q.id !== 'INTAKE' && q.id !== 'OUTLET' && near(q, o.x, o.y - 8, 20) && bagN(o.bag) < d.cap) { put(o.bag, q.id); kill(q); }
+      for (const q of objs) if (!q.gone && !q.cont && !q.stuck && D(q).kind === 'item' && !D(q).animal && !q.fuse && !q.wire && q.id !== 'INTAKE' && q.id !== 'OUTLET' && near(q, o.x, o.y - 8, 20) && bagN(o.bag) < d.cap) { put(o.bag, q.id); kill(q); }
     }
   }
   const slope = footing(o.x, o.y, 3);
@@ -519,7 +538,7 @@ function stepBuilding(o, d) {
   if (d.make) {
     if (!o.job) {
       const q = (o.queue || [])[0];
-      let r = q !== undefined ? d.make[q] : d.make.find((m) => m.auto && hasAll(o.bag, m.need));
+      let r = q !== undefined ? d.make[q] : (o.bag.IRON ? d.make.slice().reverse() : d.make).find((m) => m.auto && hasAll(o.bag, m.need));
       if (r && hasAll(o.bag, r.need)) { for (const k in r.need) put(o.bag, k, -r.need[k]); o.job = { i: d.make.indexOf(r), t: 0 }; if (q !== undefined) o.queue.shift(); }
       o.busy = 0;
     } else {
@@ -537,11 +556,11 @@ function stepBuilding(o, d) {
 }
 // A hut close enough to carry a whole load across.
 const dockAt = (v, team) => objs.find((h) => D(h).base && ready(h) && !h.gone && h.team === team && abs(h.x - v.x) < D(h).w / 2 + 45 && v.y > h.y - 80 && v.y < h.y + 30);
-function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('clack', h.x, h.y); return n; }
+function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); homeGot(h, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('clack', h.x, h.y); return n; }
 function sell(o, id, n = 1) {
   n = min(n, o.bag[id] || 0); if (!n) return;
-  put(o.bag, id, -n); G.wealth[o.team] += DEF[id].value * n; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += DEF[id].value * n;
-  note(o.x + rr(-12, 12), o.y - D(o).h, '+' + DEF[id].value * n, '#ffe14a'); snd('coin', o.x, o.y);
+  put(o.bag, id, -n); const m = priceOf(id) * n; G.wealth[o.team] += m; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += m;
+  note(o.x + rr(-12, 12), o.y - D(o).h, '+' + m, '#ffe14a'); snd('coin', o.x, o.y);
 }
 function stepPump(o) {
   o.busy = 0;
@@ -567,26 +586,30 @@ function stepCase(o) {
   e.busy = want ? 1 : 0;
   const crank = want && !e.pow && G.plus; // Plus: no wind, no problem, just slow
   if (want && !e.pow && !crank) { if (tick % 50 === 0 && rider) sayC(rider, 'The lift has no power'); want = 0; }
-  if (crank && rider && tick % 90 === 0) sayC(rider, 'No power, cranking by hand');
+  if (crank && rider && tick % 90 === 0) sayC(rider, o.vy || !o.stall ? 'No power, cranking by hand' : 'No power. By hand it will not dig.'); o.stall = 0;
   if (!want) { o.vy = lerp(o.vy, 0, 0.4); if (abs(o.vy) < 0.05) o.vy = 0; }
-  else o.vy = clamp(o.vy + want * 0.12, crank ? -0.45 : -1.9, crank ? 0.45 : 1.9);
-  let mv = o.vy;
+  else { const top = crank ? (deepMode() ? 1.3 : 0.45) : !deepMode() ? 1.9 : o.goal ? clamp(sqrt(abs(o.goal - o.y) * 0.2) + 0.5, 1, 4.4) : want < 0 ? clamp(sqrt(max(0, o.y - e.y) * 0.2) + 0.5, 1, 4.4) : 4.4; o.vy = clamp(o.vy + want * (abs(o.vy) > 1.9 ? 0.06 : 0.12), -top, top); }
+  let mv = o.vy; const mine = o.goal && !o.crew;
   if (mv > 0) {
     const y = floor(o.y + mv) + 1, x0 = floor(o.x) - 15, x1 = floor(o.x) + 16;
     let hard = 0, soft = 0, stop = 0;
     for (let v = floor(o.y); v <= y; v++) for (let x = x0; x < x1; x++) { const m = matAt(x, v); if (!SOLID[m]) continue; if (DIGF[m]) soft++; else if (m === ROCK) hard++; else stop = m; }
-    if (crank && (hard || soft)) { mv = 0; o.vy = 0; }
-    else if (stop) { mv = 0; o.vy = 0; o.goal = 0; if (tick % 30 === 0) { sparks(o.x + rr(-12, 12), o.y + 1, 4); snd('clink', o.x, o.y); if (rider) sayC(rider, MATNAME[stop] + '. Blast it out of the way.'); } }
+    if (crank && (hard || (soft && !deepMode()))) { // in Deep Claim a hand crank gets through earth, slowly
+      mv = 0; o.vy = 0; o.stall = 1; }
+    else if (stop) { if (o.goal && !o.crew) note(o.x, o.y - 24, MATNAME[stop] + ' in the way', '#ffd0a0'); mv = 0; o.vy = 0; o.goal = 0; if (tick % 30 === 0) { sparks(o.x + rr(-12, 12), o.y + 1, 4); snd('clink', o.x, o.y); if (rider) sayC(rider, MATNAME[stop] + '. Blast it out of the way.'); } }
     else if (hard || soft) {
-      mv = o.goal ? 0 : hard ? (tick % 5 === 0 ? 1 : 0) : 0.7;
-      if (o.goal) { o.goal = 0; o.vy = 0; }
+      const last = o.goal && !o.crew && !crank && o.goal - o.y < 23;
+      mv = o.goal && !last ? 0 : crank ? 0.35 : hard ? (tick % (deepMode() ? 8 : 5) === 0 ? 1 : 0) : 0.7;
+      if (o.goal && !last) { o.goal = 0; o.vy = 0; }
       if (mv) { for (let v = floor(o.y); v <= floor(o.y + mv) + 1; v++) for (let x = x0; x < x1; x++) { const m = matAt(x, v); if (SOLID[m] && (DIGF[m] || m === ROCK)) { setM(x, v, AIR); if (x === x0 || x === x1 - 1) continue; if (rnd() < 0.05) dust(x, v, TEX[m][(x & 127) | ((v & 127) << 7)]); } } freeStuck(o.x, o.y, 18, 0); if (tick % 7 === 0) snd('grind', o.x, o.y, 0.7); }
     }
   }
   if (o.y + mv < e.y) { mv = e.y - o.y; o.vy = 0; }
-  if (o.y + mv > H - 8) { mv = 0; o.vy = 0; }
+  if (mv > 0 && o.y + mv > cableEnd()) { mv = 0; o.vy = 0; o.goal = 0; if (rider && cable0() && tick % 90 === 0) sayC(rider, cableText()); }
+  if (mine && !o.goal) o.hold = max(o.hold || 0, tick + 200); // stopped short, but it still came for the player
   if (mv) carry(o, mv);
   if (o.vy && tick % 24 === 0) snd('hum', o.x, o.y, 0.5);
+  if (o.vy || o.goal) o.tail = 0; else if ((tick + o.u) % 12 === 0) hangRope(o);
 }
 function carry(k, dy) {
   for (const o of objs) {
@@ -594,7 +617,7 @@ function carry(k, dy) {
     const kd = D(o).kind;
     if (kd !== 'item' && kd !== 'vehicle' && kd !== 'crew' && kd !== 'digger') continue;
     if (dy < 0 && o.id === 'CREW' && !o.inside && (o.act === 'jump' || o.act === 'tumble' || o.act === 'scale') && o.vy > dy && o.y < k.y + 1 && o.y >= k.y + dy) { const v = o.vy - dy; o.y = k.y + dy; o.vy = 0; o.ang = 0; land(o, o.act === 'scale' ? 0 : v); o.y = k.y + dy; continue; }
-    if (o.stuck || (o.id === 'CREW' && (o.inside || o.act === 'scale' || o.act === 'hangle' || o.act === 'jump' || o.act === 'rope'))) continue;
+    if (o.stuck || (o.id === 'CREW' && (o.inside || o.act === 'scale' || o.act === 'hangle' || o.act === 'jump' || o.act === 'rope' || o.act === 'winch'))) continue;
     if (abs(o.y - k.y) <= 3 && o.vy >= -0.01) { o.y = k.y + dy; if (kd === 'item') o.rest = true; }
   }
   k.y += dy;
@@ -618,6 +641,10 @@ function waitAtShaft(c, k) {
 }
 function callLift(c) {
   // Standing at a shaft and asking for the cage.
-  for (const k of plats) if (abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6) { const e = O(k.of); if (!e || c.y < e.y - 14) continue; let clear = true; for (let y = min(k.y, c.y); y < max(k.y, c.y); y += 4) if (solid(k.x, y)) clear = false; if (!clear) continue; if (!e.pow && e.netGen === undefined) { sayC(c, 'The lift has no power'); return true; } k.goal = clamp(floor(c.y), e.y, H - 8); k.crew = 0; snd('bell', c.x, c.y); return true; }
+  for (const k of plats) if (abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6) { const e = O(k.of); if (!e || c.y < e.y - 14) continue; if (!e.pow && e.netGen === undefined) { sayC(c, 'The lift has no power'); return true; }
+    let to = clamp(floor(c.y), e.y, cableEnd()); if (to > k.y) { let y = floor(k.y); while (y < to && !solid(k.x, y + 1)) y++; if (to - y > 22) { if (y - k.y < 6) { sayC(c, !k.tail ? 'The shaft ends up there' : ropeReach(c, k) || c.y < k.y + ROPE_MAX ? 'It ends up there. Take the rope' : 'The rope does not get down here'); return true; } to = y; sayC(c, 'It comes as far as it can'); } } // the last bit it digs for the one who called
+    else { let y = to; while (y < k.y && !solid(k.x, y)) y++; if (y < k.y) { sayC(c, 'The shaft is blocked'); return true; } }
+    k.goal = to; k.crew = 0; snd('bell', c.x, c.y); return true; }
+  const k = ropeCall(c); if (k) { const e = O(k.of); if (!e.pow && e.netGen === undefined) sayC(c, 'The lift has no power'); else { k.goal = ropeLow(k); k.crew = 0; snd('bell', c.x, c.y); sayC(c, 'It comes as far as it can'); } return true; } // from down in the pit: it brings the rope
   return false;
 }

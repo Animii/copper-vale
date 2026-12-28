@@ -48,19 +48,19 @@ const abgr = (c, a = 255) => ((a << 24) | ((c & 255) << 16) | (c & 0xff00) | ((c
 
 // -------------------------------------------------------------- materials
 const AIR = 0, EARTH = 1, SAND = 2, ROCK = 3, GRANITE = 4, GOLD = 5, ORE = 6, COAL = 7, SULF = 8, CRYS = 9,
-  LOAM = 10, ICE = 11, SNOW = 12, TURF = 13, WATER = 20, LAVA = 21, OIL = 22, GAS = 23, NM = 24;
+  LOAM = 10, ICE = 11, SNOW = 12, TURF = 13, IRON = 14, LODE = 15, WATER = 20, LAVA = 21, OIL = 22, GAS = 23, NM = 24;
 const SOLID = new Uint8Array(NM), LIQ = new Uint8Array(NM), DIGF = new Uint8Array(NM), BLASTF = new Uint8Array(NM),
   MOVER = new Uint8Array(NM), DENS = new Uint8Array(NM);
-for (const m of [EARTH, SAND, ROCK, GRANITE, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF]) { SOLID[m] = 1; DENS[m] = 50; }
+for (const m of [EARTH, SAND, ROCK, GRANITE, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE]) { SOLID[m] = 1; DENS[m] = 50; }
 for (const m of [WATER, LAVA, OIL]) LIQ[m] = 1;
 DENS[WATER] = 25; DENS[LAVA] = 30; DENS[OIL] = 20; DENS[GAS] = 1;
 // A pick goes through soft ground. Everything worth money needs an explosion.
 for (const m of [EARTH, SAND, COAL, SULF, LOAM, ICE, SNOW, TURF]) DIGF[m] = 1;
-for (const m of [EARTH, SAND, ROCK, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF]) BLASTF[m] = 1;
+for (const m of [EARTH, SAND, ROCK, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE]) BLASTF[m] = 1;
 for (const m of [SAND, SNOW, WATER, LAVA, OIL, GAS]) MOVER[m] = 1;
-const MATNAME = { 1: 'Earth', 2: 'Sand', 3: 'Rock', 4: 'Granite', 5: 'Gold', 6: 'Copper ore', 7: 'Coal', 8: 'Sulphur', 9: 'Crystal', 10: 'Loam', 11: 'Ice', 12: 'Snow', 13: 'Turf', 20: 'Water', 21: 'Lava', 22: 'Oil', 23: 'Firedamp' };
+const MATNAME = { 1: 'Earth', 2: 'Sand', 3: 'Rock', 4: 'Granite', 5: 'Gold', 6: 'Copper ore', 7: 'Coal', 8: 'Sulphur', 9: 'Crystal', 10: 'Loam', 11: 'Ice', 12: 'Snow', 13: 'Turf', 14: 'Iron ore', 15: 'Sun gold', 20: 'Water', 21: 'Lava', 22: 'Oil', 23: 'Firedamp' };
 // Cells removed per loose object.
-const YIELD_BLAST = { [GOLD]: ['GOLD', 75], [ROCK]: ['ROCK', 110], [ORE]: ['ORE', 90], [COAL]: ['COAL', 200], [SULF]: ['SULF', 110], [CRYS]: ['CRYS', 100] };
+const YIELD_BLAST = { [GOLD]: ['GOLD', 75], [ROCK]: ['ROCK', 110], [ORE]: ['ORE', 90], [COAL]: ['COAL', 200], [SULF]: ['SULF', 110], [CRYS]: ['CRYS', 100], [IRON]: ['IRON', 90], [LODE]: ['SUNG', 110] };
 const YIELD_DIG = { [COAL]: ['COAL', 230], [SULF]: ['SULF', 170] };
 
 // --------------------------------------------------------------- textures
@@ -100,6 +100,8 @@ function buildTextures() {
   });
   TEX[GOLD] = crumb(31, (id) => mix(0xd99c14, 0xf6c92f, id), 0.62);
   TEX[ORE] = crumb(37, (id) => (id > 0.55 ? 0xd2733c : id > 0.3 ? 0xa9563a : 0x8d5a4a), 0.64);
+  TEX[IRON] = crumb(43, (id) => (id > 0.6 ? 0x8fa0b8 : id > 0.28 ? 0x66738a : 0x8a4f3c), 0.62);
+  TEX[LODE] = make((x, y) => { const [a, b, id] = worley(x / 8, y / 8, 16, 47); let l = 0.82 + (1 - a) * 0.42 + g(x, y, 47) * 0.16; if (b - a < 0.1) l *= 0.76; if (hash(x, y, 48) > 0.975) l = 1.7; return shade(mix(0xffb52e, 0xfff0a0, id), l); });
   TEX[COAL] = make((x, y) => {
     const [a, b, id] = worley(x / 8, y / 8, 16, 41);
     let l = 0.75 + id * 0.5 + g(x, y, 9) * 0.3;

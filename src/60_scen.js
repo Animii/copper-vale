@@ -128,7 +128,7 @@ const SCEN = {
     goals: () => [],
   },
 };
-const ORDER = ['first', 'vale', 'crag', 'deep', 'ember', 'mops', 'isles', 'fight', 'free'];
+const ORDER = ['first', 'vale', 'crag', 'deep', 'ember', 'mops', 'isles', 'fight', 'free', 'claim'], SHOWN = ['first', 'vale', 'claim', ...ORDER.slice(2, -1)]; // the fixed maps are drawn from their place in ORDER
 
 // --------------------------------------------------------------- lessons
 const me = () => O(G.players[0].cur) || {};
@@ -175,13 +175,14 @@ function selectCrew(p, c) {
 }
 function say(team, t) { if (!G) return; G.log.push({ t, at: tick, team }); if (G.log.length > 5) G.log.shift(); }
 
+const newState = () => ({ home: {}, roofs: [], rails: [], orders: [], deals: 0, town: 0, deepest: 0, banner: null, wave: null }); // older saves do not have these
 function newGame(id, o = {}) {
   const S = SCEN[id]; S.seed = o.seed || (S.random ? 1 + floor(Math.random() * 1e8) : 1000 + ORDER.indexOf(id) * 77);
   objs = []; byId = new Map(); uidN = 1; plats = []; parts = []; drops = []; burning = []; burnT.clear(); decos = []; tick = 0;
   const two = o.players === 2, melee = !!S.melee, plus = S.plusOnly ? true : o.plus !== false;
   G = Object.assign(Object.create(GAME), {
     v: 3, id, seed: S.seed, plus, melee, wealth: [S.coins, 0, 0, 0, 0, 0], lines: [], wind: 10, rain: 0, rainT: 0, time: 0.3, skill: o.skill ?? 0.8, maxTrees: 40, log: [], respawn: [], hostileNear: melee ? 1 : 0,
-    stats: { blasts: 0, trees: 0, dug: 0, earned: 0, pumped: 0, sold: {}, made: {}, built: {}, got: {} }, lives: [3, 3, 3, 3, 3], teams: [],
+    ...newState(), stats: { blasts: 0, trees: 0, dug: 0, earned: 0, pumped: 0, sold: {}, made: {}, built: {}, got: {} }, lives: [3, 3, 3, 3, 3], teams: [],
     players: [{ i: 0, team: 0 }].concat(two ? [{ i: 1, team: melee ? 1 : 0 }] : []),
   });
   Object.defineProperty(G, 'S', { value: S, enumerable: false });
@@ -195,7 +196,7 @@ function newGame(id, o = {}) {
   for (let k = 0; k < (S.top ? 5 : 0); k++) spawn('BIRD', rr(50, W - 50), rr(40, 150), { hp: 6 });
   for (const p of G.players) snapCam(p);
   if (!plus) for (const q of objs) if (q.bag) { delete q.bag.ROPE; delete q.bag.LAMP; }
-  G.stats.got = {}; G.stats.trees = 0;
+  G.stats.got = {}; G.stats.trees = 0; sortGear();
 }
 function snapCam(p) { const c = O(p.cur); if (c) { p.cam.x = c.x - p.vw / 2; p.cam.y = c.y - 14 - p.vh / 2; } }
 
@@ -215,7 +216,8 @@ function stepGame() {
       case 'item': if (o.id === 'MOP') stepMop(o); if (!o.gone) stepItem(o, d); break;
       case 'crew': if (alive(o) && !G.isPlayer(o)) { if (G.melee) rival(o); else brain(o); } stepCrew(o); break;
       case 'building': stepBuilding(o, d); break;
-      case 'vehicle': stepVehicle(o, d); break;
+      case 'vehicle': if (o.run) stepTrain(o); stepVehicle(o, d); break;
+      case 'gear': stepGear(o); break;
       case 'flyer': stepFlyer(o, d); break;
       case 'digger': if (o.fire) o.fire = 0; stepDigger(o, d); break;
       case 'tree': stepTree(o, d); break;
@@ -226,7 +228,7 @@ function stepGame() {
   }
   // Resting items that are never on the grid keep the list compact.
   if (tick % 4 === 0) objs = objs.filter((o) => !o.gone);
-  stepFlow(); stepBurn(); stepFx(); stepDeco();
+  stepFlow(); stepBurn(); stepFx(); stepDeco(); if (G.plus) stepClaim();
   if (G.plus && !G.S.noon) G.time = (G.time + 1 / 21000) % 1;
   for (let i = G.respawn.length - 1; i >= 0; i--) { const r = G.respawn[i]; if (tick >= r.at) { G.respawn.splice(i, 1); reviveFor(r); } }
   if (G.melee) stepMelee(); else if (tick % 12 === 0) stepGoals();

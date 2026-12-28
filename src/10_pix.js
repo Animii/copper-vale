@@ -152,7 +152,7 @@ function buildCrewSprites() {
   const axe = (x, y, a) => (p) => { const [u, v] = stick(x, y, a, 2, 7)(p); p.cap(FX + x + u * 6 - v * 1.4, FY + y + v * 6 + u * 1.4, FX + x + u * 6 - v * 2.8, FY + y + v * 6 + u * 2.8, 1.8, 1.2, 0xcfd4de); };
   const acts = {
     stand: [{}, { hy: 0.4, arms: [[-2.1, -6.7], [3, -6.7]] }],
-    walk: [], push: [], carry: [], scale: [], hangle: [], swim: [], dig: [], chop: [], build: [], bridge: [], throw: [], punch: [],
+    walk: [], push: [], carry: [], scale: [], hangle: [], swim: [], dig: [], chop: [], build: [], drill: [], drilld: [], drillu: [], bridge: [], throw: [], punch: [],
     jump: [{ arms: [[-4, -12], [4.5, -13]], legs: [[-3, -1.5], [2.6, -3]], lean: [0.6, 0] }],
     fall: [{ arms: [[-4.5, -15], [5, -15]], legs: [[-2.4, -1], [2.2, -1.6]] }],
     kneel: [{ lean: [1, 3], arms: [[-2, -3], [3, -2]], legs: [[-3, 0], [2.6, 0]] }],
@@ -172,6 +172,10 @@ function buildCrewSprites() {
     acts.dig.push({ lean: [1.4, 0.8], legs: [[-2.6, 0], [2.8, 0]], arms: [[2.6 + cos(d) * 1.5, -8.5 + sin(d) * 1.5], [3.4 + cos(d) * 2.4, -8.5 + sin(d) * 2.4]], tool: pickaxe(3.4 + cos(d) * 2.4, -8.5 + sin(d) * 2.4, d) });
     acts.chop.push({ lean: [0.8, 0], legs: [[-2.6, 0], [2.6, 0]], arms: [[2.4, -9.5 + d], [3.6 + cos(d) * 2, -9.5 + sin(d) * 2]], tool: axe(3.6 + cos(d) * 2, -9.5 + sin(d) * 2, d * 0.9 - 0.2) });
     acts.build.push({ lean: [0.9, 0.4], legs: [[-2.4, 0], [2.4, 0]], arms: [[3, -7], [3.6 + cos(d) * 2.4, -9.5 + sin(d) * 2.4]], tool: hammer(3.6 + cos(d) * 2.4, -9.5 + sin(d) * 2.4, d - 0.2) });
+    for (const [id, a, hx, hy] of [['drill', 0, 3.4, -8.6], ['drilld', 1.35, 3, -6], ['drillu', -1.35, 3, -12.5]]) { // one hand holds the steel, the other swings
+      const u = cos(a), v = sin(a), b = hammer(hx - u * 3 - v * 3 - u * 1.5, hy - v * 3 + (u ? -5 : 0) - max(0, -d) * 2.4, d + 0.5), st = (p) => { p.cap(FX + hx - u * 2, FY + hy - v * 2, FX + hx + u * 8, FY + hy + v * 8, 0.9, 0.9, 0xc4cad6); b(p); };
+      acts[id].push({ lean: [0.9, 0.4], legs: [[-2.6, 0], [2.6, 0]], arms: [[hx, hy], [hx - u * 3 - v * 3 - u * 1.5, hy - v * 3 - 5 - max(0, -d) * 2.4]], tool: st });
+    }
     acts.bridge.push({ lean: [1.6, 2], legs: [[-3, 0], [2.6, 0]], arms: [[4.4, -2.6 - max(0, s) * 3], [5, -2.6 - max(0, -s) * 3]] });
   }
   for (let k = 0; k < 6; k++) {

@@ -39,7 +39,9 @@ function stepSide(c, dx, up) {
   }
   return true;
 }
-function snapDown(c, r) { const y = floor(c.y); for (let k = 0; k <= r; k++) { if (gnd(floor(c.x), y + k)) { c.y = y + k; return true; } if (k && (solid(floor(c.x) - 1, y + k) || solid(floor(c.x) + 1, y + k)) && k < 2) { c.y = y + k; return true; } } return false; }
+function snapDown(c, r) {
+  for (const p of plats) if (abs(c.x - p.x) <= 15 && c.y > p.y + 1 && c.y - p.y <= 5 && bodyFree(c.x, p.y)) { c.y = floor(p.y); return true; } // onto the cage, not into the gap beside it
+  const y = floor(c.y); for (let k = 0; k <= r; k++) { if (gnd(floor(c.x), y + k)) { c.y = y + k; return true; } if (k && (solid(floor(c.x) - 1, y + k) || solid(floor(c.x) + 1, y + k)) && k < 2) { c.y = y + k; return true; } } return false; }
 
 // ------------------------------------------------------------ inventory
 const canTake = (c) => alive(c) && c.inv.length < slots(c) && !c.inside && c.act !== 'tumble';
@@ -101,17 +103,26 @@ function ctxDig(c) {
   }
   return { t: 'Dig' };
 }
-function ctxThrow(c) {
+function ctxThrow(c, act = 0) {
   const h = held(c), v = O(c.tgt);
   if (c.act === 'push' && v) { if (v.id === 'CATAPULT') return { t: 'Fire', a: 'fire' }; if (v.bag && h) return { t: 'Load', a: 'load' }; if (!h || v.id === 'CASE' || v.id === 'TRUNK') return h ? { t: 'Throw', a: 'throw' } : null; }
   if (c.act === 'ride' && v && v.bag) { if (h) return { t: v.id === 'BLIMP' ? 'Drop' : 'Load', a: v.id === 'BLIMP' ? 'throw' : 'load' }; return null; }
   if (h) {
     const b = c.act === 'walk' && doorNear(c, 8);
     if (b && (D(b).base || (D(b).make && D(b).make.some((m) => m.need[h.id])) || (b.id === 'STEAM' && (h.id === 'COAL' || h.id === 'WOOD'))) && h.id !== 'INTAKE' && h.id !== 'OUTLET') return { t: h.id === 'MOP' ? 'Bring home' : D(b).base ? 'Store' : 'Put in', a: 'store', b };
-    return { t: 'Throw', a: 'throw' };
+    return batClose(c, act) ? { t: 'Punch', a: 'punch' } : { t: 'Throw', a: 'throw' };
   }
+  if (batClose(c, act)) return { t: 'Punch', a: 'punch' };
   const o = looseNear(c); if (o) return { t: 'Pick up', a: 'pick', o };
-  return G.melee || (c.act === 'walk' && objs.some((q) => q.id === 'BAT' && abs(q.x - c.x) < 30 && abs(q.y - c.y + 10) < 30)) ? { t: 'Punch', a: 'punch' } : null;
+  return G.melee ? { t: 'Punch', a: 'punch' } : null;
+}
+// A bat in reach comes before anything lying around, and one hand is free even with a full pack. The button
+// stays on Punch for a moment after the bat has gone, and a press that comes a little late still only punches,
+// or it would throw the flint at your own feet.
+function batClose(c, act) {
+  if (!G.isPlayer(c) || c.charge || !['walk', 'dig', 'punch'].includes(c.act)) return false;
+  const r = held(c) ? 22 : 30; if (objs.some((q) => q.id === 'BAT' && !q.gone && abs(q.x - c.x) < r && abs(q.y - c.y + 10) < r)) c.batT = tick;
+  return tick - (c.batT ?? -99) < (act ? 26 : 12);
 }
 const looseNear = (c) => { let b = null, bd0 = 15; for (const o of objs) if (!o.gone && !o.cont && !o.stuck && !o.fuse && D(o).kind === 'item' && abs(o.y - c.y) < 14) { const d = abs(o.x - c.x); if (d < bd0) { bd0 = d; b = o; } } return b; };
 function ctxUse(c) {
@@ -140,13 +151,37 @@ const cargoOf = (c) => { const v = (c.act === 'push' || c.act === 'ride') && O(c
 const cageLoad = (c) => { const k = (c.act === 'walk' || c.act === 'push') && plats.find((p) => abs(p.x - c.x) < 14 && abs(p.y - c.y) < 4); return k && (c.act === 'walk' || c.tgt === k.u) ? objs.find((o) => !o.gone && D(o).kind === 'vehicle' && o.id !== 'TRUNK' && abs(o.x - k.x) < 16 && abs(o.y - k.y) < 6) : null; };
 function ctxItem(c) {
   if (cargoOf(c)) return { t: 'Cargo', a: 'cargo' };
-  const h = held(c), v = (c.act === 'push' || !h || !D(h).use) && cageLoad(c); if (v) return { t: 'Grab', a: 'grab', v };
+  const h = held(c), v = (c.act === 'push' || !h || !D(h).use) && cageLoad(c), at = oreAt(c);
+  if (v && (c.act === 'push' || !at)) return { t: 'Grab', a: 'grab', v };
+  if (at) return { t: 'Drill in', a: 'drill', at };
   if (!h || !D(h).use || c.inside || c.act === 'ride') return null;
   if (h.id === 'BREAD' && c.hp >= 100) return null;
   if (h.id === 'LINE') return netNear(c) ? { t: h.a ? 'Connect' : 'Attach' } : h.a ? { t: 'Carry to machine', off: 1 } : null;
   if ((h.id === 'KIT' || h.id === 'LOAM') && c.act !== 'walk') return null;
   return { t: D(h).use };
 }
+// Plus: a charge can go into the ore instead of in front of it, and then breaks out far more.
+const CHARGES = ['FLINT', 'TFLINT', 'SFLINT', 'DYNA'], HOLE = 12, DRILLT = 34;
+const tough = (m) => SOLID[m] && BLASTF[m] && !DIGF[m];
+function oreAt(c) { // the way the stick points, or else whatever ore is in reach
+  const h = held(c), I = c.in; if (!G.plus || !h || !CHARGES.includes(h.id) || !(['walk', 'scale', 'hangle'].includes(c.act) || (c.act === 'push' && O(c.tgt) && O(c.tgt).id === 'CASE'))) return null;
+  let rock = null;
+  for (const [a, b] of [...(I.x || I.y ? [[I.x, I.y]] : []), [c.dir, 0], [0, 1], [c.dir, 1], [c.dir, -1], [-c.dir, 0], [0, -1]]) {
+    const L = hypot(a, b), u = a / L, v = b / L;
+    for (let q = 3; q < 12 + abs(v) * 3; q++) {
+      const x = c.x + u * q, y = c.y - 9 + v * q, m = matAt(x, y); if (!SOLID[m] || DIGF[m]) continue;
+      if (tough(m)) { const at = { x, y, u, v, m }; if (m !== ROCK || (I.x || I.y) && a === I.x && b === I.y) return at; rock = rock || at; }
+      break;
+    }
+  }
+  return rock;
+}
+function bore(x0, y0, x1, y1) { for (let q = 0; q < 12; q++) for (let y = -4; y < 4; y++) for (let x = -3; x < 4; x++) { const X = floor(lerp(x0, x1, q / 11) + x), Y = floor(lerp(y0, y1, q / 11) + y); if (SOLID[matAt(X, Y)] && matAt(X, Y) !== GRANITE) setM(X, Y, AIR); } }
+function setCharge(c, o, x, y, fuse) { // o goes off at x, y
+  c.inv = c.inv.filter((q) => q !== o); c.sel = clamp(c.sel, 0, max(0, c.inv.length - 1));
+  release(o, x, y + 3, 0, 0, c); o.safe = 1; o.plug = 1; o.fuse = fuse; o.noTake = tick + 200; o.fresh = 0; snd('fuse', c.x, c.y); sayC(c, 'Fire in the hole!');
+}
+function drillDone(c) { const r = c.dr, v = O(c.tgt); c.dr = 0; setAct(c, r && r.back === 'push' && v && v.id === 'CASE' && abs(v.y - c.y) < 5 ? 'push' : r && r.back !== 'push' ? r.back : 'walk'); }
 const netNear = (c) => objs.find((o) => D(o).net && ready(o) && abs(o.x - c.x) < D(o).w / 2 + 6 && abs(o.y - c.y) < 18);
 
 function doUse(c) {
@@ -175,7 +210,7 @@ function deposit(c, b, o) {
   snd('clack', b.x, b.y, 0.6);
 }
 function doThrow(c, power = 1) {
-  const k = ctxThrow(c); if (!k) return;
+  const k = ctxThrow(c, 1); if (!k) return;
   const v = O(c.tgt), h = held(c);
   if (k.a === 'pick') { take(c, k.o); if (c.act === 'walk') { setAct(c, 'kneel'); c.at = 4; } return; }
   if (k.a === 'punch') return punch(c);
@@ -240,10 +275,10 @@ function startSite(c, id, x, y) {
 }
 function punch(c) {
   setAct(c, 'punch'); c.cool = 18; snd('throw', c.x, c.y, 0.5);
-  const e = objs.find((o) => o.id === 'CREW' && alive(o) && !o.inside && G.hostile(o.team, c.team) && (o.x - c.x) * c.dir > -3 && abs(o.x - c.x) < 14 && abs(o.y - c.y) < 12) || objs.find((o) => o.id === 'BAT' && abs(o.x - c.x) < 16 && abs(o.y - c.y + 10) < 16);
+  const e = objs.find((o) => o.id === 'CREW' && alive(o) && !o.inside && G.hostile(o.team, c.team) && (o.x - c.x) * c.dir > -3 && abs(o.x - c.x) < 14 && abs(o.y - c.y) < 12) || objs.find((o) => o.id === 'BAT' && abs(o.x - c.x) < 20 && abs(o.y - c.y + 10) < 20);
   if (!e) return;
   snd('hit', c.x, c.y);
-  if (e.id === 'BAT') { e.hp -= 8; return; }
+  if (e.id === 'BAT') { e.hp -= 8; c.dir = sign(e.x - c.x) || c.dir; return; }
   hurt(e, 5 + rnd() * 5, c.u, 'hit'); if (rnd() < 0.4) fling(e, c.dir * 1.8, -2); else e.vx = c.dir;
 }
 
@@ -315,11 +350,11 @@ function stepCrew(c) {
   collect(c);
   // Buttons that work in most states
   if (I.useP) doUse(c);
-  if (I.itemP) { const q = ctxItem(c); if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (q && q.a === 'grab') grab(c, q.v); else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
-  const canThrow = c.act !== 'tumble' && c.act !== 'kneel' && c.act !== 'throw' && c.act !== 'bridge';
+  if (I.itemP) { const q = ctxItem(c); if (cargoOf(c)) G.openCargo(c, cargoOf(c)); else if (q && q.a === 'grab') grab(c, q.v); else if (q && q.a === 'drill') { c.dr = { ...q.at, back: c.act }; if (q.at.u) c.dir = sign(q.at.u); setAct(c, 'drill'); I.itemP = 0; } else if (G.isPlayer(c) && held(c) && held(c).id === 'KIT' && ctxItem(c)) G.openBuild(c); else doItem(c); }
+  const canThrow = c.act !== 'drill' && c.act !== 'tumble' && c.act !== 'kneel' && c.act !== 'throw' && c.act !== 'bridge';
   if (plus && G.isPlayer(c)) {
-    if (I.throwP && canThrow) { const k = ctxThrow(c); if (k && k.a === 'throw') c.charge = 1; else if (k && !c.cool) doThrow(c); }
-    if (c.charge) { if (I.throw) c.charge = min(40, c.charge + 1); else { const q = c.charge; c.charge = 0; if (canThrow) doThrow(c, q < 9 ? 1 : 1 + (q - 8) / 32 * 0.9); } }
+    if (I.throwP && canThrow) { const k = ctxThrow(c, 1); if (k && k.a === 'throw') c.charge = 1; else if (k && !c.cool) doThrow(c); }
+    if (c.charge) { if (I.throw) c.charge = min(40, c.charge + 1); else { const q = c.charge; if (canThrow) doThrow(c, q < 9 ? 1 : 1 + (q - 8) / 32 * 0.9); c.charge = 0; } }
   } else if (I.throwP && canThrow && !c.cool) doThrow(c);
 
   if (c.guide && !G.isPlayer(c) && ['walk', 'jump', 'scale', 'hangle', 'swim', 'dig', 'chop', 'build'].includes(c.act)) { stepGuide(c); return; }
@@ -473,10 +508,14 @@ function stepCrew(c) {
         break;
       }
       if (I.jumpP) { c.tgt = 0; setAct(c, 'walk'); c.jq = 4; break; }
-      const d = D(v), off = d.w * 0.32;
+      const d = D(v), off = d.w * 0.32; if (G.isPlayer(c)) { v.usedT = tick; v.trip = 0; v.lowY = undefined; }
       if (v.id === 'CATAPULT' && I.y) { v.aim = clamp((v.aim ?? 0.9) - I.y * 0.03, 0.25, 1.4); }
       if (I.x) { c.dir = I.x; v.dir = I.x; }
-      pushVehicle(v, I.x, 1 + rank(c) * 0.08);
+      const gap = I.x && G.isPlayer(c) && v.id !== 'TRUNK' ? plats.find((k) => { const e = O(k.of), q = (k.x - v.x) * I.x; return e && q > 14 && q < 36 && abs(k.y - v.y) > 5 && v.y >= e.y - 14; }) : null, open = gap && ![3, 6, 10, 14].some((y) => solid(gap.x - I.x * 12, v.y + y));
+      if (gap && (open || G.plus)) { // the cage is away: ring for it, and hold the load at the edge of an open shaft
+        if (open) { pushVehicle(v, 0, 1); v.vx *= 0.3; } else pushVehicle(v, I.x, 1 + rank(c) * 0.08);
+        if (!G.plus) sayC(c, 'The cage is away. Call it.'); else if ((!gap.goal || gap.crew) && O(gap.of).netGen !== undefined && !objs.some((q) => q.tgt === gap.u && q.act === 'push')) { gap.goal = max(floor(v.y), O(gap.of).y); gap.crew = 0; snd('bell', c.x, c.y); sayC(c, 'Calling the cage'); }
+      } else pushVehicle(v, I.x, 1 + rank(c) * 0.08);
       const tx = v.x - c.dir * off, dx = clamp(tx - c.x, -2.6, 2.6);
       if (abs(dx) > 0.3 && !(plats.length && shaftAhead(c, dx))) stepSide(c, dx, 6);
       if (!snapDown(c, 7)) { c.y += 2; }
@@ -490,6 +529,15 @@ function stepCrew(c) {
       if (v.id === 'BLIMP') { const first = objs.filter((o) => o.tgt === v.u && o.act === 'ride').sort((a, b) => a.seat - b.seat); c.seat = first.indexOf(c); c.x = v.x + [0, -11, 11][c.seat] || v.x; c.y = v.y - 5; if (c.seat === 0 && I.x) c.dir = I.x; if (I.jumpP) { c.tgt = 0; jump(c, v.vx + c.dir * 1.2, -2.4); } }
       else { c.x = v.x; c.y = v.y - 1; c.seat = 0; if (I.jumpP) { c.tgt = 0; setAct(c, 'walk'); } }
       c.vx = v.vx; c.vy = v.vy;
+      break;
+    }
+    case 'drill': {
+      const r = c.dr, h = held(c); c.vx = c.vy = 0; c.ph += 0.26;
+      if (!r || !h || !CHARGES.includes(h.id) || I.jumpP || I.digP || I.itemP) { drillDone(c); break; }
+      if (c.at % 9 === 5) { sparks(r.x, r.y, 4); snd('clink', c.x, c.y, 0.7); dust(r.x, r.y, TEX[r.m][(floor(r.x) & 127) | ((floor(r.y) & 127) << 7)], -r.u, -1); }
+      if (c.at < DRILLT) break;
+      let q = 0; for (; q < HOLE; q++) { const m = matAt(r.x + r.u * (q + 5), r.y + r.v * (q + 5)); if (!SOLID[m] || m === GRANITE) break; } // not out through the far side
+      const x = r.x + r.u * q, y = r.y + r.v * q; bore(r.x - r.u * 5, r.y - r.v * 5, x, y); setCharge(c, h, x, y, h.id === 'DYNA' ? 120 : 105); drillDone(c);
       break;
     }
     case 'chop': {
@@ -545,7 +593,7 @@ function stepCrew(c) {
 }
 function clink(c, m) {
   const a = c.in.y > 0 ? 1 : c.in.y < 0 ? -1 : 0; sparks(c.x + c.dir * 8, c.y - 9 + a * 8, 5); snd('clink', c.x, c.y);
-  sayC(c, m === GRANITE ? 'Granite. No way through.' : MATNAME[m] + '! Needs a flint.');
+  sayC(c, m === GRANITE ? 'Granite. No way through.' : MATNAME[m] + (G.plus && held(c) && CHARGES.includes(held(c).id) ? '! Drill a charge in.' : '! Needs a flint.'));
 }
 const costText = (n) => Object.keys(n).map((k) => n[k] + ' ' + DEF[k].name.toLowerCase()).join(', ');
 // Hand materials to a site: from the pack, the ground, a lorry, or the hut next door.

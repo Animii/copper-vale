@@ -18,8 +18,8 @@ def('CRYS', { name: 'Crystal', value: 9, h: 9, desc: 'Rare. Worth a lot, needed 
 def('WOOD', { name: 'Wood', value: 2, flam: 0.03, float: 1, desc: 'Building material. Burns and floats.' });
 def('METAL', { name: 'Copper bar', value: 8, desc: 'Machines are made of this.' });
 def('LOAM', { name: 'Loam', value: 3, auto: 0, use: 'Bridge', desc: 'Pack it into a bridge or a ramp.' });
-def('FLINT', { name: 'Flint', value: 5, boom: 18, desc: 'Explodes on impact. Throw it and stand back.' });
-def('TFLINT', { name: 'Terra flint', value: 6, h: 8, desc: 'Three second fuse. Clears a huge hole, hurts little.' });
+def('FLINT', { name: 'Flint', value: 5, boom: 18, desc: 'Explodes on impact. Throw it, or drill it into ore.' });
+def('TFLINT', { name: 'Terra flint', value: 6, h: 8, desc: 'Three second fuse. Clears a huge hole. Drill it into ore.' });
 def('SFLINT', { name: 'Super flint', value: 12, h: 8, boom: 30, desc: 'A flint with a temper.' });
 def('DYNA', { name: 'Dynamite', value: 8, h: 10, use: 'Light', desc: 'Set it down, light it, leave.' });
 def('KIT', { name: 'Construction kit', value: 15, use: 'Build', desc: 'Starts any building.' });
@@ -213,6 +213,7 @@ function stepItem(o, d) {
   if (o.stuck) return;
   if (o.fresh) o.fresh--;
   if (o.fuse) { if (o.fuse % 4 === 0) sparks(o.x, o.y - d.h, 1); if (--o.fuse <= 0) return burst(o); }
+  if (o.plug) { let n = 0; for (let k = 0; k < 8; k++) if (solid(o.x + cos((k / 8) * TAU) * 7, o.y - 3 + sin((k / 8) * TAU) * 7)) n++; if (n > 2) return; o.plug = 0; } // sits tight in its drill hole
   if (o.fire) { stepFire(o, d); if (o.gone) return; }
   const h = d.h, wet = liquid(o.x, o.y - h / 2);
   if (o.rest) {
@@ -533,7 +534,7 @@ function stepBuilding(o, d) {
 }
 // A hut close enough to carry a whole load across.
 const dockAt = (v, team) => objs.find((h) => D(h).base && ready(h) && !h.gone && h.team === team && abs(h.x - v.x) < D(h).w / 2 + 45 && v.y > h.y - 80 && v.y < h.y + 30);
-function unloadAll(v, h) { let n = 0; for (const k of Object.keys(v.bag)) { const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('clack', h.x, h.y); return n; }
+function unloadAll(v, h, only = null) { let n = 0; for (const k of Object.keys(v.bag)) { if (only && !only.includes(k)) continue; const q = v.bag[k]; n += q; put(v.bag, k, -q); put(h.bag, k, q); if (k === 'GOLD') sell(h, k, q); } if (n) snd('clack', h.x, h.y); return n; }
 function sell(o, id, n = 1) {
   n = min(n, o.bag[id] || 0); if (!n) return;
   put(o.bag, id, -n); G.wealth[o.team] += DEF[id].value * n; G.stats.sold[id] = (G.stats.sold[id] || 0) + n; G.stats.earned += DEF[id].value * n;
@@ -558,8 +559,8 @@ function stepCase(o) {
   const e = O(o.of); if (!e) { kill(o); plats = plats.filter((p) => p !== o); return; }
   const rider = objs.find((c) => c.tgt === o.u && c.act === 'push');
   let want = 0;
-  if (rider) { want = sign(rider.in.y); if (want) o.goal = 0; }
-  if (!want && o.goal) { const dy = o.goal - o.y; if (abs(dy) < 1.5) { carry(o, dy); o.goal = 0; } else want = sign(dy); }
+  if (rider) { want = sign(rider.in.y); if (want) o.goal = 0; if (G.isPlayer(rider)) { o.hold = tick + 70; if (o.crew) o.goal = 0; } }
+  if (!want && o.goal) { const dy = o.goal - o.y; if (abs(dy) < 1.5) { carry(o, dy); o.goal = 0; o.vy = 0; if (!o.crew) o.hold = tick + 150; } else want = sign(dy); } // called by the player: it waits there
   e.busy = want ? 1 : 0;
   const crank = want && !e.pow && G.plus; // Plus: no wind, no problem, just slow
   if (want && !e.pow && !crank) { if (tick % 50 === 0 && rider) sayC(rider, 'The lift has no power'); want = 0; }
@@ -608,12 +609,12 @@ function shaftAhead(c, dx) {
 }
 // Miners stop at the edge instead of strolling in. Down on the stick, or a jump, still goes in.
 function waitAtShaft(c, k) {
-  c.vx = 0; if (!G.isPlayer(c) || k.goal || objs.some((q) => q.tgt === k.u && q.act === 'push')) return;
+  c.vx = 0; if (!G.isPlayer(c) || (k.goal && !k.crew) || objs.some((q) => q.tgt === k.u && q.act === 'push')) return;
   if (!G.plus) return sayC(c, 'The cage is away. Call it.');
   if ((c.rang || 0) < tick) { c.rang = tick + 40; if (callLift(c) && k.goal) sayC(c, 'Calling the cage'); }
 }
 function callLift(c) {
   // Standing at a shaft and asking for the cage.
-  for (const k of plats) if (abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6) { const e = O(k.of); if (!e || c.y < e.y - 14) continue; let clear = true; for (let y = min(k.y, c.y); y < max(k.y, c.y); y += 4) if (solid(k.x, y)) clear = false; if (!clear) continue; if (!e.pow && e.netGen === undefined) { sayC(c, 'The lift has no power'); return true; } k.goal = clamp(floor(c.y), e.y, H - 8); snd('bell', c.x, c.y); return true; }
+  for (const k of plats) if (abs(k.x - c.x) < 26 && abs(k.y - c.y) > 6) { const e = O(k.of); if (!e || c.y < e.y - 14) continue; let clear = true; for (let y = min(k.y, c.y); y < max(k.y, c.y); y += 4) if (solid(k.x, y)) clear = false; if (!clear) continue; if (!e.pow && e.netGen === undefined) { sayC(c, 'The lift has no power'); return true; } k.goal = clamp(floor(c.y), e.y, H - 8); k.crew = 0; snd('bell', c.x, c.y); return true; }
   return false;
 }

@@ -11,7 +11,7 @@ Inspired by the Clonk series. All art, sound and code here are original.
 ## Rules
 
 - **Classic** keeps close to the originals: two items per miner, everything by hand, no map.
-- **Plus** adds crew orders, dark tunnels, cave-ins, firedamp, grapples, digging moles, aimed throws, a map and three to five item slots.
+- **Plus** adds crew orders, dark tunnels, cave-ins, firedamp, grapples, digging moles, aimed throws, a map and three to five item slots. Charges can be drilled into the ore, and haulers ride the lift, fill the lorry on a deep level and bring it home.
 
 ## Working on it
 

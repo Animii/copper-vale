@@ -94,7 +94,7 @@ function stepWeather() {
 // open space next to a surface is reachable. Soft ground can be dug at a cost.
 const PG = 8;
 let PF = null;
-function pathInit() { const w = ceil(W / PG), h = ceil(H / PG), n = w * h; PF = { w, h, g: new Float32Array(n), from: new Int32Array(n), st: new Int32Array(n), cl: new Int32Array(n), air: new Uint8Array(n), kind: new Uint8Array(n), kst: new Int32Array(n), wx: new Int16Array(n), wy: new Int16Array(n), run: 0 }; }
+function pathInit() { const w = ceil(W / PG), h = ceil(H / PG), n = w * h; PF = { w, h, g: new Float32Array(n), from: new Int32Array(n), st: new Int32Array(n), cl: new Int32Array(n), air: new Uint8Array(n), kind: new Uint8Array(n), kst: new Int32Array(n), wx: new Int16Array(n), wy: new Int16Array(n), rd: new Int32Array(n), run: 0 }; }
 function cellKind(i) { // 0 blocked, 1 supported, 2 open air, 3 diggable, 4 water
   const P = PF; if (P.kst[i] === P.run) return P.kind[i];
   P.kst[i] = P.run; const gx = i % P.w, gy = (i / P.w) | 0, y = gy * PG + PG; let x = gx * PG + 4, yy = y, k = 0;
@@ -116,7 +116,8 @@ function findPath(x0, y0, x1, y1, o = {}) {
   const gx = goal % w, gy = (goal / w) | 0, hx = (i) => { const a = abs((i % w) - gx), b = abs(((i / w) | 0) - gy); return max(a, b) + min(a, b) * 0.4; };
   const heap = [], hv = []; const push = (i, f) => { let k = heap.length; heap.push(i); hv.push(f); while (k) { const p = (k - 1) >> 1; if (hv[p] <= f) break; heap[k] = heap[p]; hv[k] = hv[p]; k = p; } heap[k] = i; hv[k] = f; };
   const pop = () => { const r = heap[0], i = heap.pop(), f = hv.pop(), n = heap.length; if (n) { let k = 0; for (;;) { let c = k * 2 + 1; if (c >= n) break; if (c + 1 < n && hv[c + 1] < hv[c]) c++; if (hv[c] >= f) break; heap[k] = heap[c]; hv[k] = hv[c]; k = c; } heap[k] = i; hv[k] = f; } return r; };
-  P.g[start] = 0; P.st[start] = P.run; P.from[start] = -1; P.air[start] = 0; push(start, hx(start));
+  const rides = o.lift ? liftRides(o.lift, start) : null, legs = [];
+  P.g[start] = 0; P.st[start] = P.run; P.from[start] = -1; P.air[start] = 0; P.rd[start] = 0; push(start, hx(start));
   let best = start, bh = hx(start), n = 0; const lim = o.lim || 7000, rad = o.r || 1;
   while (heap.length && n++ < lim) {
     const i = pop(); if (P.cl[i] === P.run) continue; P.cl[i] = P.run;
@@ -134,13 +135,66 @@ function findPath(x0, y0, x1, y1, o = {}) {
       else if (dy < 0) c *= 1.7;
       if (ki === 2 && k === 1 && dy < 0 && P.air[i] > 4) continue;
       const g0 = P.g[i] + c; if (P.st[j] === P.run && P.g[j] <= g0) continue;
-      P.st[j] = P.run; P.g[j] = g0; P.from[j] = i; P.air[j] = air; push(j, g0 + hx(j) * 1.05);
+      P.st[j] = P.run; P.g[j] = g0; P.from[j] = i; P.air[j] = air; P.rd[j] = 0; push(j, g0 + hx(j) * 1.05);
+    }
+    const R = rides && rides.get(i); if (R) for (const [j, X, Y, u] of R) {
+      const g0 = P.g[i] + 9 + abs(((j / w) | 0) - ((i / w) | 0)) * 0.6; if (P.cl[j] === P.run || !cellKind(j) || (P.st[j] === P.run && P.g[j] <= g0)) continue;
+      P.st[j] = P.run; P.g[j] = g0; P.from[j] = i; P.air[j] = 0; P.rd[j] = legs.push([X, Y, 5, u]); push(j, g0 + hx(j) * 1.05);
     }
   }
-  const out = []; for (let i = best; i >= 0; i = P.from[i]) { const k = cellKind(i); out.push([P.wx[i], P.wy[i], k]); }
+  const out = []; for (let i = best; i >= 0; i = P.from[i]) { const k = cellKind(i); out.push(P.rd[i] ? legs[P.rd[i] - 1] : [P.wx[i], P.wy[i], k]); }
   out.reverse(); out.full = bh <= rad + 1; return out;
 }
 let pathBudget = 0;
+// ------------------------------------------------------- crews on the lift
+// Every floor a shaft opens onto, on both sides: [x, y].
+const stopsC = new Map();
+function liftStops(k) {
+  const q = stopsC.get(k.u); if (q && q.k === k && tick - q.t < 40 && tick >= q.t) return q.L;
+  const e = O(k.of), L = [], X = floor(k.x); if (e && ready(e)) {
+    const top = floor(e.y); let b = top; const open = (y) => { for (let x = -12; x <= 12; x += 4) if (solid(X + x, y)) return false; return true; }; while (b < H - 8 && open(b)) b++;
+    if (k.y <= b + 2) for (const s of [-1, 1]) { let last = null; for (let y = top; y <= b; y++) for (const a of [20, 23, 26]) {
+      const x = X + s * a; if (!solid(x, y) || solid(x, y - 1) || !bodyFree(x, y)) continue;
+      let way = true; for (let t = 14; t < a && way; t += 2) way = [0, 2, 4].some((r) => bodyFree(X + s * t, y - r)); if (!way) continue;
+      if (last && y - last[1] < 8) { last[0] = x; last[1] = y; } else L.push((last = [x, y])); break;
+    } }
+  }
+  stopsC.set(k.u, { k, t: tick, L }); return L;
+}
+const onLift = (o, k) => abs(o.x - k.x) < 15 && abs(o.y - k.y) <= 4;
+const rider = (c) => G.plus && !G.melee && plats.length > 0 && c.job !== 'follow' && c.job !== 'stay';
+const runs = (k, c) => { const e = O(k.of); return e && ready(e) && e.team === c.team && e.pow; };
+const cellOf = (x, y) => clamp(floor(x / PG), 0, PF.w - 1) + clamp(floor((y - 1) / PG), 0, PF.h - 1) * PF.w;
+function liftRides(c, start) {
+  const M = new Map(); if ((c.noLift || 0) > tick) return M;
+  for (const k of plats) {
+    if (!runs(k, c) || parkedOn(k)) continue; const S = liftStops(k), T = S.map(([x, y]) => [cellOf(x, y), x, y, k.u]); if (S.length < 2) continue;
+    T.forEach((a, i) => M.set(a[0], [...(M.get(a[0]) || []), ...T.filter((b, j) => j !== i)])); if (onLift(c, k)) M.set(start, [...(M.get(start) || []), ...T]);
+  }
+  return M;
+}
+// The player always comes first: nobody takes a cage the player rides, called, or keeps a lorry on.
+const byPlayer = (v, n) => tick - (v.usedT ?? -1e9) < n;
+const parkedOn = (k) => objs.some((v) => v.id === 'LORRY' && !v.gone && !v.trip && onLift(v, k) && v.usedT !== undefined && (byPlayer(v, 900) || objs.some((q) => q.id === 'CREW' && alive(q) && G.isPlayer(q) && abs(q.x - v.x) < 320 && abs(q.y - v.y) < 60)));
+function cageFree(k, c) {
+  if (k.goal || (k.hold || 0) > tick || (k.res && k.res !== c.u && k.resT > tick) || parkedOn(k)) return false;
+  return !objs.some((q) => q !== c && q.id === 'CREW' && alive(q) && !q.inside && ((q.tgt === k.u && q.act === 'push') || (G.isPlayer(q) && onLift(q, k))));
+}
+const keepCage = (k, c) => { if (!(k.res !== c.u && k.resT > tick)) { k.res = c.u; k.resT = tick + 45; } };
+function sendCage(k, y) { k.goal = y; k.crew = 1; snd('bell', k.x, k.y, 0.35); }
+function rideLift(c, w) { // one tick of a ride: wait at the edge, step on, go, step off
+  const k = O(w[3]); c.vx = c.vy = 0; c.ang = 0; c.sT = tick; if (c.act !== 'walk') setAct(c, 'walk');
+  if (!k || k.gone) { c.path = null; return; }
+  const on = onLift(c, k), still = !k.goal && abs(k.vy) < 0.1, side = sign(w[0] - k.x), at = abs(k.y - w[1]) <= 2;
+  const step = (x, y) => { const d = x - c.x, m = min(abs(d), PHY.walk); c.x += sign(d) * m; c.y = y; if (m > 0.3) { c.dir = sign(d); c.vx = c.dir * m; c.ph += m * 0.115; } return abs(x - c.x) < 0.6; };
+  if (!on && !gnd(floor(c.x), floor(c.y)) && !gnd(floor(c.x), floor(c.y) + 1) && !(at && abs(c.y - w[1]) < 5)) { c.path = null; c.guide = 0; fall(c); return; } // the cage went without me
+  if (!c.rideT || k.vy && on) c.rideT = tick; if (tick - c.rideT > 1100) { c.rideT = 0; c.noLift = tick + 1800; c.path = null; return; }
+  if (at && still && abs(c.y - w[1]) < 6 && (on || (c.x - k.x) * side > 0)) { keepCage(k, c); if (step(w[0], abs(c.x - k.x) < 15 ? k.y : w[1])) { if (k.res === c.u) k.resT = 0; c.rideT = 0; c.y = w[1]; c.pi++; } return; }
+  const mates = (f) => objs.some((q) => q !== c && q.id === 'CREW' && alive(q) && q.path && (q.path[q.pi] || [])[3] === k.u && abs(q.y - c.y) < 6 && f(q));
+  if (on) { step(k.x + ((c.u % 3) - 1) * 7, k.y); if (cageFree(k, c) && abs(c.x - k.x) < 9 && !(tick - c.rideT < 60 && mates((q) => !onLift(q, k) && abs(q.x - k.x) < 34))) sendCage(k, w[1]); return; } // room for a mate who is just stepping on
+  if (abs(k.y - c.y) <= 4) { if (still && (!(k.res !== c.u && k.resT > tick) || mates((q) => q.u === k.res))) { keepCage(k, c); step(k.x, abs(c.x - k.x) < 16 ? k.y : c.y); } return; }
+  if (cageFree(k, c)) sendCage(k, floor(c.y));
+}
 // Crew without a player follow the route hand over hand: whatever surface is there
 // decides how they move, at the same speeds a player gets.
 const surface = (x, y) => (liquid(x, y - 9) ? 'swim' : gnd(floor(x), floor(y)) || gnd(floor(x), floor(y) + 1) ? 'walk' : wallAt(x, y, 1) || wallAt(x, y, -1) ? 'scale' : ceilAt(x, y) || ceilAt(x, y - 1) ? 'hangle' : 'jump');
@@ -148,10 +202,12 @@ const surface = (x, y) => (liquid(x, y - 9) ? 'swim' : gnd(floor(x), floor(y)) |
 // that are there, unless they are walled in and cannot get home.
 const digs = (c) => G.melee || c.job === 'mine', diggingOut = (c) => (c.digOut || 0) > tick;
 function goTo(c, x, y, r = 8, o = {}) {
+  if (rider(c)) o = { ...o, lift: c };
   if (!digs(c)) o = diggingOut(c) ? { ...o, dear: 1 } : { lim: 16000, ...o, nodig: 1 }; c.nodig = o.nodig || 0;
   if (abs(c.x - x) <= r && abs(c.y - y) <= max(12, r)) { c.path = null; c.fails = 0; return 'there'; }
   if (c.act === 'push' || c.act === 'ride' || c.act === 'rope') { c.in.useP = 1; return 'going'; }
   if (c.act === 'tumble' || c.act === 'kneel' || c.act === 'throw' || c.act === 'punch' || c.act === 'bridge') return 'going';
+  if (tick - (c.gT ?? -99) > 5) { c.sx = c.x; c.sy = c.y; c.sT = tick; } c.gT = tick; // standing about before does not count as being stuck
   if (hypot(c.x - (c.sx || 0), c.y - (c.sy || 0)) > 7) { c.sx = c.x; c.sy = c.y; c.sT = tick; }
   if (c.fails > 3 || tick - c.sT > 260) { c.fails = 0; c.sT = tick; c.path = null; return 'fail'; }
   if (!c.path || hypot(c.px2 - x, c.py2 - y) > 24) {
@@ -166,7 +222,7 @@ function stepGuide(c) { // one tick along the route
   const P = c.path; if (!P || c.pi >= P.length) return;
   const boost = (1 + rank(c) * 0.06) * (G.plus ? 1.15 : 1); let left = 1, moved = 0, act = '', n = 0; c.vx = c.vy = 0; c.ang = 0;
   while (left > 0.02 && c.pi < P.length && n++ < 6) {
-    const [wx, wy, kind] = P[c.pi], dx = wx - c.x, dy = wy - c.y, d = hypot(dx, dy); if (d < 0.7) { c.pi++; continue; }
+    const [wx, wy, kind] = P[c.pi], dx = wx - c.x, dy = wy - c.y, d = hypot(dx, dy); if (kind === 5) return rideLift(c, P[c.pi]); if (d < 0.7) { c.pi++; continue; }
     const ux = dx / d, uy = dy / d; if (abs(dx) > 1.5) c.dir = sign(dx);
     let s = surface(c.x, c.y), sp = s === 'walk' ? PHY.walk : s === 'scale' ? PHY.scale * boost * (uy > 0.5 ? 1.5 : 1) : s === 'hangle' ? PHY.hangle * 1.3 * boost : s === 'swim' ? PHY.swim : 2.1;
     if (s === 'walk' && uy < -0.9 && kind === 1) { s = 'scale'; sp = PHY.scale * boost; } if (s === 'scale' && !wallAt(c.x, c.y, c.dir) && wallAt(c.x, c.y, -c.dir)) c.dir = -c.dir;
@@ -192,7 +248,7 @@ function goHome(c, x, y, r) {
 // ---------------------------------------------------------------- jobs
 const JOBS = { stay: 'Stay', follow: 'Follow', haul: 'Haul', chop: 'Fell trees', build: 'Build', mine: 'Mine' };
 const jobList = () => (G.plus ? Object.keys(JOBS) : ['stay', 'follow']);
-const nearestOf = (c, fn, maxD = 1e9) => { let b = null; for (const o of objs) { if (o.gone || o.cont) continue; const d = hypot(o.x - c.x, (o.y - c.y) * 1.6); if (d < maxD && fn(o)) { maxD = d; b = o; } } return b; };
+const nearestOf = (c, fn, maxD = 1e9, far = null) => { let b = null; for (const o of objs) { if (o.gone || o.cont) continue; const d = far ? far(o) : hypot(o.x - c.x, (o.y - c.y) * 1.6); if (d < maxD && fn(o)) { maxD = d; b = o; } } return b; };
 const reserve = (c, o) => { o.res = c.u; o.resT = tick + 260; };
 const openFor = (c, o) => !o.res || o.res === c.u || o.resT < tick || !alive(O(o.res));
 const homeItem = (o) => D(o).value >= 2 && o.id !== 'LOAM' && o.id !== 'LAMP' && !o.fuse && !o.fire && !D(o).animal;
@@ -200,8 +256,8 @@ function bringHome(c) {
   const b = baseOf(c.team); if (!b) { c.wait = 90; sayC(c, 'No hut to bring this to'); return; }
   const r = goHome(c, b.x, b.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (o.id !== 'INTAKE' && o.id !== 'OUTLET') deposit(c, b, o); snd('door', c.x, c.y, 0.5); c.wait = 12; }
 }
-function fetchLoose(c, fn, range) {
-  let o = O(c.want); if (!o || o.cont || o.gone || o.stuck || !fn(o)) { o = nearestOf(c, (q) => D(q).kind === 'item' && !q.stuck && fn(q) && openFor(c, q) && !(q.skip > tick), range); c.want = o ? o.u : 0; if (o) reserve(c, o); }
+function fetchLoose(c, fn, range, far = null) {
+  let o = O(c.want); if (!o || o.cont || o.gone || o.stuck || !fn(o)) { o = nearestOf(c, (q) => D(q).kind === 'item' && !q.stuck && fn(q) && openFor(c, q) && !(q.skip > tick), range, far); c.want = o ? o.u : 0; if (o) reserve(c, o); }
   if (!o) return false; const r = goTo(c, o.x, o.y, 7); if (r === 'there') { if (!(o.fresh && o.by === c.u)) take(c, o); c.want = 0; } else if (r === 'fail') { o.skip = tick + 900; c.want = 0; } return true;
 }
 function supplyShops(c) {
@@ -214,11 +270,60 @@ function supplyShops(c) {
 }
 function haul(c) {
   c.only = null; const home = baseOf(c.team) || c, full = c.inv.length >= slots(c);
+  if (rider(c)) { const v = objs.find((q) => q.trip && !q.gone && (q.trip.by === c.u || (q.trip.t < tick - 90 && !c.inv.length))) || (!c.inv.length && startTrip(c, home)); if (v) return cartJob(c, v, home); }
   if (!full && G.plus && !c.inv.length && supplyShops(c)) return;
   if (c.inv.some((o) => o.id === 'ORE' || o.id === 'COAL') && G.plus && supplyShops(c)) return;
-  if (!full && fetchLoose(c, (o) => homeItem(o) && abs(o.x - home.x) < 900, 700)) return;
-  if (c.inv.length) return bringHome(c);
+  if (!full && fetchLoose(c, (o) => homeItem(o) && abs(o.x - home.x) < 900, 700, rider(c) ? byLift(c) : null)) return;
+  if (c.inv.length) { const v = rider(c) && cartNear(c); return v && (rawIn(v) || lootBy(v)) ? loadCart(c, v) : bringHome(c); }
   idleAt(c, home);
+}
+// Loot on a deep level is not far away when the lift goes there.
+function byLift(c) {
+  const L = plats.filter((k) => runs(k, c) && liftStops(k).length > 1);
+  return (o) => { let d = hypot(o.x - c.x, (o.y - c.y) * 1.6); for (const k of L) if (liftStops(k).some((s) => abs(s[1] - o.y) < 90)) d = min(d, 60 + abs(c.x - k.x) + abs(o.x - k.x) + abs(o.y - c.y) * 0.3); return d; };
+}
+// ---- the lorry on a deep level: fill it, take it up, empty it at the hut and put it back where it stood
+const RAWS = ['GOLD', 'CRYS', 'ORE', 'SULF', 'COAL', 'ROCK'], rawIn = (v) => RAWS.reduce((n, k) => n + (v.bag[k] || 0), 0);
+const cartLift = (v, c) => plats.find((k) => { const e = O(k.of); return runs(k, c) && v.y > e.y + 60 && abs(v.x - k.x) < 420 && liftStops(k).some((s) => abs(s[1] - v.y) < 40); });
+const pushed = (v, c) => objs.some((q) => q !== c && q.id === 'CREW' && q.tgt === v.u && q.act === 'push' && alive(q));
+const lootBy = (v) => objs.some((o) => !o.gone && !o.cont && !o.stuck && D(o).kind === 'item' && abs(o.x - v.x) < 380 && abs(o.y - v.y) < 60 && homeItem(o) && !(o.skip > tick));
+const cartNear = (c) => objs.find((v) => v.id === 'LORRY' && !v.gone && !v.trip && bagN(v.bag) < D(v).cap && !(v.skip2 > tick) && abs(v.x - c.x) < 420 && abs(v.y - c.y) < 60 && !pushed(v, c) && cartLift(v, c));
+function loadCart(c, v) {
+  const r = goTo(c, v.x, v.y, 17); if (r === 'fail') v.skip2 = tick + 900; if (r !== 'there') return;
+  for (const o of c.inv.slice()) if (homeItem(o) && bagN(v.bag) < D(v).cap) { invUse2(c, o); put(v.bag, o.id); } v.lowX = v.x; v.lowY = floor(v.y); snd('clack', c.x, c.y); c.wait = 8;
+}
+const invUse2 = (c, o) => { c.inv = c.inv.filter((q) => q !== o); c.sel = 0; o.cont = 0; kill(o); };
+function startTrip(c, home) {
+  if (home === c || c.act !== 'walk' || (c.path && (c.path[c.pi] || [])[2] === 5)) return null;
+  for (const v of objs) {
+    if (v.id !== 'LORRY' || v.gone || v.trip || v.skip > tick || !rawIn(v) || byPlayer(v, 350) || pushed(v, c)) continue;
+    const low = cartLift(v, c), k = low || (v.lowY !== undefined && plats.find((q) => runs(q, c) && abs(v.x - q.x) < 420 && abs(v.y - O(q.of).y) < 60)); // loaded by the crew and carried up with the cage
+    if (!k || abs(home.x - k.x) > 600 || parkedOn(k) || (onLift(v, k) && (k.goal || abs(k.vy) > 0.05))) continue;
+    if (low && bagN(v.bag) < D(v).cap && (lootBy(v) || objs.some((q) => q.id === 'CREW' && q !== c && alive(q) && q.job === 'haul' && !G.isPlayer(q) && q.inv.length && abs(q.x - v.x) < 420 && abs(q.y - v.y) < 60))) continue;
+    if (objs.some((o) => o.fuse && !o.gone && hypot(o.x - v.x, o.y - v.y) < 150)) continue;
+    const s = liftStops(k).reduce((a, b) => (abs(b[1] - v.y) < abs(a[1] - v.y) ? b : a));
+    v.trip = { k: k.u, x: low ? v.x : v.lowX, y: low ? s[1] : v.lowY, at: low ? 'low' : 'top', go: 'top', by: c.u, t: tick, pT: tick, p: [0, 0, 0, 0] }; sayC(c, 'I take the lorry up'); return v;
+  }
+  return null;
+}
+function cartJob(c, v, home) {
+  const T = v.trip, k = O(T.k), e = k && O(k.of), quit = (t, n) => { v.trip = 0; v.skip = tick + n; if (k && k.res === c.u) k.resT = 0; if (c.act === 'push') c.in.useP = 1; if (t) sayC(c, t); };
+  if (!k || k.gone || !e || !ready(e) || home === c) return quit('', 2400);
+  if (pushed(v, c)) return quit('', 700); // somebody else has it now
+  T.by = c.u; T.t = tick; const p = T.p; if (hypot(v.x - p[0], v.y - p[1]) > 5 || hypot(c.x - p[2], c.y - p[3]) > 5) { T.p = [v.x, v.y, c.x, c.y]; T.pT = tick; } else if (tick - T.pT > 800) return quit('The lorry will not move', 3000);
+  if ((c.act !== 'push' || c.tgt !== v.u) && (k.goal || abs(k.vy) > 0.05) && onLift(v, k) && !onLift(c, k)) { if (c.act === 'push') c.in.useP = 1; c.path = null; return; } // it went without me: wait for it
+  if (c.act !== 'push' || c.tgt !== v.u) { const r = goTo(c, v.x, v.y, 15); if (r === 'fail') quit('', 2400); else if (r === 'there' && c.act === 'walk') grab(c, v); return; }
+  const on = abs(v.x - k.x) < 7 && abs(v.y - k.y) <= 4, gap = abs(v.x - k.x), up = T.go === 'top', still = !k.goal && abs(k.vy) < 0.05, lvl = floor(up ? e.y : T.y);
+  if (on && still) T.at = abs(k.y - e.y) <= 2 ? 'top' : 'low';
+  if (T.at !== T.go) {
+    if (gap < 130) keepCage(k, c);
+    if (on) { if (abs(c.x - k.x) < 14 && abs(c.y - k.y) < 3 && cageFree(k, c)) sendCage(k, lvl); return; }
+    const here = still && abs(k.y - v.y) <= 4; if (!here && gap < 130 && cageFree(k, c)) sendCage(k, floor(up ? T.y : e.y));
+    if (gap > (here ? 4 : 48)) c.in.x = sign(k.x - v.x); return;
+  }
+  if (gap < 30) keepCage(k, c);
+  if (up) { if (dockAt(v, c.team) === home || dockAt(v, c.team)) { const n = unloadAll(v, dockAt(v, c.team), RAWS); if (n) note(v.x, v.y - 26, n + ' pieces home', '#ffe9a0'); T.go = 'low'; c.wait = 14; } else c.in.x = sign(home.x - v.x); return; }
+  if (abs(v.x - T.x) < 6 || (gap > 24 && v.jam && abs(v.x - T.x) < 60)) return quit('', 0); c.in.x = sign(T.x - v.x);
 }
 function idleAt(c, b) { if (abs(c.x - b.x) > 90 || abs(c.y - b.y) > 60) goHome(c, b.x + (c.u % 5) * 14 - 28, b.y, 26); else if (rnd() < 0.01) c.dir = -c.dir; }
 // Swing the tool only with the work in reach, or the same swing digs a hole instead.
@@ -284,8 +389,7 @@ function mineJob(c) {
   if (touch && gnd(floor(c.x), floor(c.y) + 1)) {
     const T = c.trail || []; let k = T.length - 1, back = null; for (; k >= 0; k--) if (hypot(T[k][0] - touch[0], T[k][1] - 9 - touch[1]) > 58) { back = T[k]; break; } if (!back) back = [b.x, b.y];
     if (objs.some((o) => o.id === 'CREW' && o !== c && alive(o) && !o.inside && hypot(o.x - touch[0], o.y - 9 - touch[1]) < 34)) { sayC(c, 'Stand back!'); if (tick % 200 < 120) return; }
-    c.inv = c.inv.filter((o) => o !== fl); c.sel = 0; const ux = (touch[0] - c.x) / 14, uy = (touch[1] - c.y + 9) / 14, bx = touch[0] + ux * 6, by = touch[1] + uy * 6; for (let q = 0; q < 8; q++) for (let y = -4; y < 4; y++) for (let x = -3; x < 4; x++) { const X = floor(lerp(c.x, bx, q / 7) + x), Y = floor(lerp(c.y - 9, by, q / 7) + y); if (SOLID[matAt(X, Y)] && matAt(X, Y) !== GRANITE) setM(X, Y, AIR); } // a drill hole for the charge
-    release(fl, bx, by + 3, 0, 0, c); fl.safe = 1; fl.fuse = 74; fl.noTake = tick + 200; fl.fresh = 0; snd('fuse', c.x, c.y); sayC(c, 'Fire in the hole!');
+    const ux = (touch[0] - c.x) / 14, uy = (touch[1] - c.y + 9) / 14, bx = touch[0] + ux * 6, by = touch[1] + uy * 6; bore(c.x, c.y - 9, bx, by); setCharge(c, fl, bx, by, 74);
     c.shot = { x: touch[0], y: touch[1], rx: back[0], ry: back[1], boom: tick + 74 }; c.seam = null; c.path = null; return;
   }
   const r = goTo(c, c.seam[0], c.seam[1] + 6, 5, { r: 1 }); if (c.path && c.pi % 2 === 0) { const T = (c.trail = c.trail || []), q = T[T.length - 1]; if (!q || hypot(q[0] - c.x, q[1] - c.y) > 9) { T.push([round(c.x), floor(c.y)]); if (T.length > 24) T.shift(); } }

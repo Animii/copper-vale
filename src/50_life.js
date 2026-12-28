@@ -41,6 +41,7 @@ function stepChunk(o) {
   for (let k = 0; k < n; k++) {
     const ny = o.y + o.vy / n;
     if (floor(ny) !== floor(o.y)) {
+      if (isVoid() && ny + o.chh >= H - 1) { kill(o); return; }
       let hits = 0, X = round(o.x), Y = floor(ny);
       for (const [a, b] of o.foot) if (solid(X + a, Y + b) || Y + b >= H - 1) hits++;
       if (hits > max(1, o.foot.length * 0.06) || Y > H) {
@@ -98,7 +99,7 @@ function pathInit() { const w = ceil(W / PG), h = ceil(H / PG), n = w * h; PF = 
 function cellKind(i) { // 0 blocked, 1 supported, 2 open air, 3 diggable, 4 water
   const P = PF; if (P.kst[i] === P.run) return P.kind[i];
   P.kst[i] = P.run; const gx = i % P.w, gy = (i / P.w) | 0, y = gy * PG + PG; let x = gx * PG + 4, yy = y, k = 0;
-  if (x > 8 && x < W - 8 && y > 22 && y < H - 2) {
+  if (x > 8 && x < W - 8 && y > 22 && y < H - (isVoid() ? 12 : 2)) {
     let free = false; find: for (const a of [0, 3, -3]) for (const s of [0, -3, 3, -6]) if (bodyFree(x + a, y + s)) { free = true; x += a; yy = y + s; break find; }
     if (free) {
       const m = matAt(x, yy - 8), low = matAt(x, yy - 1), under1 = matAt(x, yy + 3); k = m === LAVA || low === LAVA || under1 === LAVA ? 0 : LIQ[m] ? 4 : 2;
@@ -152,7 +153,7 @@ const stopsC = new Map();
 function liftStops(k) {
   const q = stopsC.get(k.u); if (q && q.k === k && tick - q.t < 40 && tick >= q.t) return q.L;
   const e = O(k.of), L = [], X = floor(k.x); if (e && ready(e)) {
-    const top = floor(e.y); let b = top; const open = (y) => { for (let x = -12; x <= 12; x += 4) if (solid(X + x, y)) return false; return true; }; while (b < H - 8 && open(b)) b++;
+    const top = floor(e.y); let b = top; const open = (y) => { for (let x = -12; x <= 12; x += 4) if (solid(X + x, y)) return false; return true; }; while (b < min(H - 8, cableEnd() + 1) && open(b)) b++;
     if (k.y <= b + 2) for (const s of [-1, 1]) { let last = null; for (let y = top; y <= b; y++) for (const a of [20, 23, 26]) {
       const x = X + s * a; if (!solid(x, y) || solid(x, y - 1) || !bodyFree(x, y)) continue;
       let way = true; for (let t = 14; t < a && way; t += 2) way = [0, 2, 4].some((r) => bodyFree(X + s * t, y - r)); if (!way) continue;
@@ -182,12 +183,18 @@ function cageFree(k, c) {
 }
 const keepCage = (k, c) => { if (!(k.res !== c.u && k.resT > tick)) { k.res = c.u; k.resT = tick + 45; } };
 function sendCage(k, y) { k.goal = y; k.crew = 1; snd('bell', k.x, k.y, 0.35); }
+const nearWall = (c) => { for (let q = 4; q < 34; q += 2) for (const s of [-1, 1]) if (solid(c.x + s * q, c.y - 8) && solid(c.x + s * q, c.y + 14)) return s; return 0; };
+const deepFall = (c) => { for (let q = 4; q < 96; q += 4) if (solid(c.x, c.y + q) || liquid(c.x, c.y + q)) return false; return true; };
+const stands = (c) => { const x = floor(c.x), y = floor(c.y); return gnd(x, y) || gnd(x, y + 1) || (solid(x - 2, y) && solid(x + 2, y)) || (solid(x - 2, y + 1) && solid(x + 2, y + 1)); };
 function rideLift(c, w) { // one tick of a ride: wait at the edge, step on, go, step off
   const k = O(w[3]); c.vx = c.vy = 0; c.ang = 0; c.sT = tick; if (c.act !== 'walk') setAct(c, 'walk');
   if (!k || k.gone) { c.path = null; return; }
   const on = onLift(c, k), still = !k.goal && abs(k.vy) < 0.1, side = sign(w[0] - k.x), at = abs(k.y - w[1]) <= 2;
   const step = (x, y) => { const d = x - c.x, m = min(abs(d), PHY.walk); c.x += sign(d) * m; c.y = y; if (m > 0.3) { c.dir = sign(d); c.vx = c.dir * m; c.ph += m * 0.115; } return abs(x - c.x) < 0.6; };
-  if (!on && !gnd(floor(c.x), floor(c.y)) && !gnd(floor(c.x), floor(c.y) + 1) && !(at && abs(c.y - w[1]) < 5)) { c.path = null; c.guide = 0; fall(c); return; } // the cage went without me
+  if (!on && !stands(c) && !(at && abs(c.y - w[1]) < 5)) { // the cage went without me: hold on to the wall, or fall for real
+    c.path = null; c.guide = 0; const d = wallAt(c.x, c.y, c.dir) ? c.dir : wallAt(c.x, c.y, -c.dir) ? -c.dir : 0; if (d) { grabWall(c, d); c.noLift = tick + 300; return; }
+    c.leap = nearWall(c);
+    fall(c); c.vx = c.leap * 1.5; c.vy = -1; c.airT = tick + 200; c.noLift = tick + 300; return; }
   if (!c.rideT || k.vy && on) c.rideT = tick; if (tick - c.rideT > 1100) { c.rideT = 0; c.noLift = tick + 1800; c.path = null; return; }
   if (at && still && abs(c.y - w[1]) < 6 && (on || (c.x - k.x) * side > 0)) { keepCage(k, c); if (step(w[0], abs(c.x - k.x) < 15 ? k.y : w[1])) { if (k.res === c.u) k.resT = 0; c.rideT = 0; c.y = w[1]; c.pi++; } return; }
   const mates = (f) => objs.some((q) => q !== c && q.id === 'CREW' && alive(q) && q.path && (q.path[q.pi] || [])[3] === k.u && abs(q.y - c.y) < 6 && f(q));
@@ -206,6 +213,7 @@ function goTo(c, x, y, r = 8, o = {}) {
   if (!digs(c)) o = diggingOut(c) ? { ...o, dear: 1 } : { lim: 16000, ...o, nodig: 1 }; c.nodig = o.nodig || 0;
   if (abs(c.x - x) <= r && abs(c.y - y) <= max(12, r)) { c.path = null; c.fails = 0; return 'there'; }
   if (c.act === 'push' || c.act === 'ride' || c.act === 'rope') { c.in.useP = 1; return 'going'; }
+  if (c.airT > tick) { if (c.act === 'jump') { if (c.leap) c.in.x = c.leap; return 'going'; } c.airT = 0; } // no planning in mid-air, that would hold you up there
   if (c.act === 'tumble' || c.act === 'kneel' || c.act === 'throw' || c.act === 'punch' || c.act === 'bridge') return 'going';
   if (tick - (c.gT ?? -99) > 5) { c.sx = c.x; c.sy = c.y; c.sT = tick; } c.gT = tick; // standing about before does not count as being stuck
   if (hypot(c.x - (c.sx || 0), c.y - (c.sy || 0)) > 7) { c.sx = c.x; c.sy = c.y; c.sT = tick; }
@@ -251,7 +259,7 @@ const jobList = () => (G.plus ? Object.keys(JOBS) : ['stay', 'follow']);
 const nearestOf = (c, fn, maxD = 1e9, far = null) => { let b = null; for (const o of objs) { if (o.gone || o.cont) continue; const d = far ? far(o) : hypot(o.x - c.x, (o.y - c.y) * 1.6); if (d < maxD && fn(o)) { maxD = d; b = o; } } return b; };
 const reserve = (c, o) => { o.res = c.u; o.resT = tick + 260; };
 const openFor = (c, o) => !o.res || o.res === c.u || o.resT < tick || !alive(O(o.res));
-const homeItem = (o) => D(o).value >= 2 && o.id !== 'LOAM' && o.id !== 'LAMP' && !o.fuse && !o.fire && !D(o).animal;
+const homeItem = (o) => D(o).value >= 2 && o.id !== 'LOAM' && o.id !== 'LAMP' && !o.fuse && !o.wire && (!SPANS[o.id] || o.id === 'LOAM') && o.id !== 'PROP' && o.id !== 'PLUNGER' && !o.fire && !D(o).animal;
 function bringHome(c) {
   const b = baseOf(c.team); if (!b) { c.wait = 90; sayC(c, 'No hut to bring this to'); return; }
   const r = goHome(c, b.x, b.y, 8); if (r === 'there') { for (const o of c.inv.slice()) if (o.id !== 'INTAKE' && o.id !== 'OUTLET') deposit(c, b, o); snd('door', c.x, c.y, 0.5); c.wait = 12; }
@@ -262,17 +270,17 @@ function fetchLoose(c, fn, range, far = null) {
 }
 function supplyShops(c) {
   const b = baseOf(c.team); if (!b) return false;
-  const shop = objs.find((s) => ready(s) && s.team === c.team && ((D(s).make && D(s).make.some((m) => m.auto)) || s.id === 'STEAM') && (s.id === 'STEAM' ? (s.bag.COAL || 0) < 2 : (s.bag.COAL || 0) < 2 || (s.bag.ORE || 0) < 4) && (c.inv.some((o) => o.id === 'COAL' || (o.id === 'ORE' && s.id === 'FOUNDRY')) || b.bag.COAL || (s.id === 'FOUNDRY' && b.bag.ORE))); if (!shop) return false;
+  const shop = objs.find((s) => ready(s) && s.team === c.team && ((D(s).make && D(s).make.some((m) => m.auto)) || s.id === 'STEAM') && (s.id === 'STEAM' ? (s.bag.COAL || 0) < 2 : (s.bag.COAL || 0) < 2 || (s.bag.ORE || 0) < 4 || (b.bag.IRON && (s.bag.IRON || 0) < 4)) && (c.inv.some((o) => o.id === 'COAL' || ((o.id === 'ORE' || o.id === 'IRON') && s.id === 'FOUNDRY')) || b.bag.COAL || (s.id === 'FOUNDRY' && (b.bag.ORE || b.bag.IRON)))); if (!shop) return false;
   const need = (id) => (shop.bag[id] || 0) < (id === 'COAL' ? 2 : 4) && (id === 'COAL' || shop.id === 'FOUNDRY'), have = c.inv.find((o) => need(o.id));
   if (have) { if (goHome(c, shop.x + D(shop).door, shop.y, 8) === 'there') { deposit(c, shop, have); c.wait = 6; } return true; }
-  const id = ['ORE', 'COAL'].find((k) => need(k) && b.bag[k]); if (!id || c.inv.length >= slots(c)) return false;
+  const id = ['IRON', 'ORE', 'COAL'].find((k) => need(k) && b.bag[k]); if (!id || c.inv.length >= slots(c)) return false;
   if (goHome(c, b.x, b.y, 8) === 'there') { while (b.bag[id] && c.inv.length < slots(c) && need(id)) { put(b.bag, id, -1); give(c, id); } c.wait = 6; } return true;
 }
 function haul(c) {
   c.only = null; const home = baseOf(c.team) || c, full = c.inv.length >= slots(c);
   if (rider(c)) { const v = objs.find((q) => q.trip && !q.gone && (q.trip.by === c.u || (q.trip.t < tick - 90 && !c.inv.length))) || (!c.inv.length && startTrip(c, home)); if (v) return cartJob(c, v, home); }
   if (!full && G.plus && !c.inv.length && supplyShops(c)) return;
-  if (c.inv.some((o) => o.id === 'ORE' || o.id === 'COAL') && G.plus && supplyShops(c)) return;
+  if (c.inv.some((o) => o.id === 'ORE' || o.id === 'IRON' || o.id === 'COAL') && G.plus && supplyShops(c)) return;
   if (!full && fetchLoose(c, (o) => homeItem(o) && abs(o.x - home.x) < 900, 700, rider(c) ? byLift(c) : null)) return;
   if (c.inv.length) { const v = rider(c) && cartNear(c); return v && (rawIn(v) || lootBy(v)) ? loadCart(c, v) : bringHome(c); }
   idleAt(c, home);
@@ -283,11 +291,11 @@ function byLift(c) {
   return (o) => { let d = hypot(o.x - c.x, (o.y - c.y) * 1.6); for (const k of L) if (liftStops(k).some((s) => abs(s[1] - o.y) < 90)) d = min(d, 60 + abs(c.x - k.x) + abs(o.x - k.x) + abs(o.y - c.y) * 0.3); return d; };
 }
 // ---- the lorry on a deep level: fill it, take it up, empty it at the hut and put it back where it stood
-const RAWS = ['GOLD', 'CRYS', 'ORE', 'SULF', 'COAL', 'ROCK'], rawIn = (v) => RAWS.reduce((n, k) => n + (v.bag[k] || 0), 0);
+const RAWS = ['SUNG', 'GOLD', 'CRYS', 'IRON', 'ORE', 'SULF', 'COAL', 'ROCK'], rawIn = (v) => RAWS.reduce((n, k) => n + (v.bag[k] || 0), 0);
 const cartLift = (v, c) => plats.find((k) => { const e = O(k.of); return runs(k, c) && v.y > e.y + 60 && abs(v.x - k.x) < 420 && liftStops(k).some((s) => abs(s[1] - v.y) < 40); });
 const pushed = (v, c) => objs.some((q) => q !== c && q.id === 'CREW' && q.tgt === v.u && q.act === 'push' && alive(q));
 const lootBy = (v) => objs.some((o) => !o.gone && !o.cont && !o.stuck && D(o).kind === 'item' && abs(o.x - v.x) < 380 && abs(o.y - v.y) < 60 && homeItem(o) && !(o.skip > tick));
-const cartNear = (c) => objs.find((v) => v.id === 'LORRY' && !v.gone && !v.trip && bagN(v.bag) < D(v).cap && !(v.skip2 > tick) && abs(v.x - c.x) < 420 && abs(v.y - c.y) < 60 && !pushed(v, c) && cartLift(v, c));
+const cartNear = (c) => objs.find((v) => ((v.id === 'LORRY' && !v.trip) || (v.id === 'TRAIN' && v.run && v.run.go === 'idle')) && !v.gone && bagN(v.bag) < D(v).cap && !(v.skip2 > tick) && abs(v.x - c.x) < 420 && abs(v.y - c.y) < 60 && !pushed(v, c) && (v.run || cartLift(v, c)));
 function loadCart(c, v) {
   const r = goTo(c, v.x, v.y, 17); if (r === 'fail') v.skip2 = tick + 900; if (r !== 'there') return;
   for (const o of c.inv.slice()) if (homeItem(o) && bagN(v.bag) < D(v).cap) { invUse2(c, o); put(v.bag, o.id); } v.lowX = v.x; v.lowY = floor(v.y); snd('stow', c.x, c.y); c.wait = 8;
@@ -325,7 +333,8 @@ function cartJob(c, v, home) {
   if (up) { if (dockAt(v, c.team) === home || dockAt(v, c.team)) { const n = unloadAll(v, dockAt(v, c.team), RAWS); if (n) note(v.x, v.y - 26, n + ' pieces home', '#ffe9a0'); T.go = 'low'; c.wait = 14; } else c.in.x = sign(home.x - v.x); return; }
   if (abs(v.x - T.x) < 6 || (gap > 24 && v.jam && abs(v.x - T.x) < 60)) return quit('', 0); c.in.x = sign(T.x - v.x);
 }
-function idleAt(c, b) { if (abs(c.x - b.x) > 90 || abs(c.y - b.y) > 60) goHome(c, b.x + (c.u % 5) * 14 - 28, b.y, 26); else if (rnd() < 0.01) c.dir = -c.dir; }
+function idleAt(c, b) { // once on the way home, all the way: stopping close by would leave somebody hovering in the shaft
+  if (abs(c.x - b.x) > 90 || abs(c.y - b.y) > 60 || c.act !== 'walk') c.homing = 1; if (c.homing) { if (goHome(c, b.x + (c.u % 5) * 14 - 28, b.y, 26) !== 'going') c.homing = 0; } else if (rnd() < 0.01) c.dir = -c.dir; }
 // Swing the tool only with the work in reach, or the same swing digs a hole instead.
 function workAt(c, o, inReach) {
   const busy = c.act === 'chop' || c.act === 'build'; if (abs(o.x - c.x) > 1) c.dir = sign(o.x - c.x);
@@ -360,8 +369,8 @@ function throwEnd(c, power, tx, ty) { // where it lands, and how close it passes
 }
 function lob(c, t) { c.in.y = t.iy; c.dir = t.d; c.vx = 0; doThrow(c, t.pw); c.cool = 30; }
 const richness = (x, y) => { let n = 0; for (let b = -14; b <= 14; b += 4) for (let a = -14; a <= 14; a += 4) if (MINES.includes(matAt(x + a, y + b))) n++; return n / 64; };
-const LOOT = (o) => o.id === 'GOLD' || o.id === 'ORE' || o.id === 'CRYS';
-const MINES = [GOLD, ORE, CRYS], isMine = (x, y) => MINES.includes(matAt(floor(x), floor(y)));
+const LOOT = (o) => o.id === 'GOLD' || o.id === 'ORE' || o.id === 'CRYS' || o.id === 'IRON' || o.id === 'SUNG';
+const MINES = [GOLD, ORE, CRYS, IRON, LODE], isMine = (x, y) => MINES.includes(matAt(floor(x), floor(y)));
 // Miners tunnel to a seam, set a fused flint against it, run back the way they came
 // and return for the pieces.
 function mineJob(c) {
@@ -382,7 +391,7 @@ function mineJob(c) {
   }
   if (!c.seam || !isMine(c.seam[0], c.seam[1])) {
     c.bad = (c.bad || []).filter((q) => q[2] > tick); let bs = null, bd1 = 1e9;
-    for (let k = 0; k < 1400; k++) { const x = floor(clamp(b.x + rr(-620, 620), 8, W - 9)), y = floor(rr(max(20, b.y - 160), H - 12)); if (!MINES.includes(mat[x + y * W])) continue; if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue; const d = hypot(x - b.x, (y - b.y) * 1.3) * 0.5 + hypot(x - c.x, (y - c.y) * 1.3) + (mat[x + y * W] === GOLD ? 0 : mat[x + y * W] === CRYS ? 20 : 70); if (d > bd1) continue; const rich = richness(x, y), e = d + max(0, 0.7 - rich) * 420; if (e < bd1 && rich > 0.2 && !objs.some((q) => D(q).kind === 'building' && abs(q.x - x) < D(q).w / 2 + 30 && y < q.y + 50)) { bd1 = e; bs = [x, y]; } }
+    for (let k = 0; k < 1400; k++) { const x = floor(clamp(b.x + rr(-620, 620), 8, W - 9)), y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12)); if (!MINES.includes(mat[x + y * W])) continue; if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue; const d = hypot(x - b.x, (y - b.y) * 1.3) * 0.5 + hypot(x - c.x, (y - c.y) * 1.3) + (mat[x + y * W] === GOLD ? 0 : mat[x + y * W] === CRYS ? 20 : 70); if (d > bd1) continue; const rich = richness(x, y), e = d + max(0, 0.7 - rich) * 420; if (e < bd1 && rich > 0.2 && !objs.some((q) => D(q).kind === 'building' && abs(q.x - x) < D(q).w / 2 + 30 && y < q.y + 50)) { bd1 = e; bs = [x, y]; } }
     c.seam = bs; c.path = null; if (!bs) { sayC(c, 'No ore in reach'); c.wait = 200; return; }
   }
   let touch = null; for (let a = 0; a < 14 && !touch; a++) { const x = c.x + cos((a / 14) * TAU) * 11, y = c.y - 9 + sin((a / 14) * TAU) * 13; if (isMine(x, y) && richness(x, y) > 0.16) touch = [x, y]; }
@@ -397,6 +406,8 @@ function mineJob(c) {
 }
 function brain(c) {
   c.in = blankIn(); c.guide = 0; if (c.inside && !c.rest) { if (!c.wait) leave(c); }
+  if (c.act === 'walk' && !c.inside && c.inv.some(isHose)) for (const o of c.inv.filter(isHose)) { c.inv = c.inv.filter((q) => q !== o); c.sel = 0; release(o, c.x, c.y - 4, 0, 0, c); } // you left him with a pump end: he puts it down there
+  if (c.act === 'jump' && c.vy > 2.2 && deepFall(c)) { c.path = null; c.in.x = nearWall(c); return; } // reach for the wall rather than drop to the bottom
   if (c.wait > 0) { c.wait--; return; }
   if (c.fire) { const w = nearestWater(c); if (w) { goTo(c, w[0], w[1], 4); return; } c.in.x = c.dir; return; }
   const home = baseOf(c.team);
@@ -404,6 +415,7 @@ function brain(c) {
     if (c.rest) { c.guide = 0; if (c.hp >= 96) { c.rest = 0; if (c.inside) leave(c); } else if (!c.inside) { if (goHome(c, home.x + D(home).door, home.y, 7) === 'there') { enter(c, home); c.inside = home.u; } } return; }
     if (c.hp < 42) { c.rest = 1; sayC(c, 'I need a break'); return; }
   }
+  const fx = fleeFrom(c); if (fx !== null) { c.path = null; c.in.x = sign(c.x - fx) || 1; return; }
   if (!c.shot) for (const o of objs) if (o.fuse && !o.cont && hypot(o.x - c.x, o.y - c.y) < 38) { c.in.x = sign(c.x - o.x) || 1; return; }
   if (c.act !== 'ride' && !c.cool && tick % 3 === 0) { const q = objs.find((o) => o.id === 'BAT' && abs(o.x - c.x) < 14 && abs(o.y - c.y + 10) < 14); if (q) { c.dir = sign(q.x - c.x) || 1; if (c.act === 'walk') punch(c); else { q.hp -= 5; c.cool = 20; } } }
   const j = c.job || 'stay';

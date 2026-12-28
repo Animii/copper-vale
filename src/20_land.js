@@ -42,26 +42,35 @@ function setM(x, y, m) {
 }
 
 // ------------------------------------------------------------- painting
+// A deep map changes colour from layer to layer: tinted copies of earth, rock and tunnel wall.
+let ROWT = null, TSET = null, WOB = null;
+function layerPaint(S) {
+  ROWT = TSET = WOB = null; if (!S.layers) return;
+  const tint = (t, [r, g, b]) => { const u = new Uint32Array(t.length); for (let i = 0; i < t.length; i++) { const c = t[i]; u[i] = (0xff000000 | (min(255, ((c >> 16) & 255) * b) << 16) | (min(255, ((c >> 8) & 255) * g) << 8) | min(255, (c & 255) * r)) >>> 0; } return u; };
+  TSET = S.layers.map((q) => { if (!q.tint) return TEX; const T = TEX.slice(); for (const m of [TUNNEL, EARTH]) T[m] = tint(TEX[m], q.tint); T[ROCK] = tint(TEX[ROCK], q.tint.map((v) => 1 + (v - 1) * 0.7)); return T; });
+  ROWT = new Uint8Array(H); for (let y = 0; y < H; y++) { let k = 0; while (k + 1 < S.layers.length && y >= S.layers[k + 1].y) k++; ROWT[y] = k; }
+  WOB = new Int8Array(W); for (let x = 0; x < W; x++) WOB[x] = (noise(x / 40, 9, 1 << 20, 5) - 0.5) * 36 + (noise(x / 9, 9, 1 << 20, 6) - 0.5) * 10;
+}
 const mul = (c, l) => (0xff000000 | (min(255, ((c >> 16) & 255) * l) << 16) | (min(255, ((c >> 8) & 255) * l) << 8) | min(255, (c & 255) * l)) >>> 0;
 const mixA = (a, b, t) => (0xff000000 | (lerp((a >> 16) & 255, (b >> 16) & 255, t) << 16) | (lerp((a >> 8) & 255, (b >> 8) & 255, t) << 8) | lerp(a & 255, b & 255, t)) >>> 0;
 function cellColor(x, y) {
   const i = x + y * W, m = mat[i], t = (x & 127) | ((y & 127) << 7);
-  const up = y > 0 ? mat[i - W] : AIR, dn = y < H - 1 ? mat[i + W] : GRANITE, lf = x > 0 ? mat[i - 1] : m, rt = x < W - 1 ? mat[i + 1] : m;
+  const T = ROWT ? TSET[ROWT[clamp(y + WOB[x] + (hash(x, y) < 0.5 ? 2 : 0), 0, H - 1)]] : TEX, up = y > 0 ? mat[i - W] : AIR, dn = y < H - 1 ? mat[i + W] : GRANITE, lf = x > 0 ? mat[i - 1] : m, rt = x < W - 1 ? mat[i + 1] : m;
   if (m === AIR || m === GAS) {
     if (!bg[i]) return m === GAS ? 0x5070c080 : 0;
     let l = 1;
     if (SOLID[up] || SOLID[lf]) l = 0.66;
     else if ((y > 2 && SOLID[mat[i - 2 * W]]) || (x > 1 && SOLID[mat[i - 2]])) l = 0.82;
-    const c = mul(TEX[TUNNEL][t], l);
+    const c = mul(T[TUNNEL][t], l);
     return m === GAS ? mixA(c, TEX[GAS][t], 0.34) : c;
   }
-  let c = TEX[m][t];
+  let c = T[m][t];
   if (LIQ[m]) {
     const top = !LIQ[up] && !SOLID[up];
     if (m === LAVA) return top ? 0xffa8f4ff : c;
     if (top) return m === OIL ? 0xff6a5a64 : 0xffe8c890;
     if (m === OIL) return c;
-    return bg[i] ? mixA(TEX[TUNNEL][t], c, 0.82) : (c & 0xffffff) | (0xdc << 24);
+    return bg[i] ? mixA(T[TUNNEL][t], c, 0.82) : (c & 0xffffff) | (0xdc << 24);
   }
   let l = 1;
   if (!SOLID[up]) l = 1.2;
@@ -107,6 +116,7 @@ function reach(i, dir, m, R) {
   return -1;
 }
 let flowTick = 0;
+const isVoid = () => !!G.S.solid; // floating islands: nothing below them to land on
 function stepFlow(cap = 26000) {
   flowTick++;
   const src = qa, n = qn;
@@ -128,7 +138,7 @@ function stepFlow(cap = 26000) {
       if (!bg[i] && y < H && hash(i, flowTick) < 0.02 && mat[i] === GAS) { mat[i] = AIR; dirty(x, y); }
       continue;
     }
-    if (y >= H - 1) continue;
+    if (y >= H - 1) { if (isVoid()) setM(x, y, AIR); continue; }
     if (lighter(mat[i + W], m)) {
       let j = i + W, fall = m === SNOW ? 1 : 4;
       while (--fall > 0 && j + W < N && lighter(mat[j + W], m)) j += W;
@@ -239,7 +249,7 @@ function blastLand(cx, cy, r) {
   for (const m in got) {
     const q = YIELD_BLAST[m];
     if (!q) continue;
-    const k = floor(got[m] / q[1] + rnd());
+    const k = floor(got[m] / (q[1] * (+m === ROCK && G.S.layers ? 3 : 1)) + rnd()); if (G.wave && +m !== ROCK) G.wave.got += k;
     for (let j = 0; j < k; j++) { const a = rnd() * TAU, d = rnd() * r * 0.6; spawn(q[0], cx + cos(a) * d, cy + sin(a) * d, { vx: cos(a) * rr(0.4, 1.8), vy: sin(a) * 1.2 - rr(0.6, 2.2), fresh: 24 }); }
   }
   return got;
@@ -296,7 +306,7 @@ const MZ = 10;
 // Draw deposits on a coarse grid, then enlarge it through a noisy lookup.
 // The result is the angular, frayed seams the old map zoom produced.
 function genLand(S) {
-  allocLand(S.w, S.h);
+  allocLand(S.w, S.h); layerPaint(S);
   srand(S.seed);
   const mw = ceil(W / MZ) + 2, mh = ceil(H / MZ) + 2, map = new Uint8Array(mw * mh).fill(EARTH), sd = S.seed;
   const inside = S.solid ? (x, y) => S.solid(x, y) : (x, y) => y >= S.ground(x);
@@ -349,6 +359,14 @@ function genLand(S) {
   if (S.carve) S.carve();
   for (let i = 0; i < N; i++) if (MOVER[mat[i]] && !SOLID[mat[i]]) { act[i] = 1; qa[qn++] = i; }
   for (let k = 0; k < 240 && qn; k++) stepFlow(1e9);
+}
+// A vein: winds along from x, y, r0 thick where it starts and r1 where it ends.
+function seam(m, x, y, len, r0, r1, dir = 1, a = 0, keep = 0.5) {
+  const a0 = a, s = ri(1e6);
+  for (let d = 0; d < len; d += 4) {
+    a = clamp(a + rr(-0.12, 0.12) + (a0 - a) * 0.05, a0 - keep, a0 + keep); x += cos(a) * 4 * dir; y += sin(a) * 4; const r = lerp(r0, r1, d / len) * (0.7 + noise(d / 34, 3, 1 << 20, s) * 0.6) * smooth(clamp(min(d, len - d) / 26 + 0.25, 0, 1));
+    for (let Y = floor(y - r - 3); Y <= y + r + 3; Y++) for (let X = floor(x - r - 3); X <= x + r + 3; X++) { if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) continue; const i = X + Y * W, q = mat[i]; if (!SOLID[q] || q === GRANITE || q === TURF || !bg[i]) continue; if (hypot(X - x, Y - y) < r + (noise(X / 5, Y / 5, 1 << 20, s) - 0.5) * 6) mat[i] = m; }
+  }
 }
 function fillLake(x0, x1, level, m = WATER) {
   for (let x = max(0, x0); x < min(W, x1); x++) for (let y = level; y < H && !SOLID[mat[x + y * W]]; y++) mat[x + y * W] = m;

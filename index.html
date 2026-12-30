@@ -4180,9 +4180,21 @@ const pxs = (x, y, vx, vy, m) => {
 };
 function heapUp(x, y) {
   // many grains land in the same tick, so each looks for the next free place above
-  let k = 0;
-  while (k < 60 && SOLID[matAt(x, y - k)]) k++;
-  if (k < 60) setM(x, y - k, GRAVEL);
+  while (matAt(x, y) === GRAVEL) y--;
+  if (!SOLID[matAt(x, y)]) return setM(x, y, GRAVEL);
+  // the heap has reached the roof: on along under it, to the nearer end
+  const ends = [-1, 1].map((d) => ({ x, y: y + 1, d }));
+  for (let k = 0; k < 400; k++) for (const q of ends) if (underRoof(q)) return setM(q.x, q.y, GRAVEL);
+}
+function underRoof(q) {
+  // One step to the side, up or down with the roof. True where the heap ends, a wall stops it for good.
+  if (!q.d) return false;
+  q.x += q.d;
+  for (let k = 0; k < 4 && matAt(q.x, q.y) !== GRAVEL && solid(q.x, q.y); k++) q.y++;
+  while (matAt(q.x, q.y) === GRAVEL && (matAt(q.x, q.y - 1) === GRAVEL || !solid(q.x, q.y - 1))) q.y--;
+  if (!solid(q.x, q.y)) return true;
+  if (matAt(q.x, q.y) !== GRAVEL) q.d = 0;
+  return false;
 }
 function stepFx() {
   let n = 0;
@@ -11255,8 +11267,14 @@ function toCrusher(c) {
 }
 
 // ---- gravel
+function grainFrom(x, y, wide) {
+  // a little beside and above the place it is poured from, but never inside the roof of a low tunnel
+  const a = x + rr(-wide, wide),
+    b = y - rr(0, 9);
+  return solid(a, b) ? { x, y } : { x: a, y: b };
+}
 function pour(x, y, vx) {
-  for (let k = 0; k < POUR; k++) drops.push({ x: x + rr(-4, 4), y: y - rr(0, 9), vx: vx + rr(-0.5, 0.5), vy: rr(-0.8, 0.8), m: GRAVEL });
+  for (let k = 0; k < POUR; k++) drops.push({ ...grainFrom(x, y, 4), vx: vx + rr(-0.5, 0.5), vy: rr(-0.8, 0.8), m: GRAVEL });
   snd('crumble', x, y, 0.4);
 }
 function pourByHand(c) {
@@ -11296,7 +11314,7 @@ function stepTip(v) {
   if (!v.bag.GRAVEL) return endTip(v);
   if (v.fill) return fillHole(v);
   const x = v.x + v.tip * (D(v).w / 2 + 6);
-  if (solid(x, v.y - 15)) {
+  if (solid(x, v.y - 16)) {
     v.tipT++; // it needs a moment to slide away
     if (v.tipT > 9) endTip(v, 'The heap is high enough');
     return;
@@ -11316,8 +11334,7 @@ function fillHole(v) {
   snd('crumble', v.x, v.y, 0.4);
   for (let k = 0; k < POUR; k++) {
     const [X, Y] = pick(hole),
-      x = v.x + v.tip * (D(v).w / 2 + 6) + rr(-3, 3),
-      y = v.y - 16 - rr(0, 9);
+      { x, y } = grainFrom(v.x + v.tip * (D(v).w / 2 + 6), v.y - 16, 3);
     drops.push({ x, y, vx: (X - x) / sqrt((Y - y) / 0.09), vy: 0, m: GRAVEL });
   }
 }

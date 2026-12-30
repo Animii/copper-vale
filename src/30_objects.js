@@ -402,9 +402,21 @@ const pxs = (x, y, vx, vy, m) => {
 };
 function heapUp(x, y) {
   // many grains land in the same tick, so each looks for the next free place above
-  let k = 0;
-  while (k < 60 && SOLID[matAt(x, y - k)]) k++;
-  if (k < 60) setM(x, y - k, GRAVEL);
+  while (matAt(x, y) === GRAVEL) y--;
+  if (!SOLID[matAt(x, y)]) return setM(x, y, GRAVEL);
+  // the heap has reached the roof: on along under it, to the nearer end
+  const ends = [-1, 1].map((d) => ({ x, y: y + 1, d }));
+  for (let k = 0; k < 400; k++) for (const q of ends) if (underRoof(q)) return setM(q.x, q.y, GRAVEL);
+}
+function underRoof(q) {
+  // One step to the side, up or down with the roof. True where the heap ends, a wall stops it for good.
+  if (!q.d) return false;
+  q.x += q.d;
+  for (let k = 0; k < 4 && matAt(q.x, q.y) !== GRAVEL && solid(q.x, q.y); k++) q.y++;
+  while (matAt(q.x, q.y) === GRAVEL && (matAt(q.x, q.y - 1) === GRAVEL || !solid(q.x, q.y - 1))) q.y--;
+  if (!solid(q.x, q.y)) return true;
+  if (matAt(q.x, q.y) !== GRAVEL) q.d = 0;
+  return false;
 }
 function stepFx() {
   let n = 0;

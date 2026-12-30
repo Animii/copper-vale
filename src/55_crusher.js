@@ -131,8 +131,14 @@ function toCrusher(c) {
 }
 
 // ---- gravel
+function grainFrom(x, y, wide) {
+  // a little beside and above the place it is poured from, but never inside the roof of a low tunnel
+  const a = x + rr(-wide, wide),
+    b = y - rr(0, 9);
+  return solid(a, b) ? { x, y } : { x: a, y: b };
+}
 function pour(x, y, vx) {
-  for (let k = 0; k < POUR; k++) drops.push({ x: x + rr(-4, 4), y: y - rr(0, 9), vx: vx + rr(-0.5, 0.5), vy: rr(-0.8, 0.8), m: GRAVEL });
+  for (let k = 0; k < POUR; k++) drops.push({ ...grainFrom(x, y, 4), vx: vx + rr(-0.5, 0.5), vy: rr(-0.8, 0.8), m: GRAVEL });
   snd('crumble', x, y, 0.4);
 }
 function pourByHand(c) {
@@ -172,7 +178,7 @@ function stepTip(v) {
   if (!v.bag.GRAVEL) return endTip(v);
   if (v.fill) return fillHole(v);
   const x = v.x + v.tip * (D(v).w / 2 + 6);
-  if (solid(x, v.y - 15)) {
+  if (solid(x, v.y - 16)) {
     v.tipT++; // it needs a moment to slide away
     if (v.tipT > 9) endTip(v, 'The heap is high enough');
     return;
@@ -192,8 +198,7 @@ function fillHole(v) {
   snd('crumble', v.x, v.y, 0.4);
   for (let k = 0; k < POUR; k++) {
     const [X, Y] = pick(hole),
-      x = v.x + v.tip * (D(v).w / 2 + 6) + rr(-3, 3),
-      y = v.y - 16 - rr(0, 9);
+      { x, y } = grainFrom(v.x + v.tip * (D(v).w / 2 + 6), v.y - 16, 3);
     drops.push({ x, y, vx: (X - x) / sqrt((Y - y) / 0.09), vy: 0, m: GRAVEL });
   }
 }

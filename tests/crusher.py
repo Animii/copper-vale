@@ -145,6 +145,11 @@ if part("gravel"):
         "Tip out the gravel" in r["L"] and r["did"] and r["floor"] >= 42 and r["x"] > 60 and r["left"].get("ORE") == 2,
         r,
     )
+    for roof in (20, 28):
+        r = T(
+            f"hall(); kill(K); box(X0-330,FL-110,X0+330,FL-{roof},ROCK); at(X0-320,FL); const V=spawn('LORRY',X0,FL); V.bag={{GRAVEL:30}}; startTip(V,1,0); run(1500); for(let i=0;i<4;i++) pour(X0-150,FL-12,0); run(600); return [count(GRAVEL),(34-(V.bag.GRAVEL||0))*150,drops.length];"
+        )
+        ok(f"under a roof {roof} pixels high the heap grows to the sides and no gravel is lost", r[0] == r[1] > 1000 and r[2] == 0, r)
     r = T(
         "hall(); kill(K); box(X0-20,FL,X0+16,FL+40); const V=spawn('LORRY',X0-36,FL); V.bag={GRAVEL:40}; at(V.x-6,FL); run(5); grab(C,V); run(1); tapB('item'); const L=cells(); hit('Fill the hole'); run(900); const left=V.bag.GRAVEL, tip=V.tip; let bump=0; for(let x=X0-20;x<X0+60;x++) bump=Math.max(bump,FL-topY(x,FL-60)); C.dir=1; if(C.act!=='push') { at(V.x-6,V.y); grab(C,V); } tapB('item'); return {L,left,tip,bump,again:cells()};"
     )

@@ -147,9 +147,10 @@ if part("gravel"):
     )
     for roof in (20, 28):
         r = T(
-            f"hall(); kill(K); box(X0-330,FL-110,X0+330,FL-{roof},ROCK); at(X0-320,FL); const V=spawn('LORRY',X0,FL); V.bag={{GRAVEL:30}}; startTip(V,1,0); run(1500); for(let i=0;i<4;i++) pour(X0-150,FL-12,0); run(600); return [count(GRAVEL),(34-(V.bag.GRAVEL||0))*150,drops.length];"
+            f"hall(); kill(K); box(X0-330,FL-110,X0+330,FL-{roof},ROCK); at(X0-320,FL); const V=spawn('LORRY',X0,FL); V.bag={{GRAVEL:30}}; startTip(V,1,0); let hang=0; const look=()=>{{ let n=0; for(let x=X0-330;x<X0+330;x++) for(let y=FL-{roof};y<FL-8;y++) if(matAt(x,y)===GRAVEL&&[1,2,3,4,5,6].every(k=>matAt(x,y+k)===AIR)) n++; hang=max(hang,n); }}; run(1500,0,0,look); for(let i=0;i<4;i++) pour(X0-150,FL-12,0); run(600,0,0,look); return [count(GRAVEL),(34-(V.bag.GRAVEL||0))*150,drops.length,hang];"
         )
         ok(f"under a roof {roof} pixels high the heap grows to the sides and no gravel is lost", r[0] == r[1] > 1000 and r[2] == 0, r)
+        ok("and none of it hangs in the air, but for the lump that falls off the lorry", r[3] < 20, r[3])
     r = T(
         "hall(); kill(K); box(X0-20,FL,X0+16,FL+40); const V=spawn('LORRY',X0-36,FL); V.bag={GRAVEL:40}; at(V.x-6,FL); run(5); grab(C,V); run(1); tapB('item'); const L=cells(); hit('Fill the hole'); run(900); const left=V.bag.GRAVEL, tip=V.tip; let bump=0; for(let x=X0-20;x<X0+60;x++) bump=Math.max(bump,FL-topY(x,FL-60)); C.dir=1; if(C.act!=='push') { at(V.x-6,V.y); grab(C,V); } tapB('item'); return {L,left,tip,bump,again:cells()};"
     )

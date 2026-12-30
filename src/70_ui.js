@@ -891,6 +891,7 @@ const UI = {
     if (d.base && colony()) return this.stockroom(p, c, b, p.baseTab === 'Trader' ? 'Trader' : 'Stock');
     if (d.base) return this.base(p, c, b, p.baseTab || (deepMode() ? 'Orders' : 'Buy'));
     if (d.dock) return this.depot(p, c, b, p.menu ? p.depotTab || 'Stock' : 'Stock');
+    if (b.id === 'CRUSHER') return this.crusher(p, c, b);
     const bagRow = () =>
       Object.keys(b.bag)
         .map((k) => b.bag[k] + ' ' + DEF[k].name.toLowerCase())
@@ -939,6 +940,51 @@ const UI = {
       sel: p.menu ? p.menu.sel : 0,
       none: 'Bring raw material to the door.',
       foot: () => (d.use ? (b.pow ? 'Power on. ' : 'No power. ') : '') + 'Inside: ' + bagRow(),
+      key: 'b',
+    });
+  },
+  crusher(p, c, b) {
+    // rubble goes in by itself, what is left to do is to fetch the gravel
+    const items = [],
+      n = b.bag.GRAVEL || 0,
+      again = () => {
+        this.crusher(p, c, b);
+        this.refresh();
+      },
+      v = objs.find((q) => q.id === 'LORRY' && !q.gone && parkedAt(q, b));
+    if (n && v)
+      items.push({
+        ic: 'LORRY',
+        n: 'Fill the lorry with gravel',
+        d: 'Push it to a hole, then tip it out under Cargo',
+        r: n,
+        off: bagN(v.bag) >= D(v).cap ? 'The lorry is full' : '',
+        f: () => {
+          loadGravel(v, b);
+          again();
+        },
+      });
+    if (n)
+      items.push({
+        ic: 'GRAVEL',
+        n: 'Take gravel',
+        d: 'One load, to pour out by hand',
+        r: n,
+        off: c.inv.length >= slots(c) ? 'Your pack is full' : '',
+        f: () => {
+          if (!b.bag.GRAVEL) return again();
+          put(b.bag, 'GRAVEL', -1);
+          give(c, 'GRAVEL');
+          again();
+        },
+      });
+    this.open(p, {
+      title: 'Crusher',
+      list: 1,
+      items,
+      sel: p.menu ? p.menu.sel : 0,
+      foot: () => crusherInfo(b),
+      none: 'Throw rubble in, let a chute drop it in from above, or leave a lorry full of it here.',
       key: 'b',
     });
   },
@@ -1307,6 +1353,44 @@ const UI = {
       },
     };
   },
+  gravelJobs(p, c, v, here, again) {
+    // tip it out here, or load it at a crusher
+    if (v.id !== 'LORRY') return [];
+    const items = [],
+      o = gravelBy(v),
+      room = D(v).cap - bagN(v.bag);
+    const tip = (n, d, f) => ({
+        ic: 'LORRY',
+        n,
+        d,
+        r: v.bag.GRAVEL,
+        f: () => {
+          if (!here()) return;
+          f();
+          this.closeMenu(p);
+        },
+      }),
+      side = c.dir < 0 ? 'to the left' : 'to the right';
+    if (v.bag.GRAVEL && v.tip) items.push(tip('Stop tipping', 'Keep the rest', () => (v.tip = 0)));
+    else if (v.bag.GRAVEL) {
+      if (holeAhead(v, c.dir)) items.push(tip('Fill the hole ' + side, 'Gravel, until it is level', () => startTip(v, c.dir, 1)));
+      items.push(tip('Tip out the gravel', 'All of it on one heap ' + side, () => startTip(v, c.dir, 0)));
+    }
+    if (o)
+      items.push({
+        ic: 'CRUSHER',
+        n: 'Load gravel',
+        d: 'From the heap beside the crusher',
+        r: o.bag.GRAVEL,
+        off: room < 1 ? 'It is full' : '',
+        f: () => {
+          if (!here()) return;
+          say(p.team, loadGravel(v, o) + ' gravel loaded');
+          again();
+        },
+      });
+    return items;
+  },
   cargo(p, c, v) {
     // what a lorry, blimp, mole or catapult carries
     const items = [],
@@ -1331,6 +1415,7 @@ const UI = {
           again();
         },
       });
+    items.push(...this.gravelJobs(p, c, v, here, again));
     for (const k in v.bag)
       items.push({
         ic: k,

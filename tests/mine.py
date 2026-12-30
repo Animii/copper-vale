@@ -36,7 +36,7 @@ if part("map"):
     for seed in range(1, 13):
         r = T(f"""const t=performance.now(); scene({seed}); const ms=performance.now()-t, L=[[S0],...[886,1246,1586].map(y=>G.gaps.filter(q=>q.y===y).map(q=>q.x))], wall=[], open=[];
           [886,1246,1586].forEach((Y,i)=>{{ const gs=G.gaps.filter(q=>q.y===Y); for(let x=12;x<W-12;x++){{ let n=0; for(let y=Y-40;y<Y+70;y++) if(mat[x+y*W]===GRANITE) n++; if(!n&&gs.every(q=>Math.abs(x-q.x)>q.w+12)) wall.push([i,x]); }} for(const q of gs) {{ let free=1; for(let y=q.y-60;y<q.y+300;y++) for(let x=q.x-16;x<=q.x+16;x++) if(mat[x+y*W]===GRANITE||TREASURE[mat[x+y*W]]) free=0; open.push(free); }} }});
-          const near=(m,x,y0,y1,r)=>{{ let n=0; for(let y=y0;y<y1;y++) for(let X=Math.max(0,x-r);X<Math.min(W,x+r);X++) if(mat[X+y*W]===m) n++; return Math.round(n/YIELD_BLAST[m][1]); }};
+          const near=(m,x,y0,y1,r)=>{{ let n=0; for(let y=y0;y<y1;y++) for(let X=Math.max(0,x-r);X<Math.min(W,x+r);X++) {{ const q=mat[X+y*W]; if(q===m) n++; else if(PURE[q]===m) n+=.5; }} return Math.round(n/YIELD_BLAST[m][1]); }};
           return {{ms:Math.round(ms),L,open,wall:wall.slice(0,4),cop:[near(ORE,S0,300,880,150),near(ORE,S0,300,880,2000)],iron:near(IRON,0,890,1240,4000),crys:near(CRYS,0,1250,1580,4000),sung:near(LODE,0,1590,2200,4000),lodes:G.lodes.map(l=>[MATNAME[l.m],l.x,l.y,l.n])}}""")
         L = r["L"]
         sides = [min((abs(x - S) for x in L[1] if (x < S) == left), default=999) for S in L[0] for left in (True, False)]
@@ -189,13 +189,35 @@ if part("train"):
         "mine(1); clearFloor(); rails(S0-d1*34,S0-d1*34,F1); box(S0-d1*300,F1-24,S0,F1); box(S0-d1*300,F1,S0-d1*16,F1+4,EARTH); rails(S0-d1*30,S0-d1*280,F1); window.V=spawn('TRAIN',S0-d1*250,F1); for(let i=0;i<20;i++) spawn('ORE',S0-d1*(255+i),F1-2); run(20); const p=trainPlan(V); if(typeof p==='string') return p; at(V.x,F1); startTrain(V,C); at(HT.x,HT.y); const t0=tick; run(9000,0,0,()=>(G.home.ORE||0)>=20); return [tick-t0,p,G.home.ORE,!!V.run,round(V.x-S0)]"
     )
     ok("the depot is across the shaft: the train still reaches it", isinstance(r, list) and r[2] == 20 and r[3], r)
+    r = T(
+        "mine(4); clearFloor(); CR.forEach(c=>c.job='haul'); const V=objs.find(o=>o.id==='LORRY'); V.x=S0+5; V.y=E1.y; V.bag={ORE:9}; V.lowX=S0+5; V.lowY=F1; at(HT.x,HT.y); const t0=tick; let low=0; run(3000,0,0,()=>{ for(const c of CR) if(c.x>S0-16&&c.x<S0+16&&c.y>K1.y+3) low++; return (G.home.ORE||0)>=9; }); return [tick-t0,G.home.ORE||0,low]"
+    )
+    ok("a loaded lorry on the cage at the top: the hauler steps onto the cage, not under it", r[1] == 9 and r[2] == 0, r)
+if part("crusher"):
+    # the hall is dug by the building site itself, the rubble comes by train or by hand
+    r = T(
+        "mine(1); clearFloor(); at(S0+d1*140,F1); window.K=build('CRUSHER'); if(typeof K==='string') return K; const line=G.lines.some(l=>l.includes(K.u)); rails(S0+d1*34,q0.x-d1*20,F1); window.V=spawn('TRAIN',q0.x-d1*60,F1); for(let i=0;i<40;i++) spawn('RUBI',q0.x-d1*(40+(i%30)),F1-2); run(20); const p=trainPlan(V); at(V.x,F1); if(typeof p==='string') return p; startTrain(V,C); at(HT.x,HT.y); const t0=tick; run(9000,0,0,()=>(G.home.IRON||0)>=20); return [tick-t0,G.home.IRON,G.home.RUBI||0,line,G.stats.crushed,K.bag.GRAVEL]"
+    )
+    ok(
+        "a crusher beside the depot: the train brings rubble, only clean ore goes up",
+        isinstance(r, list) and r[1] == 20 and r[2] == 0 and r[3] and r[4] == 40 and r[5] == 20,
+        r,
+    )
+    r = T(
+        "mine(4); clearFloor(); kill(D1); kill(D2); at(S0+d1*140,F1); window.K=build('CRUSHER'); if(typeof K==='string') return K; CR.forEach(c=>c.job='haul'); for(let i=0;i<14;i++) spawn('RUBC',S0+d1*(230+i*5),F1-2); at(HT.x,HT.y); const t0=tick; run(12000,0,0,()=>(G.home.ORE||0)>=7); return [tick-t0,G.home.ORE,G.home.RUBC||0,G.stats.crushed,CR.map(c=>round(c.hp))]"
+    )
+    ok(
+        "without a depot the haulers bring rubble to the crusher and the ore up to the hut",
+        isinstance(r, list) and r[1] >= 7 and r[2] == 0 and r[3] == 14 and min(r[4]) > 60,
+        r,
+    )
 if part("goals"):
     r = T(
-        "mine(1); clearFloor(); G.home.ORE=10; run(60); const z=goal(); G.lodes[0].found=1; q0.found=1; run(60); const a=goal(); G.home.IRON=40; run(60); const b=goal(); G.home.CRYS=25; G.home.SUNG=40; run(60); const c=goal(); G.deals=10; run(60); const d=goal(); UI.modal=null; document.querySelectorAll('.sheet').forEach(e=>e.remove()); return [a,b,c,d,z,G.won]"
+        "mine(1); clearFloor(); G.home.ORE=10; run(60); const z=goal(); G.lodes[0].found=1; run(60); const y=goal(); G.stats.crushed=20; q0.found=1; run(60); const a=goal(); G.home.IRON=40; run(60); const b=goal(); G.home.CRYS=25; G.home.SUNG=40; run(60); const c=goal(); G.deals=10; run(60); const d=goal(); UI.modal=null; document.querySelectorAll('.sheet').forEach(e=>e.remove()); return [a,b,c,d,z,y,G.won]"
     )
     ok(
         "the goals follow each other and end",
-        "iron" in r[0] and "crystal" in r[1] and "orders" in r[2] and "All goals" in r[3] and "big vein" in r[4],
+        "iron" in r[0] and "crystal" in r[1] and "orders" in r[2] and "All goals" in r[3] and "big vein" in r[4] and "in a crusher" in r[5],
         r,
     )
 g.close()

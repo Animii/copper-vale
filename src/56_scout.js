@@ -53,21 +53,26 @@ function tell(got) {
     const q = got[m],
       x = q.x / q.n,
       y = q.y / q.n,
-      l = G.lodes.find((v) => v.m === +m && !v.found && abs(x - v.x) < v.rx * 1.3 && abs(y - v.y) < v.ry * 1.5);
+      l = G.lodes.find((v) => v.m === pureOf(+m) && !v.found && abs(x - v.x) < v.rx * 1.3 && abs(y - v.y) < v.ry * 1.5);
     if (l) {
       l.hit += q.n;
       if (l.hit > 160) foundLode(l);
     }
+    if (got[PURE[m]]) continue; // the ore itself is the better news
     if (q.n < 6 || (told[m] && hypot(told[m][0] - x, told[m][1] - y) < 300)) continue;
     told[m] = [x, y];
     note(x, y, MATNAME[m]);
     snd('gem', x, y, 0.6);
   }
 }
+function worthOf(l) {
+  if (colony()) return 'Mark it in the plan and they will dig it out.';
+  return `${l.mix ? 'Most of it is in the rock around it: worth a crusher, ' : 'That is worth '}rails and a train. It is on the map now.`;
+}
 function foundLode(l) {
   l.found = 1;
   G.banner = {
-    t: `<b>A big vein: ${MATNAME[l.m].toLowerCase()}!</b> About ${round(l.n / 10) * 10} pieces. ${colony() ? 'Mark it in the plan and they will dig it out.' : 'That is worth rails and a train. It is on the map now.'}`,
+    t: `<b>A big vein: ${MATNAME[l.m].toLowerCase()}!</b> About ${round(l.n / 10) * 10} pieces. ${worthOf(l)}`,
     until: tick + 520,
     keep: tick + 200,
   };

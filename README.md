@@ -20,6 +20,9 @@ A Plus game about one deep mine, twice as deep as the other maps and new every t
 - Nobody knows where the ore lies. Ground that has not been searched is a little darker and hides its ore, and the map is black there. A miner sees a few metres into the ground, a lift shows both sides of its shaft, and a blast shows what is around it.
 - Knock on the ground and listen: a ring runs out and shows the ore within 12 metres. If there is a big vein on the level, the miner hears which way it lies and roughly how far.
 - Near a shaft there are only small veins. Every layer has two or three big ones, worth rails and a train. Once found, they are on the map.
+- From the copper belt down, copper, iron and gold have a small pure heart and a wide ring of rock with only a little metal in it. A blast makes rubble of that rock, and half of the rubble is stone.
+- A crusher breaks rubble into clean ore and gravel, with a nugget now and then. Rubble goes in by hand, from a chute above it, or from a lorry or a train beside it. A depot or a hut next to it hands over its rubble and gets the ore. Haul the rubble up to one, or dig a hall beside the vein, bring power down and send up only the ore.
+- Gravel fills holes and makes ramps that a lorry can climb. Load a lorry at the crusher and tip it out under Cargo, or pour it by hand.
 - Granite lies between the layers, with two to four gaps in each sheet, and never one below another. The way down is a tunnel to a gap and another lift. The site digs its own room, and the power cable follows the tunnel.
 - A depot beside a shaft takes what crew, lorries and trains bring and sends it up with the lift: into the hut, into a depot up there, or onto a heap at the top. The hut sends supplies down to it.
 - The first piece of something new that reaches the hut unlocks buildings and tools.
@@ -27,7 +30,7 @@ A Plus game about one deep mine, twice as deep as the other maps and new every t
 - Rails carry an ore train that runs to a depot, or takes the lift by itself.
 - Orders at the hut pay more than selling, and every few of them the camp grows by a house.
 
-A claim that was saved in an earlier version keeps its old map, with all its ore in plain sight, and its old goals.
+A claim that was saved in an earlier version keeps its old map and its old goals. There is no mixed rock in it, so there is no crusher either.
 
 Blasted a pit too deep to climb out of? Call the lift from down there: the cage comes as far as it can and lets a rope down to you, round corners too.
 
@@ -56,6 +59,7 @@ A Plus game about people who move into the ground. It is a first version: one ki
 | `50_life`               | animals, weather, path finding, crew orders, bots                       |
 | `52_claim`              | blasting box, chutes, roofs, rails, ore train, orders, the growing town |
 | `54_depot`              | the granite and its gaps, building underground, the depot, supplies     |
+| `55_crusher`            | rubble, the crusher, gravel to pour                                     |
 | `56_scout`              | hidden ore: what gets known, knocking, the dark parts of the map        |
 | `57_colony`             | the people of a colony: digging, needs, moods, halls and furniture      |
 | `60_scen`               | scenarios, lessons, goals                                               |

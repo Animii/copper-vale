@@ -34,6 +34,10 @@ def('DYNA', { name: 'Dynamite', value: 8, h: 10, use: 'Light', desc: 'Set it dow
 def('IRON', { name: 'Iron ore', value: 5, h: 7, desc: 'Smelt it into steel.' });
 def('STEEL', { name: 'Steel bar', value: 12, desc: 'For rails and the ore train.' });
 def('SUNG', { name: 'Sun gold', value: 20, h: 8, desc: 'From the very bottom. It is still warm.' });
+def('RUBC', { name: 'Copper rubble', value: 1, auto: 0, w: 8, desc: 'Half of it is stone. A crusher gets the copper out.' });
+def('RUBI', { name: 'Iron rubble', value: 2, auto: 0, w: 8, desc: 'Half of it is stone. A crusher gets the iron out.' });
+def('RUBG', { name: 'Gold rubble', value: 2, auto: 0, w: 8, desc: 'Half of it is stone. A crusher gets the gold out.' });
+def('GRAVEL', { name: 'Gravel', auto: 0, w: 8, use: 'Pour', desc: 'Fills a hole, or makes a ramp a lorry can climb.' });
 def('KIT', { name: 'Construction kit', value: 15, use: 'Build', desc: 'Starts any building.' });
 def('LINE', { name: 'Cable reel', value: 8, use: 'Connect', desc: 'Join two machines to share power.' });
 def('BREAD', { name: 'Bread', value: 4, use: 'Eat', desc: 'Restores 50 health.' });
@@ -190,6 +194,21 @@ bd('FOUNDRY', {
     { out: 'STEEL', n: 2, need: { IRON: 2, COAL: 1 }, t: 300, auto: 1 },
   ],
 });
+bd('CRUSHER', {
+  name: 'Crusher',
+  w: 70,
+  h: 60,
+  door: -10,
+  comp: { WOOD: 4, METAL: 3 },
+  use: 25,
+  net: 1,
+  plus: 1,
+  claim: 1,
+  mix: 1,
+  flam: 0.004,
+  hp: 140,
+  desc: 'Breaks rubble into clean ore and gravel. Works down in the mine too. Needs power.',
+});
 bd('WORKSHOP', {
   name: 'Workshop',
   w: 74,
@@ -325,7 +344,7 @@ bd('SHELF', {
   colony: 1,
   desc: 'A second door to the stock of the hut. Saves the way up.',
 });
-const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'ELEVATOR', 'DEPOT', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
+const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'CRUSHER', 'ELEVATOR', 'DEPOT', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
 
 function spawn(id, x, y, o = {}) {
   const n = { u: uidN++, id, x, y, vx: 0, vy: 0, px: x, py: y, ...o };
@@ -381,6 +400,12 @@ const flash = (x, y, r) => parts.push({ k: 5, x, y, vx: 0, vy: 0, r, l: 5, m: 5 
 const pxs = (x, y, vx, vy, m) => {
   if (drops.length < 1500) drops.push({ x, y, vx, vy, m });
 };
+function heapUp(x, y) {
+  // many grains land in the same tick, so each looks for the next free place above
+  let k = 0;
+  while (k < 60 && SOLID[matAt(x, y - k)]) k++;
+  if (k < 60) setM(x, y - k, GRAVEL);
+}
 function stepFx() {
   let n = 0;
   for (const p of parts) {
@@ -419,7 +444,8 @@ function stepFx() {
       if (SOLID[m] || (LIQ[m] && p.vy > 0)) {
         const X = floor(p.x),
           Y = floor(p.y);
-        if (MOVER[p.m] && matAt(X, Y) === AIR) {
+        if (p.m === GRAVEL) heapUp(X, Y);
+        else if (MOVER[p.m] && matAt(X, Y) === AIR) {
           const dry = p.rain && colony() && under(X, Y); // the shafts of a colony have a roof
           if (!dry && (p.m !== WATER || !p.rain || rnd() < 0.5)) setM(X, Y, p.m);
           if (p.m === LAVA) heat(X, Y, 7);
@@ -671,6 +697,7 @@ function stepItem(o, d) {
   if (o.rest) {
     if ((tick + o.u) % 6 === 0 && (!gnd(o.x, o.y) || (wet && d.float))) o.rest = false;
     if (matAt(o.x, o.y - 2) === LAVA && d.flam) ignite(o);
+    if (o.id === 'GRAVEL') return spill(o);
     if (o.rest) return;
   }
   if (wet) {
@@ -903,6 +930,7 @@ function stepVehicle(o, d) {
   if (o.jam) o.jam--;
   o.grab = 0;
   if (o.id === 'LORRY' || o.id === 'TRAIN') catchFreight(o, d);
+  if (o.tip) stepTip(o);
   if (o.id === 'CATAPULT' && o.cool) o.cool--;
   if (o.y > H + 40) kill(o);
 }
@@ -1460,6 +1488,7 @@ function stepBuilding(o, d) {
   }
   if (o.id === 'PUMP') stepPump(o);
   if (d.dock) stepDepot(o);
+  if (o.id === 'CRUSHER') stepCrusher(o);
   if (d.room) stepRoom(o);
   if (o.id === 'WINDMILL') o.spin = (o.spin || 0) + G.wind * 0.0022;
   if (d.base && !colony() && (tick + o.u) % 25 === 0) for (const k of Object.keys(o.bag)) if (k === 'GOLD') sell(o, 'GOLD', o.bag.GOLD);
@@ -1643,7 +1672,7 @@ function stepCase(o) {
         const m = matAt(x, v);
         if (!SOLID[m]) continue;
         if (DIGF[m]) soft++;
-        else if (m === ROCK) hard++;
+        else if (ROCKY[m]) hard++;
         else stop = m;
       }
     if (crank && (hard || (soft && !deepMode()))) {
@@ -1673,7 +1702,7 @@ function stepCase(o) {
         for (let v = floor(o.y); v <= floor(o.y + mv) + 1; v++)
           for (let x = x0; x < x1; x++) {
             const m = matAt(x, v);
-            if (SOLID[m] && (DIGF[m] || m === ROCK)) {
+            if (SOLID[m] && (DIGF[m] || ROCKY[m])) {
               setM(x, v, AIR);
               if (x === x0 || x === x1 - 1) continue;
               if (rnd() < 0.05) dust(x, v, TEX[m][(x & 127) | ((v & 127) << 7)]);

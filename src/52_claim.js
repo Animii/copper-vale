@@ -970,6 +970,7 @@ const LOCKS = {
   FOUNDRY: 'ORE',
   WORKSHOP: 'ORE',
   PUMP: 'ORE',
+  CRUSHER: 'ORE',
   LAB: 'SULF',
   STEEL: 'IRON',
   RAIL: 'IRON',
@@ -981,6 +982,7 @@ const locked = (id) => (deepMode() && LOCKS[id] && !G.home[LOCKS[id]] ? 'Bring h
 const offered = (id) => {
   const d = DEF[id];
   if (d.colony && !colony()) return false;
+  if (d.mix && !G.mix) return false; // a claim from before there was mixed rock
   return (!d.plus || G.plus) && (!d.claim || deepMode()) && (deepMode() || (id !== 'STEEL' && id !== 'IRON'));
 };
 function homeGot(h, id, n = 1) {
@@ -998,7 +1000,15 @@ function homeGot(h, id, n = 1) {
     return;
   }
   if (!first) return;
-  const L = Object.keys(LOCKS).filter((k) => LOCKS[k] === id);
+  if (RUBBLE[id] && !crushers(h.team).length && Object.keys(RUBBLE).every((k) => k === id || !G.home[k])) {
+    G.banner = {
+      t: '<b>Rubble.</b> Half of it is stone. A crusher makes clean ore and gravel of it: build one here, or down beside the vein, and send up only the ore.',
+      until: tick + 620,
+    };
+    snd('goal');
+    return;
+  }
+  const L = Object.keys(LOCKS).filter((k) => LOCKS[k] === id && offered(k));
   if (L.length) {
     G.banner = { t: DEF[id].name + '! New: ' + L.map((k) => DEF[k].name.toLowerCase()).join(', ') + '.', until: tick + 420 };
     snd('goal');
@@ -1120,7 +1130,7 @@ const shaftNote = (x, y) => {
   for (let v = floor(y) + 1; v < H - 8; v++)
     for (let k = -15; k < 16; k += 2) {
       const m = matAt(X + k, v);
-      if (SOLID[m] && !DIGF[m] && m !== ROCK) return '. Free for ' + round((v - y) / 10) + ' m, then ' + MATNAME[m].toLowerCase();
+      if (SOLID[m] && !DIGF[m] && !ROCKY[m]) return '. Free for ' + round((v - y) / 10) + ' m, then ' + MATNAME[m].toLowerCase();
       if (v > cableEnd()) return '. Free for all of its cable';
     }
   return '. Free all the way down';

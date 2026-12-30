@@ -795,6 +795,12 @@ function goTo(c, x, y, r = 8, o = {}) {
   c.guide = 1;
   return 'going';
 }
+// A route is planned as if the shaft were open. Where the cage stands level with the miner it is a floor to walk on.
+function overCage(c, step) {
+  const [x, y, kind] = step,
+    k = kind === 2 && plats.find((p) => abs(x - p.x) <= 15 && abs(c.y - p.y) <= 4 && abs(y - p.y) <= 6);
+  return k ? [x, floor(k.y), 1] : step;
+}
 function stepGuide(c) {
   // one tick along the route
   const P = c.path;
@@ -807,7 +813,7 @@ function stepGuide(c) {
   c.vx = c.vy = 0;
   c.ang = 0;
   while (left > 0.02 && c.pi < P.length && n++ < 6) {
-    const [wx, wy, kind] = P[c.pi],
+    const [wx, wy, kind] = overCage(c, P[c.pi]),
       dx = wx - c.x,
       dy = wy - c.y,
       d = hypot(dx, dy);
@@ -955,7 +961,7 @@ const reserve = (c, o) => {
 };
 const openFor = (c, o) => !o.res || o.res === c.u || o.resT < tick || !alive(O(o.res));
 const homeItem = (o) =>
-  D(o).value >= 2 &&
+  (D(o).value >= 2 || RUBBLE[o.id]) &&
   o.id !== 'LOAM' &&
   o.id !== 'LAMP' &&
   !o.fuse &&
@@ -966,6 +972,7 @@ const homeItem = (o) =>
   !o.fire &&
   !D(o).animal;
 function bringHome(c) {
+  if (toCrusher(c)) return;
   const s = deepMode() && sinkFor(c);
   if (s) {
     const r = goHome(c, s.x + D(s).door, s.y, 8);
@@ -1063,6 +1070,7 @@ function haul(c) {
   )
     return;
   if (c.inv.length) {
+    if (toCrusher(c)) return;
     const v = rider(c) && cartNear(c);
     return v && (rawIn(v) || lootBy(v)) ? loadCart(c, v) : bringHome(c);
   }
@@ -1079,7 +1087,7 @@ function byLift(c) {
   };
 }
 // ---- the lorry on a deep level: fill it, take it up, empty it at the hut and put it back where it stood
-const RAWS = ['SUNG', 'GOLD', 'CRYS', 'IRON', 'ORE', 'SULF', 'COAL', 'ROCK'],
+const RAWS = ['SUNG', 'GOLD', 'CRYS', 'IRON', 'ORE', 'SULF', 'COAL', 'RUBG', 'RUBI', 'RUBC', 'ROCK'],
   rawIn = (v) => RAWS.reduce((n, k) => n + (v.bag[k] || 0), 0);
 const cartLift = (v, c) =>
   plats.find((k) => {
@@ -1390,9 +1398,11 @@ const richness = (x, y) => {
   for (let b = -14; b <= 14; b += 4) for (let a = -14; a <= 14; a += 4) if (MINES.includes(matAt(x + a, y + b))) n++;
   return n / 64;
 };
-const LOOT = (o) => o.id === 'GOLD' || o.id === 'ORE' || o.id === 'CRYS' || o.id === 'IRON' || o.id === 'SUNG';
-const MINES = [GOLD, ORE, CRYS, IRON, LODE],
+const LOOT = (o) => o.id === 'GOLD' || o.id === 'ORE' || o.id === 'CRYS' || o.id === 'IRON' || o.id === 'SUNG' || !!RUBBLE[o.id];
+const MINES = [GOLD, ORE, CRYS, IRON, LODE, ...MIXED],
   isMine = (x, y) => MINES.includes(matAt(floor(x), floor(y)));
+// Gold first, and rubble only when there is no clean ore about as near.
+const digWish = (m) => (m === GOLD ? 0 : m === CRYS ? 20 : PURE[m] ? 170 : 70);
 // Miners tunnel to a seam, set a fused flint against it, run back the way they came
 // and return for the pieces.
 function mineJob(c) {
@@ -1417,6 +1427,7 @@ function mineJob(c) {
   if (c.inv.length >= slots(c) && !fl) return bringHome(c);
   if (!fl) {
     if (fetchLoose(c, (o) => LOOT(o) && hypot(o.x - b.x, o.y - b.y) < (G.gaps ? 1600 : 700), 420)) return;
+    if (toCrusher(c)) return;
     const r = goTo(c, b.x, b.y, 8);
     if (r === 'fail') c.wait = 120;
     if (r !== 'there') return;
@@ -1446,10 +1457,7 @@ function mineJob(c) {
         y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12));
       if (!MINES.includes(mat[x + y * W]) || !knownAt(x, y)) continue;
       if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue;
-      const d =
-        hypot(x - b.x, (y - b.y) * 1.3) * 0.5 +
-        hypot(x - c.x, (y - c.y) * 1.3) +
-        (mat[x + y * W] === GOLD ? 0 : mat[x + y * W] === CRYS ? 20 : 70);
+      const d = hypot(x - b.x, (y - b.y) * 1.3) * 0.5 + hypot(x - c.x, (y - c.y) * 1.3) + digWish(mat[x + y * W]);
       if (d > bd1) continue;
       const rich = richness(x, y),
         e = d + max(0, 0.7 - rich) * 420;

@@ -79,6 +79,10 @@ const AIR = 0,
   TURF = 13,
   IRON = 14,
   LODE = 15,
+  MIXC = 16,
+  MIXI = 17,
+  MIXG = 18,
+  GRAVEL = 19,
   WATER = 20,
   LAVA = 21,
   OIL = 22,
@@ -90,7 +94,15 @@ const SOLID = new Uint8Array(NM),
   BLASTF = new Uint8Array(NM),
   MOVER = new Uint8Array(NM),
   DENS = new Uint8Array(NM);
-for (const m of [EARTH, SAND, ROCK, GRANITE, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE]) {
+// Rock with a little metal in it, and the pure ore it comes from.
+const MIXED = [MIXC, MIXI, MIXG],
+  PURE = { [MIXC]: ORE, [MIXI]: IRON, [MIXG]: GOLD },
+  MIXOF = { [ORE]: MIXC, [IRON]: MIXI, [GOLD]: MIXG };
+const pureOf = (m) => PURE[m] || m;
+// What the lift grinds its way through.
+const ROCKY = new Uint8Array(NM);
+for (const m of [ROCK, ...MIXED]) ROCKY[m] = 1;
+for (const m of [EARTH, SAND, ROCK, GRANITE, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE, ...MIXED, GRAVEL]) {
   SOLID[m] = 1;
   DENS[m] = 50;
 }
@@ -100,9 +112,9 @@ DENS[LAVA] = 30;
 DENS[OIL] = 20;
 DENS[GAS] = 1;
 // A pick goes through soft ground. Everything worth money needs an explosion.
-for (const m of [EARTH, SAND, COAL, SULF, LOAM, ICE, SNOW, TURF]) DIGF[m] = 1;
-for (const m of [EARTH, SAND, ROCK, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE]) BLASTF[m] = 1;
-for (const m of [SAND, SNOW, WATER, LAVA, OIL, GAS]) MOVER[m] = 1;
+for (const m of [EARTH, SAND, COAL, SULF, LOAM, ICE, SNOW, TURF, GRAVEL]) DIGF[m] = 1;
+for (const m of [EARTH, SAND, ROCK, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE, ...MIXED, GRAVEL]) BLASTF[m] = 1;
+for (const m of [SAND, SNOW, GRAVEL, WATER, LAVA, OIL, GAS]) MOVER[m] = 1;
 const MATNAME = {
   1: 'Earth',
   2: 'Sand',
@@ -119,6 +131,10 @@ const MATNAME = {
   13: 'Turf',
   14: 'Iron ore',
   15: 'Sun gold',
+  16: 'Copper rock',
+  17: 'Iron rock',
+  18: 'Gold rock',
+  19: 'Gravel',
   20: 'Water',
   21: 'Lava',
   22: 'Oil',
@@ -134,6 +150,9 @@ const YIELD_BLAST = {
   [CRYS]: ['CRYS', 100],
   [IRON]: ['IRON', 90],
   [LODE]: ['SUNG', 110],
+  [MIXC]: ['RUBC', 90],
+  [MIXI]: ['RUBI', 90],
+  [MIXG]: ['RUBG', 90],
 };
 const YIELD_DIG = { [COAL]: ['COAL', 230], [SULF]: ['SULF', 170] };
 
@@ -167,6 +186,22 @@ function buildTextures() {
     return shade(base, l);
   };
   TEX[ROCK] = make(stone(0x8c8d93, 21, 16));
+  // The same stone with grains of metal in it.
+  const flecked = (base, dark, light, s) => {
+    const bare = stone(base, 21, 16);
+    return make((x, y) => {
+      const [a, , id] = worley(x / 8, y / 8, 16, s);
+      if (id < 0.52 || a > 0.3 + (id - 0.52) * 0.35) return bare(x, y);
+      return shade(id > 0.78 ? light : dark, 1.05 - a * 0.9 + g(x, y, s) * 0.2);
+    });
+  };
+  TEX[MIXC] = flecked(0x86848a, 0xa9563a, 0xe8813f, 59);
+  TEX[MIXI] = flecked(0x7d7e86, 0x8a4f3c, 0xa9bbd6, 67);
+  TEX[MIXG] = flecked(0x86878d, 0xd99c14, 0xffd23f, 61);
+  TEX[GRAVEL] = make((x, y) => {
+    const [a, b, id] = worley(x / 4, y / 4, 32, 71);
+    return shade(mix(0x77787f, 0x9b958c, id), 0.74 + (1 - a) * 0.4 - (b - a < 0.16 ? 0.26 : 0));
+  });
   TEX[GRANITE] = make(stone(0x565a66, 24, 16));
   const crumb = (s, col, lo) =>
     make((x, y) => {

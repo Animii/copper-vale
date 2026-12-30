@@ -26,12 +26,12 @@ r = T(
 ok("a new claim shows no ore, it looks like the ground around it", r[0] > 50000 and r[1] == 0 and r[2] == 0 and r[3], r)
 
 r = T(
-    "scene(1); const l=G.lodes[2], x=l.x, y=l.y+l.ry+46; const o=spawn('GOLD',x+20,y-34); o.stuck=1; const was=knownAt(o.x,o.y-3); room(x,y,14); run(12); let near=0,far=0; for(let Y=l.y-60;Y<l.y+90;Y++) for(let X=l.x-150;X<l.x+150;X++) if(mat[X+Y*W]===l.m) { const d=hypot(X-C.x,Y-C.y+9); if(shown(X,Y)===l.m) { if(d<38) near++; else if(d>50) far++; } else if(d<38) near=-1e9; } return [near,far,was,knownAt(o.x,o.y-3),l.found]"
+    "scene(1); const l=G.lodes[2], x=l.x; let y=l.y; const close=()=>{ for(let b=-38;b<=38;b++) for(let q=-38;q<=38;q++) if(b*b+q*q<1444&&pureOf(matAt(x+q,y-9+b))===l.m) return 1; return 0; }; while(close()) y++; const o=spawn('GOLD',x+20,y-34); o.stuck=1; const was=knownAt(o.x,o.y-3); room(x,y,14); run(12); let near=0,far=0; for(let Y=l.y-60;Y<l.y+90;Y++) for(let X=l.x-150;X<l.x+150;X++) if(pureOf(mat[X+Y*W])===l.m) { const d=hypot(X-C.x,Y-C.y+9); if(pureOf(shown(X,Y))===l.m) { if(d<41) near++; else if(d>50) far++; } else if(d<41) near=-1e9; } return [near,far,was,knownAt(o.x,o.y-3),l.found]"
 )
 ok("a miner sees what is a few metres off, and nothing further away", r[0] > 0 and r[1] == 0 and not r[2] and r[3] and not r[4], r)
 
 r = T(
-    "scene(1); G.banner=null; const l=G.lodes[2]; G.lodes=[l]; room(l.x-l.rx-160,l.y+30); run(10); const b=lab('use'); tapB('use'); const during=lab('use'); run(50); const far=C.msg, w=waves.length, f=l.found; room(l.x-l.rx-30,l.y+30); run(10); tapB('use'); run(60); const t=tip(), n=goal(); run(20); return [b,during,far,f,C.msg,l.found,t,l.n,G.goals.find(q=>q.k==='lode').done]"
+    "scene(1); G.banner=null; const l=G.lodes[2]; G.lodes=[l]; room(l.x-l.rx-160,l.y+30); run(10); const b=lab('use'); tapB('use'); const during=lab('use'); run(50); const far=C.msg, w=waves.length, f=l.found; room(l.x-l.rx-75,l.y+30); run(10); tapB('use'); run(60); const t=tip(), n=goal(); run(20); return [b,during,far,f,C.msg,l.found,t,l.n,G.goals.find(q=>q.k==='lode').done]"
 )
 ok(
     "knocking: the answer tells the side and how far",
@@ -76,7 +76,7 @@ r = T(
 ok("a blast shows the ore around it", r[0] and r[1] and r[2] > 100, r)
 
 r = T(
-    "scene(1); const E=spawn('ELEVATOR',809,baseOf(0).y,{con:100}); finishBuilding(E); const K=O(E.case), W2=spawn('WINDMILL',960,baseOf(0).y,{con:100}); connect(E.u,W2.u); C.inv=[]; C.x=809; C.y=K.y; run(2); tapB('use'); run(1400,0,1,()=>{W2.store=900; return K.y>760;}); let n=0,all=0; for(let y=600;y<740;y++) for(let x=780;x<840;x++) { all++; if(knownAt(x,y)) n++; } let cop=0; for(let y=600;y<740;y++) for(let x=760;x<860;x++) if(shown(x,y)===ORE) cop++; return [round(K.y),n/all,cop,lab('use')]"
+    "scene(1); const E=spawn('ELEVATOR',809,baseOf(0).y,{con:100}); finishBuilding(E); const K=O(E.case), W2=spawn('WINDMILL',960,baseOf(0).y,{con:100}); connect(E.u,W2.u); C.inv=[]; C.x=809; C.y=K.y; run(2); tapB('use'); run(1400,0,1,()=>{W2.store=900; return K.y>760;}); let n=0,all=0; for(let y=600;y<740;y++) for(let x=780;x<840;x++) { all++; if(knownAt(x,y)) n++; } let cop=0; for(let y=600;y<740;y++) for(let x=760;x<860;x++) if(pureOf(shown(x,y))===ORE) cop++; return [round(K.y),n/all,cop,lab('use')]"
 )
 ok("a lift shows what lies beside its shaft, the first copper too", r[0] > 740 and r[1] > 0.99 and r[2] > 60, r)
 

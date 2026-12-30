@@ -82,7 +82,7 @@ SCEN.colony = {
     seam(ORE, S0 + 170, 300, 130, 9, 11, 1, 0.12);
     seam(COAL, S0 - 175, 300, 120, 8, 10, -1, 0.12);
     seam(ORE, S0 - 60, 452, 130, 8, 10, 1, 0.05);
-    for (const l of G.lodes) l.n = round(lodeCells(l) / YIELD_BLAST[l.m][1]);
+    for (const l of G.lodes) l.n = lodePieces(l);
   },
   setup() {
     Object.assign(G, colonyState());

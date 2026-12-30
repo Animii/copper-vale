@@ -5,6 +5,72 @@ const OAK = 0x8a5a30,
   ROOF = 0x6a4630,
   SLATE = 0x59606e,
   REDROOF = 0xa33b26;
+function crusherArt(p) {
+  // a hopper on top, jaws behind an iron plate, ore out on the left and gravel on the right
+  const IRONWORK = 0x5d6472,
+    DARK = 0x343a46;
+  p.poly(
+    [
+      [4, 2],
+      [52, 2],
+      [40, 22],
+      [16, 22],
+    ],
+    (x, y) => shade(PT.boards(0x7c4c28, 8, 4)(x, y), x < 28 ? 1.1 : 0.85),
+  );
+  p.rect(2, 1, 52, 3, DARK);
+  p.line(6, 4, 17, 21, DARK, 2);
+  p.line(48, 4, 39, 21, DARK, 2);
+  p.rect(12, 50, 5, 14, DARK);
+  p.rect(40, 50, 5, 14, DARK);
+  p.rect(18, 50, 21, 12, 0x241c22);
+  p.rect(10, 22, 36, 28, (x, y) => shade(IRONWORK, 0.8 + 0.3 * (1 - abs(x - 24) / 24) + hash(x, y) * 0.1));
+  p.rect(10, 22, 36, 2, DARK);
+  p.rect(10, 34, 36, 1, DARK);
+  for (const x of [12, 20, 28, 36, 43]) for (const y of [26, 38, 46]) p.px(x, y, 0xb9c2d2);
+  p.rect(17, 24, 22, 9, 0x1c1a22);
+  for (let k = 0; k < 6; k++) {
+    p.poly(
+      [
+        [18 + k * 4, 24],
+        [22 + k * 4, 24],
+        [20 + k * 4, 29],
+      ],
+      0xaab4c6,
+    );
+    p.poly(
+      [
+        [17 + k * 4, 33],
+        [21 + k * 4, 33],
+        [19 + k * 4, 28],
+      ],
+      0x8792a6,
+    );
+  }
+  p.poly(
+    [
+      [34, 46],
+      [46, 46],
+      [66, 54],
+      [66, 57],
+      [54, 57],
+    ],
+    IRONWORK,
+  );
+  p.line(40, 46, 66, 55, 0x9aa4b6, 1);
+  p.poly(
+    [
+      [10, 40],
+      [16, 40],
+      [16, 46],
+      [3, 50],
+      [0, 50],
+      [0, 46],
+    ],
+    shade(IRONWORK, 0.85),
+  );
+  p.rect(8, 61, 42, 3, PT.stone(0x7f8088, 10, 5));
+}
 function spriteBuildings() {
   const B = (id, w, h, fn, rim = 0.62) => {
     const p = new Pix(w, h);
@@ -178,6 +244,15 @@ function spriteBuildings() {
     door(p, 15, 60, 13, 19);
     win(p, 32, 30, 6, 6);
   });
+  B('CRUSHER', 76, 64, crusherArt);
+  {
+    const p = new Pix(25, 25);
+    p.ball(12.5, 12.5, 12, 12, 0x6a4630);
+    p.ball(12.5, 12.5, 9.5, 9.5, 0x2a2430, { amb: 1, dif: 0 });
+    for (let a = 0; a < TAU; a += PI / 3) p.line(12, 12, 12 + cos(a) * 10, 12 + sin(a) * 10, 0x9a6a38, 2);
+    p.ball(12.5, 12.5, 3, 3, 0xaab4c6);
+    putSpr('CRUSHWHEEL', p.rim(0.7), 12.5, 12.5);
+  }
   B('WORKSHOP', 80, 56, (p, w, h) => {
     chimney(p, 62, 6, 7, 18);
     p.rect(6, 24, 68, 26, lit(PT.boards(0x9c6c3c, 11, 5), 6, 68));

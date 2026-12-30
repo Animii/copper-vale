@@ -81,13 +81,19 @@ function softRoad(n, sd) {
     for (let y = floor(c - h); y < c + 44 * min(1, h / 27); y++) {
       const i = x + y * W,
         m = mat[i];
-      if ((m !== ROCK && m !== GRANITE) || wall.some(([w, r]) => abs(x - w + (noise(y / 13, w, 1 << 20, s + 9) - 0.5) * 12) < r)) continue;
+      if ((!ROCKY[m] && m !== GRANITE) || wall.some(([w, r]) => abs(x - w + (noise(y / 13, w, 1 << 20, s + 9) - 0.5) * 12) < r)) continue;
       mat[i] = EARTH;
     }
   }
 }
 
 // ---- what lies in the ground
+// Copper, iron and gold have a pure heart, and rock with a little metal in it all around. The topsoil has only the pure kind.
+const isMixed = (m, y) => !!MIXOF[m] && y > 560;
+const vein = (m, x, y, len, r0, r1, dir, a) => {
+  if (isMixed(m, y)) seam(m, x, y, len, r0 * 0.75, r1 * 0.75, dir, a, 0.5, 1.8);
+  else seam(m, x, y, len, r0, r1, dir, a);
+};
 function smallVeins(S0) {
   // all over a layer
   const some = (m, n, y0, y1, l0, l1, a, b, keep = 0) => {
@@ -100,7 +106,7 @@ function smallVeins(S0) {
         r1 = b * rr(0.85, 1.15),
         t = rr(-0.28, 0.28);
       if (max(x, x + d * len) > S0 - keep && min(x, x + d * len) < S0 + keep) continue;
-      seam(m, x, y, len, r0, r1, d, t);
+      vein(m, x, y, len, r0, r1, d, t);
     }
   };
   some(COAL, 7, 390, 540, 110, 190, 5, 8);
@@ -125,7 +131,7 @@ function smallVeins(S0) {
   ])
     for (const q of gapsIn(i)) {
       const d = q.x < 200 ? 1 : q.x > W - 200 ? -1 : rnd() < 0.5 ? 1 : -1;
-      seam(m, q.x + d * 34, y + rr(-15, 15), len, 7, 9, d, 0.1);
+      vein(m, q.x + d * 34, y + rr(-15, 15), len, 7, 9, d, 0.1);
     }
 }
 function bigVeins(S0) {
@@ -141,8 +147,9 @@ function bigVeins(S0) {
         if (G.lodes.every((l) => abs(l.y - y) > 200 || abs(l.x - x) > (l.rx + a + 70) * need) && ways.every((q) => abs(q - x) > r * need))
           break;
       }
-      lode(m, x, y, a, ry);
-      G.lodes.push({ m, x: round(x), y: round(y), rx: round(a), ry, n: 0, hit: 0, found: 0 });
+      if (isMixed(m, y)) lode(m, x, y, a, ry, 0.5, 1.15);
+      else lode(m, x, y, a, ry);
+      G.lodes.push({ m, x: round(x), y: round(y), rx: round(a), ry, mix: isMixed(m, y) ? 1 : 0, n: 0, hit: 0, found: 0 });
     }
   };
   const above = (i) => gapsIn(i).map((q) => q.x);
@@ -152,35 +159,41 @@ function bigVeins(S0) {
   big(CRYS, 2, 1390, 1470, 105, 36, above(1), 140);
   big(GOLD, 1, 1390, 1470, 95, 34, above(1), 130);
 }
-function lode(m, x, y, rx, ry) {
-  const s = ri(1e6);
-  for (let Y = floor(y - ry * 1.5); Y < y + ry * 1.5; Y++)
-    for (let X = max(2, floor(x - rx * 1.4)); X < min(W - 2, x + rx * 1.4); X++) {
+function lode(m, x, y, rx, ry, heart = 0.92, ring = 0) {
+  const s = ri(1e6),
+    far = max(heart, ring) + 0.5;
+  for (let Y = max(0, floor(y - ry * far)); Y < min(H, y + ry * far); Y++)
+    for (let X = max(2, floor(x - rx * far)); X < min(W - 2, x + rx * far); X++) {
       const i = X + Y * W,
         q = mat[i];
       if (!bg[i] || q === GRANITE || q === TURF) continue;
-      if (
+      const d =
         hypot((X - x) / rx, (Y - y) / ry) +
-          (noise(X / 30, Y / 17, 1 << 20, s) - 0.5) * 0.75 +
-          (noise(X / 6, Y / 6, 1 << 20, s + 1) - 0.5) * 0.22 <
-        0.92
-      )
-        mat[i] = m;
+        (noise(X / 30, Y / 17, 1 << 20, s) - 0.5) * 0.75 +
+        (noise(X / 6, Y / 6, 1 << 20, s + 1) - 0.5) * 0.22;
+      if (d < heart) mat[i] = m;
+      else if (d < ring) mat[i] = MIXOF[m];
     }
 }
-function lodeCells(l) {
+function lodePieces(l) {
+  // half of what comes out of mixed rock is stone
   let n = 0;
-  for (let y = floor(l.y - l.ry * 1.5); y <= l.y + l.ry * 1.5; y++)
-    for (let x = floor(l.x - l.rx * 1.3); x <= l.x + l.rx * 1.3; x++) if (matAt(x, y) === l.m) n++;
-  return n;
+  const far = l.mix ? 1.7 : 1.4;
+  for (let y = floor(l.y - l.ry * far); y <= l.y + l.ry * far; y++)
+    for (let x = floor(l.x - l.rx * far); x <= l.x + l.rx * far; x++) {
+      const m = matAt(x, y);
+      if (m === l.m) n += 1 / YIELD_BLAST[m][1];
+      else if (m === MIXOF[l.m]) n += 0.5 / YIELD_BLAST[m][1];
+    }
+  return round(n);
 }
 function firstShaft(S0) {
   // Some gold, coal and copper on the way down, and soft ground for a first shaft beside the hut.
   seam(GOLD, S0 + 41, 392, 70, 6, 8, 1, 0.15);
   seam(COAL, S0 - 37, 400, 130, 5, 8, -1, 0.2);
   seam(GOLD, S0 - 169, 470, 80, 6, 8, -1, 0.2);
-  seam(ORE, S0 + 37, 628, 130, 8, 10, 1, 0.1);
-  seam(ORE, S0 - 43, 700, 90, 7, 9, -1, 0.15);
+  vein(ORE, S0 + 37, 628, 130, 8, 10, 1, 0.1);
+  vein(ORE, S0 - 43, 700, 90, 7, 9, -1, 0.15);
   for (let y = 300; y < 880; y++) {
     for (let x = S0 - 29; x < S0 + 29; x++) {
       const i = x + y * W;
@@ -284,6 +297,7 @@ SCEN.claim = {
   carve() {
     const S0 = this.start + 109, // where the first shaft goes
       lake = round(pick([rr(350, 520), rr(820, 980), rr(1280, 1450)]));
+    G.mix = 1;
     G.gaps = planGaps(S0, lake);
     G.lodes = [];
     for (let y = 860; y < H - 26; y++) for (let x = 1; x < W - 1; x++) if (mat[x + y * W] === EARTH) mat[x + y * W] = this.looks(x, y);
@@ -293,7 +307,7 @@ SCEN.claim = {
     lavaLake(lake, this.seed);
     for (const n of [1, 2]) softRoad(n, this.seed);
     graniteSheets(this.seed);
-    for (const l of G.lodes) l.n = round(lodeCells(l) / YIELD_BLAST[l.m][1]);
+    for (const l of G.lodes) l.n = lodePieces(l);
   },
   setup() {
     const bag = { ...goodsStart, KIT: 2, WOOD: 10 };

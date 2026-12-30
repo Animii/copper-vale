@@ -178,7 +178,7 @@ function hops(d, n = 1) {
   const q = h && h !== d && shaftOf(h) ? h : depots(d.team).find((o) => o !== d && abs(o.y - e.y) < 90 && shaftOf(o));
   return q ? hops(q, n + 1) : 0;
 }
-const depotLoad = (o) => HAULS().reduce((n, k) => n + (o.bag[k] || 0), 0);
+const depotLoad = (o) => sendsUp(o).reduce((n, k) => n + (o.bag[k] || 0), 0);
 function stepDepot(o) {
   if ((tick + o.u) % 6) return;
   const n = depotLoad(o),
@@ -202,7 +202,7 @@ function stepDepot(o) {
   keepCage(k, o);
   const L = {};
   let m = 0;
-  for (const id of HAULS())
+  for (const id of sendsUp(o))
     while (o.bag[id] && m < SKIP) {
       put(o.bag, id, -1);
       put(L, id);
@@ -367,6 +367,7 @@ const bigFinds = () => (G.lodes || []).filter((l) => l.found).length;
 const mineGoals = () => [
   BROUGHT('ORE', 10, 'Bring home 10 copper ore'),
   ...(G.hide ? [{ k: 'lode', n: 1, t: 'Find a big vein: knock and listen', f: bigFinds }] : []), // a claim from before has all its ore in plain sight
+  ...(G.mix ? [{ k: 'crush', n: 20, t: 'Break 20 lumps of rubble in a crusher', f: () => G.stats.crushed || 0 }] : []),
   {
     k: 'gap',
     n: 1,

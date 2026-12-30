@@ -1180,6 +1180,10 @@ const AIR = 0,
   TURF = 13,
   IRON = 14,
   LODE = 15,
+  MIXC = 16,
+  MIXI = 17,
+  MIXG = 18,
+  GRAVEL = 19,
   WATER = 20,
   LAVA = 21,
   OIL = 22,
@@ -1191,7 +1195,15 @@ const SOLID = new Uint8Array(NM),
   BLASTF = new Uint8Array(NM),
   MOVER = new Uint8Array(NM),
   DENS = new Uint8Array(NM);
-for (const m of [EARTH, SAND, ROCK, GRANITE, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE]) {
+// Rock with a little metal in it, and the pure ore it comes from.
+const MIXED = [MIXC, MIXI, MIXG],
+  PURE = { [MIXC]: ORE, [MIXI]: IRON, [MIXG]: GOLD },
+  MIXOF = { [ORE]: MIXC, [IRON]: MIXI, [GOLD]: MIXG };
+const pureOf = (m) => PURE[m] || m;
+// What the lift grinds its way through.
+const ROCKY = new Uint8Array(NM);
+for (const m of [ROCK, ...MIXED]) ROCKY[m] = 1;
+for (const m of [EARTH, SAND, ROCK, GRANITE, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE, ...MIXED, GRAVEL]) {
   SOLID[m] = 1;
   DENS[m] = 50;
 }
@@ -1201,9 +1213,9 @@ DENS[LAVA] = 30;
 DENS[OIL] = 20;
 DENS[GAS] = 1;
 // A pick goes through soft ground. Everything worth money needs an explosion.
-for (const m of [EARTH, SAND, COAL, SULF, LOAM, ICE, SNOW, TURF]) DIGF[m] = 1;
-for (const m of [EARTH, SAND, ROCK, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE]) BLASTF[m] = 1;
-for (const m of [SAND, SNOW, WATER, LAVA, OIL, GAS]) MOVER[m] = 1;
+for (const m of [EARTH, SAND, COAL, SULF, LOAM, ICE, SNOW, TURF, GRAVEL]) DIGF[m] = 1;
+for (const m of [EARTH, SAND, ROCK, GOLD, ORE, COAL, SULF, CRYS, LOAM, ICE, SNOW, TURF, IRON, LODE, ...MIXED, GRAVEL]) BLASTF[m] = 1;
+for (const m of [SAND, SNOW, GRAVEL, WATER, LAVA, OIL, GAS]) MOVER[m] = 1;
 const MATNAME = {
   1: 'Earth',
   2: 'Sand',
@@ -1220,6 +1232,10 @@ const MATNAME = {
   13: 'Turf',
   14: 'Iron ore',
   15: 'Sun gold',
+  16: 'Copper rock',
+  17: 'Iron rock',
+  18: 'Gold rock',
+  19: 'Gravel',
   20: 'Water',
   21: 'Lava',
   22: 'Oil',
@@ -1235,6 +1251,9 @@ const YIELD_BLAST = {
   [CRYS]: ['CRYS', 100],
   [IRON]: ['IRON', 90],
   [LODE]: ['SUNG', 110],
+  [MIXC]: ['RUBC', 90],
+  [MIXI]: ['RUBI', 90],
+  [MIXG]: ['RUBG', 90],
 };
 const YIELD_DIG = { [COAL]: ['COAL', 230], [SULF]: ['SULF', 170] };
 
@@ -1268,6 +1287,22 @@ function buildTextures() {
     return shade(base, l);
   };
   TEX[ROCK] = make(stone(0x8c8d93, 21, 16));
+  // The same stone with grains of metal in it.
+  const flecked = (base, dark, light, s) => {
+    const bare = stone(base, 21, 16);
+    return make((x, y) => {
+      const [a, , id] = worley(x / 8, y / 8, 16, s);
+      if (id < 0.52 || a > 0.3 + (id - 0.52) * 0.35) return bare(x, y);
+      return shade(id > 0.78 ? light : dark, 1.05 - a * 0.9 + g(x, y, s) * 0.2);
+    });
+  };
+  TEX[MIXC] = flecked(0x86848a, 0xa9563a, 0xe8813f, 59);
+  TEX[MIXI] = flecked(0x7d7e86, 0x8a4f3c, 0xa9bbd6, 67);
+  TEX[MIXG] = flecked(0x86878d, 0xd99c14, 0xffd23f, 61);
+  TEX[GRAVEL] = make((x, y) => {
+    const [a, b, id] = worley(x / 4, y / 4, 32, 71);
+    return shade(mix(0x77787f, 0x9b958c, id), 0.74 + (1 - a) * 0.4 - (b - a < 0.16 ? 0.26 : 0));
+  });
   TEX[GRANITE] = make(stone(0x565a66, 24, 16));
   const crumb = (s, col, lo) =>
     make((x, y) => {
@@ -1524,6 +1559,32 @@ function spriteItems() {
       [3, 5],
     ])
       p.px(x, y, 0xe8813f);
+  });
+  const rubble = (id, dark, light) =>
+    item(id, 10, 9, (p) => {
+      p.ball(4.6, 4.8, 4.6, 4, 0x8c8d93, { grain: 0.3 });
+      p.ball(6.6, 5.4, 3, 2.8, 0x787980, { grain: 0.3 });
+      for (const [x, y] of [
+        [2, 3],
+        [4, 6],
+        [6, 6],
+      ])
+        p.px(x, y, dark);
+      for (const [x, y] of [
+        [3, 3],
+        [5, 2],
+        [7, 5],
+        [2, 5],
+      ])
+        p.px(x, y, light);
+    });
+  rubble('RUBC', 0xa9563a, 0xe8813f);
+  rubble('RUBI', 0xa9563a, 0xb8c6da);
+  rubble('RUBG', 0xd99c14, 0xffd23f);
+  item('GRAVEL', 9, 6, (p) => {
+    p.ball(2.4, 4, 2.2, 1.8, 0x85868e, { grain: 0.3 });
+    p.ball(6.2, 4.2, 2.4, 1.7, 0x9b958c, { grain: 0.3 });
+    p.ball(4.4, 2.2, 2.1, 1.7, 0xa3a09a, { grain: 0.3 });
   });
   item('COAL', 9, 8, (p) => {
     p.ball(4, 4.6, 4, 3.3, 0x47434c, { grain: 0.3, spec: 0.9 });
@@ -2324,6 +2385,72 @@ const OAK = 0x8a5a30,
   ROOF = 0x6a4630,
   SLATE = 0x59606e,
   REDROOF = 0xa33b26;
+function crusherArt(p) {
+  // a hopper on top, jaws behind an iron plate, ore out on the left and gravel on the right
+  const IRONWORK = 0x5d6472,
+    DARK = 0x343a46;
+  p.poly(
+    [
+      [4, 2],
+      [52, 2],
+      [40, 22],
+      [16, 22],
+    ],
+    (x, y) => shade(PT.boards(0x7c4c28, 8, 4)(x, y), x < 28 ? 1.1 : 0.85),
+  );
+  p.rect(2, 1, 52, 3, DARK);
+  p.line(6, 4, 17, 21, DARK, 2);
+  p.line(48, 4, 39, 21, DARK, 2);
+  p.rect(12, 50, 5, 14, DARK);
+  p.rect(40, 50, 5, 14, DARK);
+  p.rect(18, 50, 21, 12, 0x241c22);
+  p.rect(10, 22, 36, 28, (x, y) => shade(IRONWORK, 0.8 + 0.3 * (1 - abs(x - 24) / 24) + hash(x, y) * 0.1));
+  p.rect(10, 22, 36, 2, DARK);
+  p.rect(10, 34, 36, 1, DARK);
+  for (const x of [12, 20, 28, 36, 43]) for (const y of [26, 38, 46]) p.px(x, y, 0xb9c2d2);
+  p.rect(17, 24, 22, 9, 0x1c1a22);
+  for (let k = 0; k < 6; k++) {
+    p.poly(
+      [
+        [18 + k * 4, 24],
+        [22 + k * 4, 24],
+        [20 + k * 4, 29],
+      ],
+      0xaab4c6,
+    );
+    p.poly(
+      [
+        [17 + k * 4, 33],
+        [21 + k * 4, 33],
+        [19 + k * 4, 28],
+      ],
+      0x8792a6,
+    );
+  }
+  p.poly(
+    [
+      [34, 46],
+      [46, 46],
+      [66, 54],
+      [66, 57],
+      [54, 57],
+    ],
+    IRONWORK,
+  );
+  p.line(40, 46, 66, 55, 0x9aa4b6, 1);
+  p.poly(
+    [
+      [10, 40],
+      [16, 40],
+      [16, 46],
+      [3, 50],
+      [0, 50],
+      [0, 46],
+    ],
+    shade(IRONWORK, 0.85),
+  );
+  p.rect(8, 61, 42, 3, PT.stone(0x7f8088, 10, 5));
+}
 function spriteBuildings() {
   const B = (id, w, h, fn, rim = 0.62) => {
     const p = new Pix(w, h);
@@ -2497,6 +2624,15 @@ function spriteBuildings() {
     door(p, 15, 60, 13, 19);
     win(p, 32, 30, 6, 6);
   });
+  B('CRUSHER', 76, 64, crusherArt);
+  {
+    const p = new Pix(25, 25);
+    p.ball(12.5, 12.5, 12, 12, 0x6a4630);
+    p.ball(12.5, 12.5, 9.5, 9.5, 0x2a2430, { amb: 1, dif: 0 });
+    for (let a = 0; a < TAU; a += PI / 3) p.line(12, 12, 12 + cos(a) * 10, 12 + sin(a) * 10, 0x9a6a38, 2);
+    p.ball(12.5, 12.5, 3, 3, 0xaab4c6);
+    putSpr('CRUSHWHEEL', p.rim(0.7), 12.5, 12.5);
+  }
   B('WORKSHOP', 80, 56, (p, w, h) => {
     chimney(p, 62, 6, 7, 18);
     p.rect(6, 24, 68, 26, lit(PT.boards(0x9c6c3c, 11, 5), 6, 68));
@@ -2999,6 +3135,15 @@ function wake(x, y) {
         qa[qn++] = j;
       }
     }
+  for (const a of [x - 2, x + 2]) if (matAt(a, y) === GRAVEL || matAt(a, y - 1) === GRAVEL) wakeGravel(a, y);
+}
+function wakeGravel(x, y) {
+  // it rolls two cells to the side, so it has to know what happens there
+  for (const j of [x + y * W, x + (y - 1) * W])
+    if (mat[j] === GRAVEL && !act[j]) {
+      act[j] = 1;
+      qa[qn++] = j;
+    }
 }
 function setM(x, y, m) {
   if (x < 0 || y < 0 || x >= W || y >= H) return;
@@ -3017,7 +3162,7 @@ function setM(x, y, m) {
 let veil = null;
 const KNOWN = 2,
   TREASURE = new Uint8Array(256);
-for (const m of [GOLD, ORE, COAL, SULF, CRYS, IRON, LODE]) TREASURE[m] = 1;
+for (const m of [GOLD, ORE, COAL, SULF, CRYS, IRON, LODE, ...MIXED]) TREASURE[m] = 1;
 const knownAt = (x, y) => {
   if (!veil || x < 0 || y < 0 || x >= W || y >= H) return true;
   const b = bg[floor(x) + floor(y) * W];
@@ -3158,6 +3303,16 @@ function reach(i, dir, m, R) {
   }
   return -1;
 }
+// Gravel comes to rest on a slope a lorry can climb, half as steep as sand.
+function slump(i, x, d) {
+  if (x < 2 || x >= W - 2) return false;
+  for (const s of [d, -d])
+    if (lighter(mat[i + s], GRAVEL) && lighter(mat[i + 2 * s], GRAVEL) && lighter(mat[i + W + 2 * s], GRAVEL)) {
+      swapC(i, i + W + 2 * s);
+      return true;
+    }
+  return false;
+}
 let flowTick = 0;
 const isVoid = () => !!G.S.solid; // floating islands: nothing below them to land on
 function stepFlow(cap = 26000) {
@@ -3238,6 +3393,7 @@ function stepFlow(cap = 26000) {
         continue;
       }
     }
+    if (m === GRAVEL && slump(i, x, d)) continue;
     if (SOLID[m]) continue;
     const R = m === LAVA ? 26 : 48;
     let j = reach(i, d, m, R);
@@ -3587,7 +3743,8 @@ function genLand(S) {
   for (let k = 0; k < 240 && qn; k++) stepFlow(1e9);
 }
 // A vein: winds along from x, y, r0 thick where it starts and r1 where it ends.
-function seam(m, x, y, len, r0, r1, dir = 1, a = 0, keep = 0.5) {
+// With a ring, mixed rock lies around it, that many times as wide as the vein.
+function seam(m, x, y, len, r0, r1, dir = 1, a = 0, keep = 0.5, ring = 0) {
   const a0 = a,
     s = ri(1e6);
   for (let d = 0; d < len; d += 4) {
@@ -3595,13 +3752,16 @@ function seam(m, x, y, len, r0, r1, dir = 1, a = 0, keep = 0.5) {
     x += cos(a) * 4 * dir;
     y += sin(a) * 4;
     const r = lerp(r0, r1, d / len) * (0.7 + noise(d / 34, 3, 1 << 20, s) * 0.6) * smooth(clamp(min(d, len - d) / 26 + 0.25, 0, 1));
-    for (let Y = floor(y - r - 3); Y <= y + r + 3; Y++)
-      for (let X = floor(x - r - 3); X <= x + r + 3; X++) {
+    const far = r * max(1, ring) + 3;
+    for (let Y = floor(y - far); Y <= y + far; Y++)
+      for (let X = floor(x - far); X <= x + far; X++) {
         if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) continue;
         const i = X + Y * W,
           q = mat[i];
         if (!SOLID[q] || q === GRANITE || q === TURF || !bg[i]) continue;
-        if (hypot(X - x, Y - y) < r + (noise(X / 5, Y / 5, 1 << 20, s) - 0.5) * 6) mat[i] = m;
+        const d = hypot(X - x, Y - y) - (noise(X / 5, Y / 5, 1 << 20, s) - 0.5) * 6;
+        if (d < r) mat[i] = m;
+        else if (d < r * ring && !TREASURE[q]) mat[i] = MIXOF[m];
       }
   }
 }
@@ -3652,6 +3812,10 @@ def('DYNA', { name: 'Dynamite', value: 8, h: 10, use: 'Light', desc: 'Set it dow
 def('IRON', { name: 'Iron ore', value: 5, h: 7, desc: 'Smelt it into steel.' });
 def('STEEL', { name: 'Steel bar', value: 12, desc: 'For rails and the ore train.' });
 def('SUNG', { name: 'Sun gold', value: 20, h: 8, desc: 'From the very bottom. It is still warm.' });
+def('RUBC', { name: 'Copper rubble', value: 1, auto: 0, w: 8, desc: 'Half of it is stone. A crusher gets the copper out.' });
+def('RUBI', { name: 'Iron rubble', value: 2, auto: 0, w: 8, desc: 'Half of it is stone. A crusher gets the iron out.' });
+def('RUBG', { name: 'Gold rubble', value: 2, auto: 0, w: 8, desc: 'Half of it is stone. A crusher gets the gold out.' });
+def('GRAVEL', { name: 'Gravel', auto: 0, w: 8, use: 'Pour', desc: 'Fills a hole, or makes a ramp a lorry can climb.' });
 def('KIT', { name: 'Construction kit', value: 15, use: 'Build', desc: 'Starts any building.' });
 def('LINE', { name: 'Cable reel', value: 8, use: 'Connect', desc: 'Join two machines to share power.' });
 def('BREAD', { name: 'Bread', value: 4, use: 'Eat', desc: 'Restores 50 health.' });
@@ -3808,6 +3972,21 @@ bd('FOUNDRY', {
     { out: 'STEEL', n: 2, need: { IRON: 2, COAL: 1 }, t: 300, auto: 1 },
   ],
 });
+bd('CRUSHER', {
+  name: 'Crusher',
+  w: 70,
+  h: 60,
+  door: -10,
+  comp: { WOOD: 4, METAL: 3 },
+  use: 25,
+  net: 1,
+  plus: 1,
+  claim: 1,
+  mix: 1,
+  flam: 0.004,
+  hp: 140,
+  desc: 'Breaks rubble into clean ore and gravel. Works down in the mine too. Needs power.',
+});
 bd('WORKSHOP', {
   name: 'Workshop',
   w: 74,
@@ -3943,7 +4122,7 @@ bd('SHELF', {
   colony: 1,
   desc: 'A second door to the stock of the hut. Saves the way up.',
 });
-const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'ELEVATOR', 'DEPOT', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
+const BUILDS = ['HUT', 'WINDMILL', 'SAWMILL', 'FOUNDRY', 'CRUSHER', 'ELEVATOR', 'DEPOT', 'WORKSHOP', 'PUMP', 'STEAM', 'LAB'];
 
 function spawn(id, x, y, o = {}) {
   const n = { u: uidN++, id, x, y, vx: 0, vy: 0, px: x, py: y, ...o };
@@ -3999,6 +4178,12 @@ const flash = (x, y, r) => parts.push({ k: 5, x, y, vx: 0, vy: 0, r, l: 5, m: 5 
 const pxs = (x, y, vx, vy, m) => {
   if (drops.length < 1500) drops.push({ x, y, vx, vy, m });
 };
+function heapUp(x, y) {
+  // many grains land in the same tick, so each looks for the next free place above
+  let k = 0;
+  while (k < 60 && SOLID[matAt(x, y - k)]) k++;
+  if (k < 60) setM(x, y - k, GRAVEL);
+}
 function stepFx() {
   let n = 0;
   for (const p of parts) {
@@ -4037,7 +4222,8 @@ function stepFx() {
       if (SOLID[m] || (LIQ[m] && p.vy > 0)) {
         const X = floor(p.x),
           Y = floor(p.y);
-        if (MOVER[p.m] && matAt(X, Y) === AIR) {
+        if (p.m === GRAVEL) heapUp(X, Y);
+        else if (MOVER[p.m] && matAt(X, Y) === AIR) {
           const dry = p.rain && colony() && under(X, Y); // the shafts of a colony have a roof
           if (!dry && (p.m !== WATER || !p.rain || rnd() < 0.5)) setM(X, Y, p.m);
           if (p.m === LAVA) heat(X, Y, 7);
@@ -4289,6 +4475,7 @@ function stepItem(o, d) {
   if (o.rest) {
     if ((tick + o.u) % 6 === 0 && (!gnd(o.x, o.y) || (wet && d.float))) o.rest = false;
     if (matAt(o.x, o.y - 2) === LAVA && d.flam) ignite(o);
+    if (o.id === 'GRAVEL') return spill(o);
     if (o.rest) return;
   }
   if (wet) {
@@ -4521,6 +4708,7 @@ function stepVehicle(o, d) {
   if (o.jam) o.jam--;
   o.grab = 0;
   if (o.id === 'LORRY' || o.id === 'TRAIN') catchFreight(o, d);
+  if (o.tip) stepTip(o);
   if (o.id === 'CATAPULT' && o.cool) o.cool--;
   if (o.y > H + 40) kill(o);
 }
@@ -5078,6 +5266,7 @@ function stepBuilding(o, d) {
   }
   if (o.id === 'PUMP') stepPump(o);
   if (d.dock) stepDepot(o);
+  if (o.id === 'CRUSHER') stepCrusher(o);
   if (d.room) stepRoom(o);
   if (o.id === 'WINDMILL') o.spin = (o.spin || 0) + G.wind * 0.0022;
   if (d.base && !colony() && (tick + o.u) % 25 === 0) for (const k of Object.keys(o.bag)) if (k === 'GOLD') sell(o, 'GOLD', o.bag.GOLD);
@@ -5261,7 +5450,7 @@ function stepCase(o) {
         const m = matAt(x, v);
         if (!SOLID[m]) continue;
         if (DIGF[m]) soft++;
-        else if (m === ROCK) hard++;
+        else if (ROCKY[m]) hard++;
         else stop = m;
       }
     if (crank && (hard || (soft && !deepMode()))) {
@@ -5291,7 +5480,7 @@ function stepCase(o) {
         for (let v = floor(o.y); v <= floor(o.y + mv) + 1; v++)
           for (let x = x0; x < x1; x++) {
             const m = matAt(x, v);
-            if (SOLID[m] && (DIGF[m] || m === ROCK)) {
+            if (SOLID[m] && (DIGF[m] || ROCKY[m])) {
               setM(x, v, AIR);
               if (x === x0 || x === x1 - 1) continue;
               if (rnd() < 0.05) dust(x, v, TEX[m][(x & 127) | ((v & 127) << 7)]);
@@ -5760,6 +5949,7 @@ function ctxThrow(c, act = 0) {
       (D(b).base ||
         D(b).dock ||
         (D(b).make && D(b).make.some((m) => m.need[h.id])) ||
+        (b.id === 'CRUSHER' && RUBBLE[h.id]) ||
         (b.id === 'STEAM' && (h.id === 'COAL' || h.id === 'WOOD'))) &&
       h.id !== 'INTAKE' &&
       h.id !== 'OUTLET'
@@ -5871,7 +6061,7 @@ function ctxItem(c) {
   if (!h || !D(h).use || c.inside || c.act === 'ride') return null;
   if (h.id === 'BREAD' && c.hp >= 100) return null;
   if (h.id === 'LINE') return netNear(c) ? { t: h.a ? 'Connect' : 'Attach' } : h.a ? { t: 'Carry to machine', off: 1 } : null;
-  if (['KIT', 'LOAM', 'PLUNGER', 'PROP', 'CHUTE', 'RAIL'].includes(h.id) && c.act !== 'walk') return null;
+  if (['KIT', 'LOAM', 'GRAVEL', 'PLUNGER', 'PROP', 'CHUTE', 'RAIL'].includes(h.id) && c.act !== 'walk') return null;
   if (h.id === 'PROP' && !propSpot(c)) return { t: 'No roof here', off: 1 };
   return { t: D(h).use };
 }
@@ -6079,6 +6269,7 @@ function enter(c, b) {
       if (
         (D(b).dock && HAULS().includes(o.id)) ||
         (D(b).make && D(b).make.some((m) => m.need[o.id])) ||
+        (b.id === 'CRUSHER' && RUBBLE[o.id]) ||
         (b.id === 'STEAM' && (o.id === 'COAL' || o.id === 'WOOD'))
       )
         deposit(c, b, o);
@@ -6106,7 +6297,7 @@ function deposit(c, b, o) {
     return;
   }
   kill(o);
-  if (!o.old && !D(b).dock) homeGot(b, o.id);
+  if (!o.old && !D(b).dock && b.id !== 'CRUSHER') homeGot(b, o.id);
   if (D(b).base && o.id === 'GOLD' && !colony()) {
     b.bag.GOLD = (b.bag.GOLD || 0) + 1;
     sell(b, 'GOLD', 1);
@@ -6246,7 +6437,8 @@ function doItem(c, arg) {
     invUse(c, 'LOAM');
     c.br = { ...spanStart(c, c.dir, dy * 0.62), want: 1, used: 1 };
     setAct(c, 'bridge');
-  } else if (h.id === 'PLUNGER' || h.id === 'PROP') setUp(c, h);
+  } else if (h.id === 'GRAVEL') pourByHand(c);
+  else if (h.id === 'PLUNGER' || h.id === 'PROP') setUp(c, h);
   else if (h.id === 'LINE') {
     const b = netNear(c);
     if (!b) return;
@@ -7340,7 +7532,7 @@ function stepCrew(c) {
         c.bur = 0;
         for (let y = floor(c.y) - 20; y < floor(c.y); y++)
           for (let x = floor(c.x) - 4; x < floor(c.x) + 5; x++)
-            if (matAt(x, y) === ROCK) {
+            if (ROCKY[matAt(x, y)]) {
               setM(x, y, AIR);
               if (rnd() < 0.2) dust(x, y, abgr(0x8a8078));
             }
@@ -8198,6 +8390,12 @@ function goTo(c, x, y, r = 8, o = {}) {
   c.guide = 1;
   return 'going';
 }
+// A route is planned as if the shaft were open. Where the cage stands level with the miner it is a floor to walk on.
+function overCage(c, step) {
+  const [x, y, kind] = step,
+    k = kind === 2 && plats.find((p) => abs(x - p.x) <= 15 && abs(c.y - p.y) <= 4 && abs(y - p.y) <= 6);
+  return k ? [x, floor(k.y), 1] : step;
+}
 function stepGuide(c) {
   // one tick along the route
   const P = c.path;
@@ -8210,7 +8408,7 @@ function stepGuide(c) {
   c.vx = c.vy = 0;
   c.ang = 0;
   while (left > 0.02 && c.pi < P.length && n++ < 6) {
-    const [wx, wy, kind] = P[c.pi],
+    const [wx, wy, kind] = overCage(c, P[c.pi]),
       dx = wx - c.x,
       dy = wy - c.y,
       d = hypot(dx, dy);
@@ -8358,7 +8556,7 @@ const reserve = (c, o) => {
 };
 const openFor = (c, o) => !o.res || o.res === c.u || o.resT < tick || !alive(O(o.res));
 const homeItem = (o) =>
-  D(o).value >= 2 &&
+  (D(o).value >= 2 || RUBBLE[o.id]) &&
   o.id !== 'LOAM' &&
   o.id !== 'LAMP' &&
   !o.fuse &&
@@ -8369,6 +8567,7 @@ const homeItem = (o) =>
   !o.fire &&
   !D(o).animal;
 function bringHome(c) {
+  if (toCrusher(c)) return;
   const s = deepMode() && sinkFor(c);
   if (s) {
     const r = goHome(c, s.x + D(s).door, s.y, 8);
@@ -8466,6 +8665,7 @@ function haul(c) {
   )
     return;
   if (c.inv.length) {
+    if (toCrusher(c)) return;
     const v = rider(c) && cartNear(c);
     return v && (rawIn(v) || lootBy(v)) ? loadCart(c, v) : bringHome(c);
   }
@@ -8482,7 +8682,7 @@ function byLift(c) {
   };
 }
 // ---- the lorry on a deep level: fill it, take it up, empty it at the hut and put it back where it stood
-const RAWS = ['SUNG', 'GOLD', 'CRYS', 'IRON', 'ORE', 'SULF', 'COAL', 'ROCK'],
+const RAWS = ['SUNG', 'GOLD', 'CRYS', 'IRON', 'ORE', 'SULF', 'COAL', 'RUBG', 'RUBI', 'RUBC', 'ROCK'],
   rawIn = (v) => RAWS.reduce((n, k) => n + (v.bag[k] || 0), 0);
 const cartLift = (v, c) =>
   plats.find((k) => {
@@ -8793,9 +8993,11 @@ const richness = (x, y) => {
   for (let b = -14; b <= 14; b += 4) for (let a = -14; a <= 14; a += 4) if (MINES.includes(matAt(x + a, y + b))) n++;
   return n / 64;
 };
-const LOOT = (o) => o.id === 'GOLD' || o.id === 'ORE' || o.id === 'CRYS' || o.id === 'IRON' || o.id === 'SUNG';
-const MINES = [GOLD, ORE, CRYS, IRON, LODE],
+const LOOT = (o) => o.id === 'GOLD' || o.id === 'ORE' || o.id === 'CRYS' || o.id === 'IRON' || o.id === 'SUNG' || !!RUBBLE[o.id];
+const MINES = [GOLD, ORE, CRYS, IRON, LODE, ...MIXED],
   isMine = (x, y) => MINES.includes(matAt(floor(x), floor(y)));
+// Gold first, and rubble only when there is no clean ore about as near.
+const digWish = (m) => (m === GOLD ? 0 : m === CRYS ? 20 : PURE[m] ? 170 : 70);
 // Miners tunnel to a seam, set a fused flint against it, run back the way they came
 // and return for the pieces.
 function mineJob(c) {
@@ -8820,6 +9022,7 @@ function mineJob(c) {
   if (c.inv.length >= slots(c) && !fl) return bringHome(c);
   if (!fl) {
     if (fetchLoose(c, (o) => LOOT(o) && hypot(o.x - b.x, o.y - b.y) < (G.gaps ? 1600 : 700), 420)) return;
+    if (toCrusher(c)) return;
     const r = goTo(c, b.x, b.y, 8);
     if (r === 'fail') c.wait = 120;
     if (r !== 'there') return;
@@ -8849,10 +9052,7 @@ function mineJob(c) {
         y = floor(rr(max(20, b.y - 160), deepMode() && G.S.layers[G.deepest + 1] ? G.S.layers[G.deepest + 1].y : H - 12));
       if (!MINES.includes(mat[x + y * W]) || !knownAt(x, y)) continue;
       if (c.bad.some((q) => hypot(q[0] - x, q[1] - y) < 40)) continue;
-      const d =
-        hypot(x - b.x, (y - b.y) * 1.3) * 0.5 +
-        hypot(x - c.x, (y - c.y) * 1.3) +
-        (mat[x + y * W] === GOLD ? 0 : mat[x + y * W] === CRYS ? 20 : 70);
+      const d = hypot(x - b.x, (y - b.y) * 1.3) * 0.5 + hypot(x - c.x, (y - c.y) * 1.3) + digWish(mat[x + y * W]);
       if (d > bd1) continue;
       const rich = richness(x, y),
         e = d + max(0, 0.7 - rich) * 420;
@@ -10094,6 +10294,7 @@ const LOCKS = {
   FOUNDRY: 'ORE',
   WORKSHOP: 'ORE',
   PUMP: 'ORE',
+  CRUSHER: 'ORE',
   LAB: 'SULF',
   STEEL: 'IRON',
   RAIL: 'IRON',
@@ -10105,6 +10306,7 @@ const locked = (id) => (deepMode() && LOCKS[id] && !G.home[LOCKS[id]] ? 'Bring h
 const offered = (id) => {
   const d = DEF[id];
   if (d.colony && !colony()) return false;
+  if (d.mix && !G.mix) return false; // a claim from before there was mixed rock
   return (!d.plus || G.plus) && (!d.claim || deepMode()) && (deepMode() || (id !== 'STEEL' && id !== 'IRON'));
 };
 function homeGot(h, id, n = 1) {
@@ -10122,7 +10324,15 @@ function homeGot(h, id, n = 1) {
     return;
   }
   if (!first) return;
-  const L = Object.keys(LOCKS).filter((k) => LOCKS[k] === id);
+  if (RUBBLE[id] && !crushers(h.team).length && Object.keys(RUBBLE).every((k) => k === id || !G.home[k])) {
+    G.banner = {
+      t: '<b>Rubble.</b> Half of it is stone. A crusher makes clean ore and gravel of it: build one here, or down beside the vein, and send up only the ore.',
+      until: tick + 620,
+    };
+    snd('goal');
+    return;
+  }
+  const L = Object.keys(LOCKS).filter((k) => LOCKS[k] === id && offered(k));
   if (L.length) {
     G.banner = { t: DEF[id].name + '! New: ' + L.map((k) => DEF[k].name.toLowerCase()).join(', ') + '.', until: tick + 420 };
     snd('goal');
@@ -10244,7 +10454,7 @@ const shaftNote = (x, y) => {
   for (let v = floor(y) + 1; v < H - 8; v++)
     for (let k = -15; k < 16; k += 2) {
       const m = matAt(X + k, v);
-      if (SOLID[m] && !DIGF[m] && m !== ROCK) return '. Free for ' + round((v - y) / 10) + ' m, then ' + MATNAME[m].toLowerCase();
+      if (SOLID[m] && !DIGF[m] && !ROCKY[m]) return '. Free for ' + round((v - y) / 10) + ' m, then ' + MATNAME[m].toLowerCase();
       if (v > cableEnd()) return '. Free for all of its cable';
     }
   return '. Free all the way down';
@@ -10705,7 +10915,7 @@ function hops(d, n = 1) {
   const q = h && h !== d && shaftOf(h) ? h : depots(d.team).find((o) => o !== d && abs(o.y - e.y) < 90 && shaftOf(o));
   return q ? hops(q, n + 1) : 0;
 }
-const depotLoad = (o) => HAULS().reduce((n, k) => n + (o.bag[k] || 0), 0);
+const depotLoad = (o) => sendsUp(o).reduce((n, k) => n + (o.bag[k] || 0), 0);
 function stepDepot(o) {
   if ((tick + o.u) % 6) return;
   const n = depotLoad(o),
@@ -10729,7 +10939,7 @@ function stepDepot(o) {
   keepCage(k, o);
   const L = {};
   let m = 0;
-  for (const id of HAULS())
+  for (const id of sendsUp(o))
     while (o.bag[id] && m < SKIP) {
       put(o.bag, id, -1);
       put(L, id);
@@ -10894,6 +11104,7 @@ const bigFinds = () => (G.lodes || []).filter((l) => l.found).length;
 const mineGoals = () => [
   BROUGHT('ORE', 10, 'Bring home 10 copper ore'),
   ...(G.hide ? [{ k: 'lode', n: 1, t: 'Find a big vein: knock and listen', f: bigFinds }] : []), // a claim from before has all its ore in plain sight
+  ...(G.mix ? [{ k: 'crush', n: 20, t: 'Break 20 lumps of rubble in a crusher', f: () => G.stats.crushed || 0 }] : []),
   {
     k: 'gap',
     n: 1,
@@ -10909,6 +11120,225 @@ const mineGoals = () => [
   BROUGHT('SUNG', 40, 'Bring home 40 sun gold'),
   { k: 'town', n: 10, t: 'Fill 10 orders at the hut', f: () => G.deals },
 ];
+
+// ==== 55_crusher.js
+// ------------------------------------------------------------ rubble, crusher and gravel
+// Around a vein lies rock with a little metal in it. A blast makes rubble of it, a crusher makes ore and gravel
+// of the rubble, and gravel fills holes and builds ramps.
+
+const RUBBLE = { RUBC: 'ORE', RUBI: 'IRON', RUBG: 'GOLD' },
+  HOPPER = 60, // how many lumps wait inside
+  HEAPS = 40, // and how much gravel lies beside it before the rest is thrown away
+  CRUSH_T = 36, // ticks for one lump
+  LUCK = 0.03, // a nugget nobody expected
+  STORE_R = 140, // this close, a hut or a depot is joined to it
+  POUR = 150, // cells of ground in one load of gravel
+  REACH = 64; // how far a lorry throws it
+const rubbleIn = (bag) => Object.keys(RUBBLE).reduce((n, k) => n + (bag[k] || 0), 0);
+const crushers = (team = 0) => objs.filter((o) => o.id === 'CRUSHER' && ready(o) && o.team === team);
+
+// ---- the crusher
+const besideCrusher = (v, o) => abs(v.x - o.x) < STORE_R && abs(v.y - o.y) < 40;
+const parkedAt = (v, o) => abs(v.x - o.x) < D(o).w / 2 + 32 && abs(v.y - o.y) < 30;
+const storeOf = (o) =>
+  nearestTo(
+    objs.filter((h) => (D(h).base || D(h).dock) && ready(h) && h.team === o.team && besideCrusher(h, o)),
+    o.x,
+    o.y,
+    1e9,
+  );
+const crusherBy = (h) => crushers(h.team).find((o) => besideCrusher(h, o));
+// The wind may drop for a while. Rubble waits in the hopper until it is back.
+const atWork = (o) => tick - (o.powT ?? -1e9) < 1500 && rubbleIn(o.bag) < HOPPER;
+// What a depot sends up. A crusher next to it gets the rubble first.
+function sendsUp(d) {
+  const o = crusherBy(d);
+  return o && atWork(o) ? HAULS().filter((k) => !RUBBLE[k]) : HAULS();
+}
+function takeRubble(o, bag) {
+  let n = 0;
+  for (const k in RUBBLE)
+    while (bag[k] && rubbleIn(o.bag) < HOPPER) {
+      put(bag, k, -1);
+      put(o.bag, k);
+      n++;
+    }
+  if (n) snd('stow', o.x, o.y);
+}
+function fillHopper(o) {
+  for (const v of objs) {
+    if (rubbleIn(o.bag) >= HOPPER) return;
+    if (v.gone || v.cont || v === o) continue;
+    if (RUBBLE[v.id]) {
+      if (v.stuck || abs(v.x - o.x) > 46 || v.y < o.y - D(o).h - 14 || v.y > o.y + 4) continue;
+      put(o.bag, v.id);
+      kill(v);
+      snd('knock', o.x, o.y);
+    } else if (v.bag && rubbleIn(v.bag)) {
+      const store = (D(v).base || D(v).dock) && ready(v) && v.team === o.team && besideCrusher(v, o),
+        cart = ['LORRY', 'TRAIN', 'MOLE'].includes(v.id) && abs(v.vx) < 0.3 && parkedAt(v, o);
+      if (store || cart) takeRubble(o, v.bag);
+    }
+  }
+}
+function stepCrusher(o) {
+  if (o.pow) o.powT = tick;
+  if ((tick + o.u) % 6 === 0) fillHopper(o);
+  const id = Object.keys(RUBBLE).find((k) => o.bag[k]);
+  o.busy = id ? 1 : 0;
+  if (!id || !o.pow) return;
+  o.wheel = (o.wheel || 0) + 0.16;
+  if (tick % 5 === 0) dust(o.x + rr(-12, 8), o.y - 38, abgr(0x9b958c));
+  if (tick % 18 === 0) snd('grind', o.x, o.y, 0.5);
+  o.t = (o.t || 0) + 1;
+  if (o.t < CRUSH_T) return;
+  o.t = 0;
+  put(o.bag, id, -1);
+  breakLump(o, id);
+}
+// Of two lumps one is metal and one is stone.
+function breakLump(o, id) {
+  G.stats.crushed = (G.stats.crushed || 0) + 1;
+  o.odd = o.odd || {};
+  o.odd[id] = o.odd[id] ? 0 : 1;
+  if (o.odd[id]) handOut(o, RUBBLE[id]);
+  else if ((o.bag.GRAVEL || 0) < HEAPS) put(o.bag, 'GRAVEL');
+  if (rnd() >= LUCK) return;
+  handOut(o, 'GOLD');
+  note(o.x, o.y - D(o).h - 8, 'A nugget!', '#ffe14a');
+  snd('gem', o.x, o.y);
+}
+function handOut(o, id) {
+  const h = storeOf(o);
+  o.to = h ? h.u : 0;
+  if (!h) return spawn(id, o.x - 36, o.y - 16, { vx: -rr(0.3, 0.9), vy: -0.6, fresh: 10 });
+  const t = 10 + abs(h.x - o.x) / 4;
+  parts.push({ k: 8, id, x: o.x - 6, y: o.y - 62, x1: h.x, y1: h.y - 40, vx: 0, vy: 0, l: t, m: t });
+  unloadAll({ bag: { [id]: 1 } }, h);
+}
+function crusherInfo(o) {
+  const n = rubbleIn(o.bag),
+    h = storeOf(o);
+  return (
+    (o.pow || !n ? '' : 'No power. ') +
+    n +
+    ' of ' +
+    HOPPER +
+    ' rubble inside, ' +
+    (o.bag.GRAVEL || 0) +
+    ' gravel beside it. ' +
+    (h
+      ? 'The ore goes to the ' + D(h).name.toLowerCase() + ' by itself.'
+      : 'The ore drops out on the left. A hut or a depot close by takes it.')
+  );
+}
+
+// ---- the crew brings rubble to a crusher before anything goes home
+function crusherFor(c) {
+  if (!c.inv.some((o) => RUBBLE[o.id])) return null;
+  return nearestTo(
+    crushers(c.team).filter((o) => atWork(o) && !(o.skip > tick) && farOff(o, c) < 700),
+    c.x,
+    c.y,
+    1e9,
+  );
+}
+function toCrusher(c) {
+  const o = crusherFor(c);
+  if (!o) return false;
+  const r = goHome(c, o.x + D(o).door, o.y, 8);
+  if (r === 'there') {
+    for (const i of c.inv.slice()) if (RUBBLE[i.id]) deposit(c, o, i);
+    c.wait = 8;
+  } else if (r === 'fail') o.skip = tick + 900;
+  return true;
+}
+
+// ---- gravel
+function pour(x, y, vx) {
+  for (let k = 0; k < POUR; k++) drops.push({ x: x + rr(-4, 4), y: y - rr(0, 9), vx: vx + rr(-0.5, 0.5), vy: rr(-0.8, 0.8), m: GRAVEL });
+  snd('crumble', x, y, 0.4);
+}
+function pourByHand(c) {
+  const x = c.x + c.dir * 10;
+  if (solid(x, c.y - 12)) return sayC(c, 'No room for it here');
+  invUse(c, 'GRAVEL');
+  pour(x, c.y - 12, c.dir * 0.5);
+}
+function spill(o) {
+  // a lump of gravel on the ground is a heap
+  kill(o);
+  pour(o.x, o.y - 2, 0);
+}
+const flying = () => drops.reduce((n, q) => n + (q.m === GRAVEL ? 1 : 0), 0);
+// The hole in front of a lorry: where a grain has to land to fill it up to the wheels, one entry for every missing cell.
+function holeAhead(v, dir, y = v.y) {
+  const L = [];
+  for (let k = ceil(D(v).w / 2) + 2; k < REACH; k++) {
+    const x = floor(v.x + dir * k);
+    if (shaftAt(x, y)) break; // nobody wants gravel on the lift
+    for (let n = 0; n < 60 && !solid(x, y + n); n++) L.push([x, y + n]);
+  }
+  return L.length > POUR / 2 ? L : null;
+}
+function startTip(v, dir, level) {
+  v.tip = dir;
+  v.tipT = 0;
+  v.fill = level ? v.y : 0; // the height to fill up to, or everything on one heap
+}
+function endTip(v, why) {
+  v.tip = v.tipT = 0;
+  if (v.bag.GRAVEL) note(v.x, v.y - 26, why, '#ffe9a0');
+}
+function stepTip(v) {
+  // the lorry empties itself over its front end
+  if (tick % 9) return;
+  if (!v.bag.GRAVEL) return endTip(v);
+  if (v.fill) return fillHole(v);
+  const x = v.x + v.tip * (D(v).w / 2 + 6);
+  if (solid(x, v.y - 15)) {
+    v.tipT++; // it needs a moment to slide away
+    if (v.tipT > 9) endTip(v, 'The heap is high enough');
+    return;
+  }
+  v.tipT = 0;
+  put(v.bag, 'GRAVEL', -1);
+  pour(x, v.y - 16, v.tip * 1.2);
+}
+function fillHole(v) {
+  const hole = holeAhead(v, v.tip, v.fill),
+    air = flying();
+  if (hole) v.tipT = 0;
+  else if (!air) v.tipT++; // the heap may still be sliding
+  if (v.tipT > 6) return endTip(v, 'Level');
+  if (!hole || hole.length - air < POUR / 2) return; // enough is on its way
+  put(v.bag, 'GRAVEL', -1);
+  snd('crumble', v.x, v.y, 0.4);
+  for (let k = 0; k < POUR; k++) {
+    const [X, Y] = pick(hole),
+      x = v.x + v.tip * (D(v).w / 2 + 6) + rr(-3, 3),
+      y = v.y - 16 - rr(0, 9);
+    drops.push({ x, y, vx: (X - x) / sqrt((Y - y) / 0.09), vy: 0, m: GRAVEL });
+  }
+}
+function loadGravel(v, o) {
+  const n = min(o.bag.GRAVEL || 0, D(v).cap - bagN(v.bag));
+  if (n < 1) return 0;
+  put(o.bag, 'GRAVEL', -n);
+  put(v.bag, 'GRAVEL', n);
+  snd('stow', v.x, v.y);
+  return n;
+}
+const gravelBy = (v) => objs.find((o) => o.id === 'CRUSHER' && ready(o) && o.bag.GRAVEL && parkedAt(v, o));
+
+// ---- drawing
+function drawCrusher(g, o, x, y) {
+  rot(g, 'CRUSHWHEEL', x + 18, y - 30, o.wheel || 0);
+  drawPile(g, { ...o.bag, GRAVEL: 0 }, x - 22, y - 60, 6, 6);
+  drawPile(g, { GRAVEL: ceil((o.bag.GRAVEL || 0) / 2) }, x + 14, y, 7, 21);
+  const h = o.to && O(o.to);
+  if (h) ln(g, x - 6, y - 58, h.x, h.y - 38, '#3a3036');
+}
 
 // ==== 56_scout.js
 // ------------------------------------------------------------ looking for ore
@@ -10966,21 +11396,26 @@ function tell(got) {
     const q = got[m],
       x = q.x / q.n,
       y = q.y / q.n,
-      l = G.lodes.find((v) => v.m === +m && !v.found && abs(x - v.x) < v.rx * 1.3 && abs(y - v.y) < v.ry * 1.5);
+      l = G.lodes.find((v) => v.m === pureOf(+m) && !v.found && abs(x - v.x) < v.rx * 1.3 && abs(y - v.y) < v.ry * 1.5);
     if (l) {
       l.hit += q.n;
       if (l.hit > 160) foundLode(l);
     }
+    if (got[PURE[m]]) continue; // the ore itself is the better news
     if (q.n < 6 || (told[m] && hypot(told[m][0] - x, told[m][1] - y) < 300)) continue;
     told[m] = [x, y];
     note(x, y, MATNAME[m]);
     snd('gem', x, y, 0.6);
   }
 }
+function worthOf(l) {
+  if (colony()) return 'Mark it in the plan and they will dig it out.';
+  return `${l.mix ? 'Most of it is in the rock around it: worth a crusher, ' : 'That is worth '}rails and a train. It is on the map now.`;
+}
 function foundLode(l) {
   l.found = 1;
   G.banner = {
-    t: `<b>A big vein: ${MATNAME[l.m].toLowerCase()}!</b> About ${round(l.n / 10) * 10} pieces. ${colony() ? 'Mark it in the plan and they will dig it out.' : 'That is worth rails and a train. It is on the map now.'}`,
+    t: `<b>A big vein: ${MATNAME[l.m].toLowerCase()}!</b> About ${round(l.n / 10) * 10} pieces. ${worthOf(l)}`,
     until: tick + 520,
     keep: tick + 200,
   };
@@ -13385,13 +13820,19 @@ function softRoad(n, sd) {
     for (let y = floor(c - h); y < c + 44 * min(1, h / 27); y++) {
       const i = x + y * W,
         m = mat[i];
-      if ((m !== ROCK && m !== GRANITE) || wall.some(([w, r]) => abs(x - w + (noise(y / 13, w, 1 << 20, s + 9) - 0.5) * 12) < r)) continue;
+      if ((!ROCKY[m] && m !== GRANITE) || wall.some(([w, r]) => abs(x - w + (noise(y / 13, w, 1 << 20, s + 9) - 0.5) * 12) < r)) continue;
       mat[i] = EARTH;
     }
   }
 }
 
 // ---- what lies in the ground
+// Copper, iron and gold have a pure heart, and rock with a little metal in it all around. The topsoil has only the pure kind.
+const isMixed = (m, y) => !!MIXOF[m] && y > 560;
+const vein = (m, x, y, len, r0, r1, dir, a) => {
+  if (isMixed(m, y)) seam(m, x, y, len, r0 * 0.75, r1 * 0.75, dir, a, 0.5, 1.8);
+  else seam(m, x, y, len, r0, r1, dir, a);
+};
 function smallVeins(S0) {
   // all over a layer
   const some = (m, n, y0, y1, l0, l1, a, b, keep = 0) => {
@@ -13404,7 +13845,7 @@ function smallVeins(S0) {
         r1 = b * rr(0.85, 1.15),
         t = rr(-0.28, 0.28);
       if (max(x, x + d * len) > S0 - keep && min(x, x + d * len) < S0 + keep) continue;
-      seam(m, x, y, len, r0, r1, d, t);
+      vein(m, x, y, len, r0, r1, d, t);
     }
   };
   some(COAL, 7, 390, 540, 110, 190, 5, 8);
@@ -13429,7 +13870,7 @@ function smallVeins(S0) {
   ])
     for (const q of gapsIn(i)) {
       const d = q.x < 200 ? 1 : q.x > W - 200 ? -1 : rnd() < 0.5 ? 1 : -1;
-      seam(m, q.x + d * 34, y + rr(-15, 15), len, 7, 9, d, 0.1);
+      vein(m, q.x + d * 34, y + rr(-15, 15), len, 7, 9, d, 0.1);
     }
 }
 function bigVeins(S0) {
@@ -13445,8 +13886,9 @@ function bigVeins(S0) {
         if (G.lodes.every((l) => abs(l.y - y) > 200 || abs(l.x - x) > (l.rx + a + 70) * need) && ways.every((q) => abs(q - x) > r * need))
           break;
       }
-      lode(m, x, y, a, ry);
-      G.lodes.push({ m, x: round(x), y: round(y), rx: round(a), ry, n: 0, hit: 0, found: 0 });
+      if (isMixed(m, y)) lode(m, x, y, a, ry, 0.5, 1.15);
+      else lode(m, x, y, a, ry);
+      G.lodes.push({ m, x: round(x), y: round(y), rx: round(a), ry, mix: isMixed(m, y) ? 1 : 0, n: 0, hit: 0, found: 0 });
     }
   };
   const above = (i) => gapsIn(i).map((q) => q.x);
@@ -13456,35 +13898,41 @@ function bigVeins(S0) {
   big(CRYS, 2, 1390, 1470, 105, 36, above(1), 140);
   big(GOLD, 1, 1390, 1470, 95, 34, above(1), 130);
 }
-function lode(m, x, y, rx, ry) {
-  const s = ri(1e6);
-  for (let Y = floor(y - ry * 1.5); Y < y + ry * 1.5; Y++)
-    for (let X = max(2, floor(x - rx * 1.4)); X < min(W - 2, x + rx * 1.4); X++) {
+function lode(m, x, y, rx, ry, heart = 0.92, ring = 0) {
+  const s = ri(1e6),
+    far = max(heart, ring) + 0.5;
+  for (let Y = max(0, floor(y - ry * far)); Y < min(H, y + ry * far); Y++)
+    for (let X = max(2, floor(x - rx * far)); X < min(W - 2, x + rx * far); X++) {
       const i = X + Y * W,
         q = mat[i];
       if (!bg[i] || q === GRANITE || q === TURF) continue;
-      if (
+      const d =
         hypot((X - x) / rx, (Y - y) / ry) +
-          (noise(X / 30, Y / 17, 1 << 20, s) - 0.5) * 0.75 +
-          (noise(X / 6, Y / 6, 1 << 20, s + 1) - 0.5) * 0.22 <
-        0.92
-      )
-        mat[i] = m;
+        (noise(X / 30, Y / 17, 1 << 20, s) - 0.5) * 0.75 +
+        (noise(X / 6, Y / 6, 1 << 20, s + 1) - 0.5) * 0.22;
+      if (d < heart) mat[i] = m;
+      else if (d < ring) mat[i] = MIXOF[m];
     }
 }
-function lodeCells(l) {
+function lodePieces(l) {
+  // half of what comes out of mixed rock is stone
   let n = 0;
-  for (let y = floor(l.y - l.ry * 1.5); y <= l.y + l.ry * 1.5; y++)
-    for (let x = floor(l.x - l.rx * 1.3); x <= l.x + l.rx * 1.3; x++) if (matAt(x, y) === l.m) n++;
-  return n;
+  const far = l.mix ? 1.7 : 1.4;
+  for (let y = floor(l.y - l.ry * far); y <= l.y + l.ry * far; y++)
+    for (let x = floor(l.x - l.rx * far); x <= l.x + l.rx * far; x++) {
+      const m = matAt(x, y);
+      if (m === l.m) n += 1 / YIELD_BLAST[m][1];
+      else if (m === MIXOF[l.m]) n += 0.5 / YIELD_BLAST[m][1];
+    }
+  return round(n);
 }
 function firstShaft(S0) {
   // Some gold, coal and copper on the way down, and soft ground for a first shaft beside the hut.
   seam(GOLD, S0 + 41, 392, 70, 6, 8, 1, 0.15);
   seam(COAL, S0 - 37, 400, 130, 5, 8, -1, 0.2);
   seam(GOLD, S0 - 169, 470, 80, 6, 8, -1, 0.2);
-  seam(ORE, S0 + 37, 628, 130, 8, 10, 1, 0.1);
-  seam(ORE, S0 - 43, 700, 90, 7, 9, -1, 0.15);
+  vein(ORE, S0 + 37, 628, 130, 8, 10, 1, 0.1);
+  vein(ORE, S0 - 43, 700, 90, 7, 9, -1, 0.15);
   for (let y = 300; y < 880; y++) {
     for (let x = S0 - 29; x < S0 + 29; x++) {
       const i = x + y * W;
@@ -13588,6 +14036,7 @@ SCEN.claim = {
   carve() {
     const S0 = this.start + 109, // where the first shaft goes
       lake = round(pick([rr(350, 520), rr(820, 980), rr(1280, 1450)]));
+    G.mix = 1;
     G.gaps = planGaps(S0, lake);
     G.lodes = [];
     for (let y = 860; y < H - 26; y++) for (let x = 1; x < W - 1; x++) if (mat[x + y * W] === EARTH) mat[x + y * W] = this.looks(x, y);
@@ -13597,7 +14046,7 @@ SCEN.claim = {
     lavaLake(lake, this.seed);
     for (const n of [1, 2]) softRoad(n, this.seed);
     graniteSheets(this.seed);
-    for (const l of G.lodes) l.n = round(lodeCells(l) / YIELD_BLAST[l.m][1]);
+    for (const l of G.lodes) l.n = lodePieces(l);
   },
   setup() {
     const bag = { ...goodsStart, KIT: 2, WOOD: 10 };
@@ -14050,7 +14499,7 @@ SCEN.colony = {
     seam(ORE, S0 + 170, 300, 130, 9, 11, 1, 0.12);
     seam(COAL, S0 - 175, 300, 120, 8, 10, -1, 0.12);
     seam(ORE, S0 - 60, 452, 130, 8, 10, 1, 0.05);
-    for (const l of G.lodes) l.n = round(lodeCells(l) / YIELD_BLAST[l.m][1]);
+    for (const l of G.lodes) l.n = lodePieces(l);
   },
   setup() {
     Object.assign(G, colonyState());
@@ -14967,6 +15416,7 @@ const UI = {
     if (d.base && colony()) return this.stockroom(p, c, b, p.baseTab === 'Trader' ? 'Trader' : 'Stock');
     if (d.base) return this.base(p, c, b, p.baseTab || (deepMode() ? 'Orders' : 'Buy'));
     if (d.dock) return this.depot(p, c, b, p.menu ? p.depotTab || 'Stock' : 'Stock');
+    if (b.id === 'CRUSHER') return this.crusher(p, c, b);
     const bagRow = () =>
       Object.keys(b.bag)
         .map((k) => b.bag[k] + ' ' + DEF[k].name.toLowerCase())
@@ -15015,6 +15465,51 @@ const UI = {
       sel: p.menu ? p.menu.sel : 0,
       none: 'Bring raw material to the door.',
       foot: () => (d.use ? (b.pow ? 'Power on. ' : 'No power. ') : '') + 'Inside: ' + bagRow(),
+      key: 'b',
+    });
+  },
+  crusher(p, c, b) {
+    // rubble goes in by itself, what is left to do is to fetch the gravel
+    const items = [],
+      n = b.bag.GRAVEL || 0,
+      again = () => {
+        this.crusher(p, c, b);
+        this.refresh();
+      },
+      v = objs.find((q) => q.id === 'LORRY' && !q.gone && parkedAt(q, b));
+    if (n && v)
+      items.push({
+        ic: 'LORRY',
+        n: 'Fill the lorry with gravel',
+        d: 'Push it to a hole, then tip it out under Cargo',
+        r: n,
+        off: bagN(v.bag) >= D(v).cap ? 'The lorry is full' : '',
+        f: () => {
+          loadGravel(v, b);
+          again();
+        },
+      });
+    if (n)
+      items.push({
+        ic: 'GRAVEL',
+        n: 'Take gravel',
+        d: 'One load, to pour out by hand',
+        r: n,
+        off: c.inv.length >= slots(c) ? 'Your pack is full' : '',
+        f: () => {
+          if (!b.bag.GRAVEL) return again();
+          put(b.bag, 'GRAVEL', -1);
+          give(c, 'GRAVEL');
+          again();
+        },
+      });
+    this.open(p, {
+      title: 'Crusher',
+      list: 1,
+      items,
+      sel: p.menu ? p.menu.sel : 0,
+      foot: () => crusherInfo(b),
+      none: 'Throw rubble in, let a chute drop it in from above, or leave a lorry full of it here.',
       key: 'b',
     });
   },
@@ -15383,6 +15878,44 @@ const UI = {
       },
     };
   },
+  gravelJobs(p, c, v, here, again) {
+    // tip it out here, or load it at a crusher
+    if (v.id !== 'LORRY') return [];
+    const items = [],
+      o = gravelBy(v),
+      room = D(v).cap - bagN(v.bag);
+    const tip = (n, d, f) => ({
+        ic: 'LORRY',
+        n,
+        d,
+        r: v.bag.GRAVEL,
+        f: () => {
+          if (!here()) return;
+          f();
+          this.closeMenu(p);
+        },
+      }),
+      side = c.dir < 0 ? 'to the left' : 'to the right';
+    if (v.bag.GRAVEL && v.tip) items.push(tip('Stop tipping', 'Keep the rest', () => (v.tip = 0)));
+    else if (v.bag.GRAVEL) {
+      if (holeAhead(v, c.dir)) items.push(tip('Fill the hole ' + side, 'Gravel, until it is level', () => startTip(v, c.dir, 1)));
+      items.push(tip('Tip out the gravel', 'All of it on one heap ' + side, () => startTip(v, c.dir, 0)));
+    }
+    if (o)
+      items.push({
+        ic: 'CRUSHER',
+        n: 'Load gravel',
+        d: 'From the heap beside the crusher',
+        r: o.bag.GRAVEL,
+        off: room < 1 ? 'It is full' : '',
+        f: () => {
+          if (!here()) return;
+          say(p.team, loadGravel(v, o) + ' gravel loaded');
+          again();
+        },
+      });
+    return items;
+  },
   cargo(p, c, v) {
     // what a lorry, blimp, mole or catapult carries
     const items = [],
@@ -15407,6 +15940,7 @@ const UI = {
           again();
         },
       });
+    items.push(...this.gravelJobs(p, c, v, here, again));
     for (const k in v.bag)
       items.push({
         ic: k,
@@ -16984,6 +17518,7 @@ function charred(id, k) {
 let P = null,
   VX = 0,
   VY = 0;
+const DROPC = { [WATER]: '#8fc4f0', [LAVA]: '#ffb03a', [SNOW]: '#fff', [GRAVEL]: '#8f8d8a' };
 function drawPile(g, bag, x, y, row, max) {
   let k = 0;
   for (const q in bag) {
@@ -17062,7 +17597,8 @@ function drawBuilding(g, o, d, x, y) {
         }
       }
     }
-  } else if (o.id === 'PUMP' && o.busy && o.pow) {
+  } else if (o.id === 'CRUSHER') drawCrusher(g, o, x, y);
+  else if (o.id === 'PUMP' && o.busy && o.pow) {
     g.fillStyle = '#e8eef8';
     g.fillRect(round(x) - 6, round(y - 27 + sin(o.stroke) * 3), 3, 5);
   }
@@ -17261,7 +17797,7 @@ function drawView(p) {
     drawMiner(g, o, o.dx, o.dy);
   }
   for (const q of drops) {
-    g.fillStyle = q.m === WATER ? '#8fc4f0' : q.m === LAVA ? '#ffb03a' : q.m === SNOW ? '#fff' : '#d9bf83';
+    g.fillStyle = DROPC[q.m] || '#d9bf83';
     if (vis(q.x, q.y, 4)) g.fillRect(round(q.x), round(q.y), q.m === LAVA ? 2 : 1, q.m === SNOW ? 1 : 2);
   }
   for (const q of parts) {

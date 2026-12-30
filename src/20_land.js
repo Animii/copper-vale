@@ -98,6 +98,15 @@ function wake(x, y) {
         qa[qn++] = j;
       }
     }
+  for (const a of [x - 2, x + 2]) if (matAt(a, y) === GRAVEL || matAt(a, y - 1) === GRAVEL) wakeGravel(a, y);
+}
+function wakeGravel(x, y) {
+  // it rolls two cells to the side, so it has to know what happens there
+  for (const j of [x + y * W, x + (y - 1) * W])
+    if (mat[j] === GRAVEL && !act[j]) {
+      act[j] = 1;
+      qa[qn++] = j;
+    }
 }
 function setM(x, y, m) {
   if (x < 0 || y < 0 || x >= W || y >= H) return;
@@ -116,7 +125,7 @@ function setM(x, y, m) {
 let veil = null;
 const KNOWN = 2,
   TREASURE = new Uint8Array(256);
-for (const m of [GOLD, ORE, COAL, SULF, CRYS, IRON, LODE]) TREASURE[m] = 1;
+for (const m of [GOLD, ORE, COAL, SULF, CRYS, IRON, LODE, ...MIXED]) TREASURE[m] = 1;
 const knownAt = (x, y) => {
   if (!veil || x < 0 || y < 0 || x >= W || y >= H) return true;
   const b = bg[floor(x) + floor(y) * W];
@@ -257,6 +266,16 @@ function reach(i, dir, m, R) {
   }
   return -1;
 }
+// Gravel comes to rest on a slope a lorry can climb, half as steep as sand.
+function slump(i, x, d) {
+  if (x < 2 || x >= W - 2) return false;
+  for (const s of [d, -d])
+    if (lighter(mat[i + s], GRAVEL) && lighter(mat[i + 2 * s], GRAVEL) && lighter(mat[i + W + 2 * s], GRAVEL)) {
+      swapC(i, i + W + 2 * s);
+      return true;
+    }
+  return false;
+}
 let flowTick = 0;
 const isVoid = () => !!G.S.solid; // floating islands: nothing below them to land on
 function stepFlow(cap = 26000) {
@@ -337,6 +356,7 @@ function stepFlow(cap = 26000) {
         continue;
       }
     }
+    if (m === GRAVEL && slump(i, x, d)) continue;
     if (SOLID[m]) continue;
     const R = m === LAVA ? 26 : 48;
     let j = reach(i, d, m, R);
@@ -686,7 +706,8 @@ function genLand(S) {
   for (let k = 0; k < 240 && qn; k++) stepFlow(1e9);
 }
 // A vein: winds along from x, y, r0 thick where it starts and r1 where it ends.
-function seam(m, x, y, len, r0, r1, dir = 1, a = 0, keep = 0.5) {
+// With a ring, mixed rock lies around it, that many times as wide as the vein.
+function seam(m, x, y, len, r0, r1, dir = 1, a = 0, keep = 0.5, ring = 0) {
   const a0 = a,
     s = ri(1e6);
   for (let d = 0; d < len; d += 4) {
@@ -694,13 +715,16 @@ function seam(m, x, y, len, r0, r1, dir = 1, a = 0, keep = 0.5) {
     x += cos(a) * 4 * dir;
     y += sin(a) * 4;
     const r = lerp(r0, r1, d / len) * (0.7 + noise(d / 34, 3, 1 << 20, s) * 0.6) * smooth(clamp(min(d, len - d) / 26 + 0.25, 0, 1));
-    for (let Y = floor(y - r - 3); Y <= y + r + 3; Y++)
-      for (let X = floor(x - r - 3); X <= x + r + 3; X++) {
+    const far = r * max(1, ring) + 3;
+    for (let Y = floor(y - far); Y <= y + far; Y++)
+      for (let X = floor(x - far); X <= x + far; X++) {
         if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) continue;
         const i = X + Y * W,
           q = mat[i];
         if (!SOLID[q] || q === GRANITE || q === TURF || !bg[i]) continue;
-        if (hypot(X - x, Y - y) < r + (noise(X / 5, Y / 5, 1 << 20, s) - 0.5) * 6) mat[i] = m;
+        const d = hypot(X - x, Y - y) - (noise(X / 5, Y / 5, 1 << 20, s) - 0.5) * 6;
+        if (d < r) mat[i] = m;
+        else if (d < r * ring && !TREASURE[q]) mat[i] = MIXOF[m];
       }
   }
 }

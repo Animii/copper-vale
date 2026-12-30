@@ -390,6 +390,7 @@ function charred(id, k) {
 let P = null,
   VX = 0,
   VY = 0;
+const DROPC = { [WATER]: '#8fc4f0', [LAVA]: '#ffb03a', [SNOW]: '#fff', [GRAVEL]: '#8f8d8a' };
 function drawPile(g, bag, x, y, row, max) {
   let k = 0;
   for (const q in bag) {
@@ -468,7 +469,8 @@ function drawBuilding(g, o, d, x, y) {
         }
       }
     }
-  } else if (o.id === 'PUMP' && o.busy && o.pow) {
+  } else if (o.id === 'CRUSHER') drawCrusher(g, o, x, y);
+  else if (o.id === 'PUMP' && o.busy && o.pow) {
     g.fillStyle = '#e8eef8';
     g.fillRect(round(x) - 6, round(y - 27 + sin(o.stroke) * 3), 3, 5);
   }
@@ -667,7 +669,7 @@ function drawView(p) {
     drawMiner(g, o, o.dx, o.dy);
   }
   for (const q of drops) {
-    g.fillStyle = q.m === WATER ? '#8fc4f0' : q.m === LAVA ? '#ffb03a' : q.m === SNOW ? '#fff' : '#d9bf83';
+    g.fillStyle = DROPC[q.m] || '#d9bf83';
     if (vis(q.x, q.y, 4)) g.fillRect(round(q.x), round(q.y), q.m === LAVA ? 2 : 1, q.m === SNOW ? 1 : 2);
   }
   for (const q of parts) {

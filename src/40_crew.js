@@ -322,6 +322,7 @@ function ctxThrow(c, act = 0) {
       (D(b).base ||
         D(b).dock ||
         (D(b).make && D(b).make.some((m) => m.need[h.id])) ||
+        (b.id === 'CRUSHER' && RUBBLE[h.id]) ||
         (b.id === 'STEAM' && (h.id === 'COAL' || h.id === 'WOOD'))) &&
       h.id !== 'INTAKE' &&
       h.id !== 'OUTLET'
@@ -433,7 +434,7 @@ function ctxItem(c) {
   if (!h || !D(h).use || c.inside || c.act === 'ride') return null;
   if (h.id === 'BREAD' && c.hp >= 100) return null;
   if (h.id === 'LINE') return netNear(c) ? { t: h.a ? 'Connect' : 'Attach' } : h.a ? { t: 'Carry to machine', off: 1 } : null;
-  if (['KIT', 'LOAM', 'PLUNGER', 'PROP', 'CHUTE', 'RAIL'].includes(h.id) && c.act !== 'walk') return null;
+  if (['KIT', 'LOAM', 'GRAVEL', 'PLUNGER', 'PROP', 'CHUTE', 'RAIL'].includes(h.id) && c.act !== 'walk') return null;
   if (h.id === 'PROP' && !propSpot(c)) return { t: 'No roof here', off: 1 };
   return { t: D(h).use };
 }
@@ -641,6 +642,7 @@ function enter(c, b) {
       if (
         (D(b).dock && HAULS().includes(o.id)) ||
         (D(b).make && D(b).make.some((m) => m.need[o.id])) ||
+        (b.id === 'CRUSHER' && RUBBLE[o.id]) ||
         (b.id === 'STEAM' && (o.id === 'COAL' || o.id === 'WOOD'))
       )
         deposit(c, b, o);
@@ -668,7 +670,7 @@ function deposit(c, b, o) {
     return;
   }
   kill(o);
-  if (!o.old && !D(b).dock) homeGot(b, o.id);
+  if (!o.old && !D(b).dock && b.id !== 'CRUSHER') homeGot(b, o.id);
   if (D(b).base && o.id === 'GOLD' && !colony()) {
     b.bag.GOLD = (b.bag.GOLD || 0) + 1;
     sell(b, 'GOLD', 1);
@@ -808,7 +810,8 @@ function doItem(c, arg) {
     invUse(c, 'LOAM');
     c.br = { ...spanStart(c, c.dir, dy * 0.62), want: 1, used: 1 };
     setAct(c, 'bridge');
-  } else if (h.id === 'PLUNGER' || h.id === 'PROP') setUp(c, h);
+  } else if (h.id === 'GRAVEL') pourByHand(c);
+  else if (h.id === 'PLUNGER' || h.id === 'PROP') setUp(c, h);
   else if (h.id === 'LINE') {
     const b = netNear(c);
     if (!b) return;
@@ -1902,7 +1905,7 @@ function stepCrew(c) {
         c.bur = 0;
         for (let y = floor(c.y) - 20; y < floor(c.y); y++)
           for (let x = floor(c.x) - 4; x < floor(c.x) + 5; x++)
-            if (matAt(x, y) === ROCK) {
+            if (ROCKY[matAt(x, y)]) {
               setM(x, y, AIR);
               if (rnd() < 0.2) dust(x, y, abgr(0x8a8078));
             }

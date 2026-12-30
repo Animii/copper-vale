@@ -27,7 +27,7 @@ def part(n):
 
 if part("map"):
     r = T(
-        "const L=[]; for(const s of [1,2,3,4,5,6]){ scene('claim',s); const c={}; for(let i=0;i<N;i++) c[mat[i]]=(c[mat[i]]||0)+1; const lava=(()=>{let n=0; for(let x=0;x<W;x++) for(let y=1700;y<1830;y++) if(mat[x+y*W]===LAVA) n++; return n;})(); L.push({iron:c[IRON]||0,lode:c[LODE]||0,ore:c[ORE]||0,crys:c[CRYS]||0,gas:c[GAS]||0,water:c[WATER]||0,lava,hut:!!HT,level:Math.abs(topY(500)-0)}); } return L;"
+        "const L=[]; for(const s of [1,2,3,4,5,6]){ scene('claim',s); const c={}; for(let i=0;i<N;i++) c[mat[i]]=(c[mat[i]]||0)+1; const lava=(()=>{let n=0; for(let x=0;x<W;x++) for(let y=1700;y<1830;y++) if(mat[x+y*W]===LAVA) n++; return n;})(); const all=(m)=>(c[m]||0)+(c[MIXOF[m]]||0)/2; L.push({iron:all(IRON),lode:c[LODE]||0,ore:all(ORE),crys:c[CRYS]||0,gas:c[GAS]||0,water:c[WATER]||0,lava,hut:!!HT,level:Math.abs(topY(500)-0)}); } return L;"
     )
     ok(
         "six maps: every layer has its ore and its obstacle",

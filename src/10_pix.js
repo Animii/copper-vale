@@ -213,6 +213,32 @@ function spriteItems() {
     ])
       p.px(x, y, 0xe8813f);
   });
+  const rubble = (id, dark, light) =>
+    item(id, 10, 9, (p) => {
+      p.ball(4.6, 4.8, 4.6, 4, 0x8c8d93, { grain: 0.3 });
+      p.ball(6.6, 5.4, 3, 2.8, 0x787980, { grain: 0.3 });
+      for (const [x, y] of [
+        [2, 3],
+        [4, 6],
+        [6, 6],
+      ])
+        p.px(x, y, dark);
+      for (const [x, y] of [
+        [3, 3],
+        [5, 2],
+        [7, 5],
+        [2, 5],
+      ])
+        p.px(x, y, light);
+    });
+  rubble('RUBC', 0xa9563a, 0xe8813f);
+  rubble('RUBI', 0xa9563a, 0xb8c6da);
+  rubble('RUBG', 0xd99c14, 0xffd23f);
+  item('GRAVEL', 9, 6, (p) => {
+    p.ball(2.4, 4, 2.2, 1.8, 0x85868e, { grain: 0.3 });
+    p.ball(6.2, 4.2, 2.4, 1.7, 0x9b958c, { grain: 0.3 });
+    p.ball(4.4, 2.2, 2.1, 1.7, 0xa3a09a, { grain: 0.3 });
+  });
   item('COAL', 9, 8, (p) => {
     p.ball(4, 4.6, 4, 3.3, 0x47434c, { grain: 0.3, spec: 0.9 });
     p.ball(6, 4.2, 2.6, 2.6, 0x3c3941, { spec: 0.9 });
